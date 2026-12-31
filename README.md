@@ -30,6 +30,8 @@ Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli
 | `--simpan slowmo` | frame yang sama sebagai 60 fps tanpa suara |
 | `--start 10 --seconds 2` | hanya sebagian klip |
 
+Klip di bawah 60 fps juga bisa (diuji dari 15 fps). Kalau ada cut yang terlewat, tambahkan `--cut tinggi`.
+
 Semua pilihan: `yunploprem.exe --help`. Ukuran video sampai 4K; RIFE tidak menerima video tegak di atas 1080x1920.
 
 ## Kompilasi

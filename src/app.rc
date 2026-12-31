@@ -1,0 +1,28 @@
+#pragma code_page(65001)
+#include <winver.h>
+#include "version.h"
+
+1 ICON "app.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION APP_VERSION_NUMBERS
+PRODUCTVERSION APP_VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "042104b0"
+        BEGIN
+            VALUE "FileDescription", "YunPloPrem"
+            VALUE "ProductName", "YunPloPrem"
+            VALUE "FileVersion", APP_VERSION
+            VALUE "ProductVersion", APP_VERSION
+            VALUE "OriginalFilename", "YunPloPrem.exe"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0421, 0x04b0
+    END
+END

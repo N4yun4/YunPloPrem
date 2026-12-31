@@ -1,4 +1,5 @@
 #include "pipeline.h"
+#include "nvml.h"
 
 #include <algorithm>
 #include <chrono>
@@ -10,9 +11,6 @@
 #include <mutex>
 #include <optional>
 #include <thread>
-
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
 
 namespace {
 
@@ -131,20 +129,8 @@ private:
 // VRAM yang belum dipakai program mana pun, dalam MiB; -1 kalau tidak diketahui.
 // Di Windows, cudaMemGetInfo tidak menghitung pemakaian program lain, jadi angkanya dari NVML, pustaka bawaan driver.
 int64_t freeVram() {
-    static const HMODULE lib = LoadLibraryExW(L"nvml.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!lib) return -1;
-    struct Memory { unsigned long long total, free, used; } memory{};
-    const auto init = reinterpret_cast<int (*)()>(GetProcAddress(lib, "nvmlInit_v2"));
-    const auto find = reinterpret_cast<int (*)(const char*, void**)>(GetProcAddress(lib, "nvmlDeviceGetHandleByPciBusId_v2"));
-    const auto read = reinterpret_cast<int (*)(void*, Memory*)>(GetProcAddress(lib, "nvmlDeviceGetMemoryInfo"));
-    const auto close = reinterpret_cast<int (*)()>(GetProcAddress(lib, "nvmlShutdown"));
-    if (!init || !find || !read || !close || init()) return -1;
-    char bus[32];
-    int gpu = 0;
-    void* card = nullptr;
-    const bool ok = cudaGetDevice(&gpu) == cudaSuccess && cudaDeviceGetPCIBusId(bus, sizeof bus, gpu) == cudaSuccess && !find(bus, &card) && !read(card, &memory);
-    close();
-    return ok ? int64_t(memory.free >> 20) : -1;
+    const auto g = gpuState();
+    return g ? g->freeMiB : -1;
 }
 
 // Perkiraan kebutuhan VRAM satu mesin beserta antrean frame, dalam MiB.
@@ -209,6 +195,7 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
         const std::jthread writer([&] { guarded([&] {
             for (int64_t done = 0; auto p = pictures.pop();) {
                 out->write(**p);
+                watch.picture(**p, v);
                 watch.progress(++done, total);
             }
         }); });

@@ -1,11 +1,13 @@
 // YunPloPrem.exe: jendela Windows dan D3D11 untuk src/ui.*. Merender dan membaca klip dilakukan yunploprem-cli.exe.
 #include "ui.h"
+#include "version.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <windowsx.h>
 #include <d3d11.h>
 #include <dwmapi.h>
+#include <powrprof.h>
 #include <dxgi1_3.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -35,6 +37,7 @@ using Clock = std::chrono::steady_clock;
 
 namespace {
 
+std::string utf8(const fs::path& p) { const auto u = p.u8string(); return {u.begin(), u.end()}; }
 fs::path pathOf(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
 
 void need(HRESULT r, const char* what) {
@@ -269,25 +272,34 @@ struct App {
     HWND window = nullptr;
     HANDLE single = nullptr;
     Gpu gpu;
+    Prefs prefs;
     std::unique_ptr<JobQueue> queue;
     std::unique_ptr<Gallery> gallery;
+    std::unique_ptr<Viewer> viewer;
+    std::function<void(const std::string& title, const std::string& what)> tell = [](const std::string&, const std::string&) {};  // semua klip selesai
+    std::function<void(double part, bool paused)> taskbar = [](double, bool) {};  // part < 0: tidak sedang merender
     Host host;
     std::unique_ptr<Ui> ui;
     float scale = 1;
     int frames = 3;            // berapa kali lagi layar digambar sebelum diam
     bool quit = false, awake = false;
 
-    App(const fs::path& data, const fs::path& cli) {
+    App(const fs::path& data, const fs::path& cli) : prefs(data / "pilihan.txt"), log_(data / "catatan.txt") {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui_ImplDX11_Init(gpu.device.Get(), gpu.context.Get());
         queue = std::make_unique<JobQueue>(data, cli);
         gallery = std::make_unique<Gallery>(gpu, *queue, data / "gambar", cli);
         host.picture = [this](int id) { return gallery->get(id); };
-        ui = std::make_unique<Ui>(*queue, host);
+        host.data = fs::absolute(data);
+        host.about = [this] { return about(); };
+        viewer = std::make_unique<Viewer>(gpu.device.Get(), gpu.context.Get(), cli);
+        ui = std::make_unique<Ui>(*queue, host, *viewer, prefs);
+        queue->ended = [this](const Job& j, double seconds) { note(j, seconds); };
     }
     ~App() {
         ui.reset();
+        viewer.reset();
         gallery.reset();
         queue.reset();
         ImGui_ImplDX11_Shutdown();
@@ -300,6 +312,20 @@ struct App {
     void update() {
         if (queue->poll()) frames = std::max(frames, 1);
         if (gallery->poll(ui->selected())) frames = std::max(frames, 2);
+        look();
+        queue->keepFree(int64_t(prefs.keepGB) * 1'000'000'000);
+        const bool running = queue->running();
+        const int part = running ? int(queue->progress() * 200) * 2 + queue->paused() : -1;
+        if (part != bar_) { bar_ = part; taskbar(running ? queue->progress() : -1, queue->paused()); }
+        if (std::exchange(ran_, running) && !running) {
+            if (done_ + failed_ && !stopped_) {
+                tell(failed_ ? "Render selesai, ada yang gagal" : "Semua klip selesai", failed_ ? std::format("{} klip selesai, {} gagal. Alasannya ada di antrean.", done_, failed_) : std::format("{} klip selesai dirender.", done_));
+                ui->allDone();
+                frames = std::max(frames, 3);
+            }
+            done_ = failed_ = 0;
+            stopped_ = false;
+        }
         if (const bool work = queue->running() && !queue->paused(); work != awake) {
             awake = work;
             SetThreadExecutionState(awake ? ES_CONTINUOUS | ES_SYSTEM_REQUIRED : ES_CONTINUOUS);
@@ -310,7 +336,7 @@ struct App {
         ImGui_ImplDX11_NewFrame();
         if (window) ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
-        ui->draw(scale);
+        ui->draw(size());
         ImGui::Render();
         const float black[4]{.08f, .09f, .1f, 1};
         gpu.context->OMSetRenderTargets(1, gpu.view.GetAddressOf(), nullptr);
@@ -319,6 +345,84 @@ struct App {
         if (gpu.swap) gpu.swap->Present(1, 0);
         frames = std::max(frames - 1, ui->moving() ? 1 : 0);
     }
+
+    float size() const { return scale * float(prefs.size) / 100; }
+
+    // Paling lama sekian milidetik sampai update() berikutnya.
+    DWORD wait() const {
+        DWORD w = queue->running() || gallery->busy() ? 50 : ImGui::GetIO().WantTextInput ? 300 : INFINITE;
+        if (const int v = viewer->wait(); v >= 0) w = std::min(w, DWORD(v));
+        return w;
+    }
+
+    void leave() {  // sebelum ditutup
+        if (prefs.clearDone) queue->clearDone();
+        prefs.save();
+    }
+
+private:
+    // Klip yang dipilih ditampilkan di pratinjau, bersama hasilnya kalau sudah ada.
+    void look() {
+        Watched w;
+        if (const Job* j = queue->find(ui->selected()); j && gallery->get(j->id).problem.empty()) {
+            w.id = j->id;
+            w.clip = j->source;
+            if (j->state == JobState::Done) w.result = j->out;
+            w.from = j->from;
+            w.to = j->to;
+            if (j->set.slowmo) w.stretch = j->set.target / 60.;
+            if (j->state == JobState::Running || j->state == JobState::Paused) w.live = queue->live();
+        }
+        viewer->loop = prefs.loop;
+        viewer->rate = prefs.rate;
+        if (const auto p = ui->places().find("layar"); p != ui->places().end()) viewer->shown = std::max(320.f, p->second.z - p->second.x);
+        viewer->show(w);
+        if (viewer->poll() || viewer->playing()) frames = std::max(frames, 1);  // selama diputar, layar yang mengatur iramanya
+    }
+
+    // Satu baris per klip di catatan.txt; yang lama dipindah ke catatan-lama.txt.
+    void note(const Job& j, double seconds) {
+        (j.state == JobState::Done ? done_ : failed_) += j.state != JobState::Cancelled;
+        stopped_ |= j.state == JobState::Cancelled;
+        std::error_code e;
+        if (fs::file_size(log_, e) > 500'000 && !e) { fs::path old = log_; old.replace_filename("catatan-lama.txt"); fs::rename(log_, old, e); }
+        SYSTEMTIME t;
+        GetLocalTime(&t);
+        const char* what = j.state == JobState::Done ? "selesai" : j.state == JobState::Failed ? "gagal" : "dibatalkan";
+        const char* engines[] = {"Kualitas", "Cepat", "RIFE"};
+        std::ofstream out(log_, std::ios::binary | std::ios::app);
+        out << std::format("{:04}-{:02}-{:02} {:02}:{:02}  {}  {}  {} fps, {}{}, {:.0f} detik", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, what, utf8(j.source), j.set.target, engines[int(j.set.engine)], j.set.slowmo ? ", slow-mo" : "", seconds);
+        if (j.state == JobState::Done) out << std::format(", {:.1f} MB, {}", double(j.bytes) / 1e6, utf8(j.out));
+        if (!j.message.empty()) out << ", " << j.message;
+        out << "\r\n";
+    }
+
+    std::vector<std::pair<std::string, std::string>> about() {
+        std::vector<std::pair<std::string, std::string>> out{{"YunPloPrem", APP_VERSION}};
+        ComPtr<IDXGIFactory1> factory;
+        ComPtr<IDXGIAdapter1> a;
+        if (SUCCEEDED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) for (UINT i = 0; SUCCEEDED(factory->EnumAdapters1(i, &a)); ++i) {
+            DXGI_ADAPTER_DESC1 d{};
+            LARGE_INTEGER v{};
+            if (FAILED(a->GetDesc1(&d)) || d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) continue;
+            std::string name = utf8(fs::path(d.Description)), driver;
+            if (SUCCEEDED(a->CheckInterfaceSupport(__uuidof(IDXGIDevice), &v))) {
+                const int c = HIWORD(v.LowPart), e = LOWORD(v.LowPart);
+                driver = d.VendorId == 0x10de ? std::format(", driver {}.{:02}", (c % 10 * 10000 + e) / 100, e % 100) : std::format(", driver {}.{}.{}.{}", HIWORD(v.HighPart), LOWORD(v.HighPart), c, e);
+            }
+            const std::string label = d.VendorId == 0x10de ? "GPU untuk render" : "GPU lain";
+            if (std::find(out.begin(), out.end(), std::pair{label, name + driver}) == out.end()) out.emplace_back(label, name + driver);
+        }
+        wchar_t build[32]{};
+        DWORD n = sizeof build;
+        if (!RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"CurrentBuildNumber", RRF_RT_REG_SZ, nullptr, build, &n)) out.emplace_back("Windows", "build " + utf8(fs::path(build)));
+        out.emplace_back("Folder pengaturan", utf8(host.data));
+        return out;
+    }
+
+    fs::path log_;
+    int bar_ = -1, done_ = 0, failed_ = 0;
+    bool ran_ = false, stopped_ = false;
 };
 
 App* app = nullptr;
@@ -345,15 +449,73 @@ std::vector<fs::path> choose(bool folder) {
     return out;
 }
 
+void launch(const fs::path& p) { ShellExecuteW(nullptr, L"open", p.c_str(), nullptr, nullptr, SW_SHOWNORMAL); }
+
+// Tidur atau mati seperti dari menu Start: program lain sempat bertanya kalau ada berkas yang belum disimpan.
+void finish(Then t) {
+    if (t == Then::Close) app->quit = true;
+    if (t == Then::Sleep) SetSuspendState(FALSE, FALSE, FALSE);
+    if (t != Then::ShutDown) return;
+    HANDLE token = nullptr;
+    TOKEN_PRIVILEGES p{1, {{{}, SE_PRIVILEGE_ENABLED}}};
+    if (OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &token)) {
+        if (LookupPrivilegeValueW(nullptr, SE_SHUTDOWN_NAME, &p.Privileges[0].Luid)) AdjustTokenPrivileges(token, FALSE, &p, 0, nullptr, nullptr);
+        CloseHandle(token);
+    }
+    app->leave();
+    InitiateShutdownW(nullptr, nullptr, 0, SHUTDOWN_POWEROFF | SHUTDOWN_HYBRID, SHTDN_REASON_MAJOR_APPLICATION | SHTDN_REASON_FLAG_PLANNED);
+}
+
+// Pemberitahuan Windows lewat ikon sementara di dekat jam; diklik = jendelanya dibuka.
+constexpr UINT kNotice = WM_APP + 1;
+NOTIFYICONDATAW notice(HWND window) {
+    NOTIFYICONDATAW n{sizeof n};
+    n.hWnd = window;
+    n.uID = 1;
+    return n;
+}
+std::wstring wide(const std::string& s) { return pathOf(s).wstring(); }
+
+void tellWindows(const std::string& title, const std::string& what) {
+    const bool away = GetForegroundWindow() != app->window;
+    if (away) { FLASHWINFO f{sizeof f, app->window, FLASHW_ALL | FLASHW_TIMERNOFG, 3, 0}; FlashWindowEx(&f); }
+    if (app->prefs.notify && away) {
+        NOTIFYICONDATAW n = notice(app->window);
+        Shell_NotifyIconW(NIM_DELETE, &n);
+        n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_INFO | NIF_TIP;
+        n.uCallbackMessage = kNotice;
+        n.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1));
+        n.dwInfoFlags = NIIF_USER | NIIF_NOSOUND;
+        wcscpy_s(n.szTip, L"YunPloPrem");
+        wcsncpy_s(n.szInfoTitle, wide(title).c_str(), _TRUNCATE);
+        wcsncpy_s(n.szInfo, wide(what).c_str(), _TRUNCATE);
+        Shell_NotifyIconW(NIM_ADD, &n);
+    }
+    if (app->prefs.chime) MessageBeep(MB_ICONASTERISK);
+}
+
 void reveal(const fs::path& p) {
     if (PIDLIST_ABSOLUTE id = ILCreateFromPathW(p.c_str())) { SHOpenFolderAndSelectItems(id, 0, nullptr, 0); ILFree(id); return; }
     ShellExecuteW(nullptr, L"open", p.parent_path().c_str(), nullptr, nullptr, SW_SHOWNORMAL);  // berkasnya sudah dipindah
+}
+
+double refreshOf(HWND window) {
+    DEVMODEW mode{};
+    mode.dmSize = sizeof mode;
+    MONITORINFOEXW screen{};
+    screen.cbSize = sizeof screen;
+    const bool ok = GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &screen) && EnumDisplaySettingsW(screen.szDevice, ENUM_CURRENT_SETTINGS, &mode) && mode.dmDisplayFrequency > 1;
+    return ok ? mode.dmDisplayFrequency : 60;
 }
 
 LRESULT CALLBACK handle(HWND window, UINT message, WPARAM w, LPARAM l) {
     if (!app || !app->ui) return DefWindowProcW(window, message, w, l);
     const int border = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, GetDpiForWindow(window)) + GetSystemMetricsForDpi(SM_CYSIZEFRAME, GetDpiForWindow(window));
     switch (message) {
+    case kNotice:
+        if (l == NIN_BALLOONUSERCLICK || l == WM_LBUTTONUP) { if (IsIconic(window)) ShowWindow(window, SW_RESTORE); SetForegroundWindow(window); }
+        if (l == NIN_BALLOONUSERCLICK || l == NIN_BALLOONTIMEOUT || l == NIN_BALLOONHIDE || l == WM_LBUTTONUP) { NOTIFYICONDATAW n = notice(window); Shell_NotifyIconW(NIM_DELETE, &n); }
+        return 0;
     case WM_NCCALCSIZE: {  // judul jendela digambar sendiri; tepi kiri, kanan, dan bawah tetap milik Windows
         if (!w) break;
         RECT& r = reinterpret_cast<NCCALCSIZE_PARAMS*>(l)->rgrc[0];
@@ -368,10 +530,10 @@ LRESULT CALLBACK handle(HWND window, UINT message, WPARAM w, LPARAM l) {
         POINT p{GET_X_LPARAM(l), GET_Y_LPARAM(l)};
         ScreenToClient(window, &p);
         const auto& places = app->ui->places();
-        const auto mini = places.find("jendela.kecil");
-        if (mini != places.end() && float(p.x) >= mini->second.x && float(p.y) < mini->second.w) return HTCLIENT;
+        for (const char* n : {"setelan", "jendela.kecil", "jendela.besar", "jendela.tutup"})
+            if (const auto i = places.find(n); i != places.end() && float(p.x) >= i->second.x && float(p.x) < i->second.z && float(p.y) >= i->second.y && float(p.y) < i->second.w) return HTCLIENT;
         if (!IsZoomed(window) && p.y < border / 2) return HTTOP;
-        return float(p.y) < 38 * app->scale ? HTCAPTION : HTCLIENT;
+        return float(p.y) < 38 * app->size() ? HTCAPTION : HTCLIENT;
     }
     case WM_GETMINMAXINFO: {
         const UINT dpi = GetDpiForWindow(window);
@@ -380,6 +542,7 @@ LRESULT CALLBACK handle(HWND window, UINT message, WPARAM w, LPARAM l) {
     }
     case WM_SIZE:
         app->host.maximized = w == SIZE_MAXIMIZED;
+        if (w == SIZE_MINIMIZED) app->viewer->release();  // memori GPU-nya tidak ditahan
         if (w != SIZE_MINIMIZED) { app->gpu.resize(LOWORD(l), HIWORD(l)); app->frames = 3; app->draw(); }
         return 0;
     case WM_DPICHANGED: {
@@ -393,6 +556,7 @@ LRESULT CALLBACK handle(HWND window, UINT message, WPARAM w, LPARAM l) {
         app->frames = 3;
         return 0;
     case WM_ERASEBKGND: return 1;
+    case WM_EXITSIZEMOVE: case WM_DISPLAYCHANGE: app->viewer->refresh = refreshOf(window); break;
     case WM_DROPFILES: {
         const HDROP drop = HDROP(w);
         std::vector<fs::path> files;
@@ -453,7 +617,7 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
     c.lpfnWndProc = handle;
     c.hInstance = GetModuleHandleW(nullptr);
     c.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    c.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    c.hIcon = LoadIconW(c.hInstance, MAKEINTRESOURCEW(1));
     c.lpszClassName = L"YunPloPrem";
     RegisterClassExW(&c);
 
@@ -476,6 +640,14 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
     a.host.chooseClips = [&] { if (const auto f = choose(false); !f.empty()) a.ui->add(f); a.frames = 3; };
     a.host.chooseFolder = [&] { const auto f = choose(true); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
     a.host.showInFolder = reveal;
+    a.host.openFile = launch;
+    a.host.finish = finish;
+    a.tell = tellWindows;
+    ComPtr<ITaskbarList3> tasks;
+    if (SUCCEEDED(CoCreateInstance(CLSID_TaskbarList, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&tasks)))) a.taskbar = [&](double part, bool held) {
+        tasks->SetProgressState(a.window, part < 0 ? TBPF_NOPROGRESS : held ? TBPF_PAUSED : TBPF_NORMAL);
+        if (part >= 0) tasks->SetProgressValue(a.window, ULONGLONG(part * 1000), 1000);
+    };
     a.host.minimize = [&] { ShowWindow(a.window, SW_MINIMIZE); };
     a.host.maximize = [&] { PostMessageW(a.window, WM_SYSCOMMAND, IsZoomed(a.window) ? SC_RESTORE : SC_MAXIMIZE, 0); };
     a.host.close = [&] { PostMessageW(a.window, WM_CLOSE, 0, 0); };
@@ -487,7 +659,16 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
     GetClientRect(a.window, &r);
     a.gpu.resize(r.right, r.bottom);
     a.draw();
-    ShowWindow(a.window, SW_SHOWDEFAULT);
+    // Letak terakhir dipakai lagi kalau layarnya masih ada.
+    const RECT last{a.prefs.x, a.prefs.y, a.prefs.x + a.prefs.w, a.prefs.y + a.prefs.h};
+    if (a.prefs.w && MonitorFromRect(&last, MONITOR_DEFAULTTONULL)) {
+        WINDOWPLACEMENT p{sizeof p};
+        p.showCmd = a.prefs.maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+        p.ptMaxPosition = p.ptMinPosition = {-1, -1};
+        p.rcNormalPosition = last;
+        SetWindowPlacement(a.window, &p);
+    } else ShowWindow(a.window, SW_SHOWDEFAULT);
+    a.viewer->refresh = refreshOf(a.window);
 
     while (!a.quit) {
         for (MSG m; PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE);) {
@@ -499,9 +680,18 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
         const bool visible = !IsIconic(a.window);
         if (a.frames > 0 && visible) { a.draw(); continue; }
         // Diam: tidak ada yang digambar sampai ada masukan atau kabar dari mesin.
-        const DWORD wait = a.queue->running() || a.gallery->busy() ? 50 : ImGui::GetIO().WantTextInput ? 300 : INFINITE;
+        const DWORD wait = visible ? a.wait() : a.queue->running() || a.gallery->busy() ? 50 : INFINITE;
         if (MsgWaitForMultipleObjectsEx(0, nullptr, wait, QS_ALLINPUT, MWMO_INPUTAVAILABLE) == WAIT_TIMEOUT && ImGui::GetIO().WantTextInput) a.frames = std::max(a.frames, 1);
     }
+    WINDOWPLACEMENT p{sizeof p};
+    if (GetWindowPlacement(a.window, &p)) {
+        const RECT& n = p.rcNormalPosition;
+        a.prefs.x = n.left; a.prefs.y = n.top; a.prefs.w = n.right - n.left; a.prefs.h = n.bottom - n.top;
+        a.prefs.maximized = p.showCmd == SW_SHOWMAXIMIZED || (p.showCmd == SW_SHOWMINIMIZED && p.flags & WPF_RESTORETOMAXIMIZED);
+    }
+    a.leave();
+    NOTIFYICONDATAW n = notice(a.window);
+    Shell_NotifyIconW(NIM_DELETE, &n);
     app = nullptr;
     return 0;
 }
@@ -514,6 +704,9 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
     a.host.chooseFolder = [&] { return data / "hasil pilihan"; };
     a.host.showInFolder = [](const fs::path& p) { std::cout << "buka " << reinterpret_cast<const char*>(p.u8string().c_str()) << "\n"; };
     a.host.minimize = a.host.maximize = [] {};
+    a.host.openFile = [](const fs::path& p) { std::cout << "putar " << utf8(p) << "\n"; };
+    a.host.finish = [&](Then t) { std::cout << "akhir " << int(t) << "\n"; if (t == Then::Close) a.quit = true; };
+    a.tell = [](const std::string& title, const std::string& what) { std::cout << "kabar " << title << ": " << what << "\n"; };
     a.host.close = [&] { if (a.queue->running()) a.ui->askClose(); else a.quit = true; };
     a.host.quit = [&] { a.quit = true; };
     a.gpu.resize(1600, 900);
@@ -556,6 +749,12 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
         since = Clock::now();
         if (verb.empty() || verb[0] == '#') continue;
         if (verb == "klik") click(rest, 0);
+        else if (verb == "klik-ctrl" || verb == "klik-shift") {
+            const ImGuiKey mod = verb == "klik-ctrl" ? ImGuiMod_Ctrl : ImGuiMod_Shift;
+            click(rest, 0);
+            steps.push_front([&io, mod] { io.AddKeyEvent(mod, true); });
+            steps.push_back([&io, mod] { io.AddKeyEvent(mod, false); });
+        }
         else if (verb == "klik-kanan") click(rest, 1);
         else if (verb == "arahkan") { const ImVec2 p = centre(rest); io.AddMousePosEvent(p.x, p.y); steps = {[] {}, [] {}}; }
         else if (verb == "geser") {
@@ -567,8 +766,38 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
         }
         else if (verb == "seret") a.ui->add({pathOf(rest)});
         else if (verb == "tekan") {
-            const ImGuiKey k = rest == "Delete" ? ImGuiKey_Delete : rest == "Escape" ? ImGuiKey_Escape : rest == "Enter" ? ImGuiKey_Enter : rest == "Tab" ? ImGuiKey_Tab : ImGuiKey_Space;
-            steps = {[&io, k] { io.AddKeyEvent(k, true); }, [&io, k] { io.AddKeyEvent(k, false); }, [] {}, [] {}};
+            static const std::map<std::string, ImGuiKey> keys{{"Delete", ImGuiKey_Delete}, {"Escape", ImGuiKey_Escape}, {"Enter", ImGuiKey_Enter}, {"Tab", ImGuiKey_Tab}, {"Spasi", ImGuiKey_Space}, {"Kiri", ImGuiKey_LeftArrow}, {"Kanan", ImGuiKey_RightArrow},
+                {"Home", ImGuiKey_Home}, {"End", ImGuiKey_End}, {"I", ImGuiKey_I}, {"O", ImGuiKey_O}, {"F", ImGuiKey_F}, {"A", ImGuiKey_A}, {"D", ImGuiKey_D}, {"Koma", ImGuiKey_Comma}};
+            const size_t plus = rest.find('+');
+            const ImGuiKey mod = plus == rest.npos ? ImGuiKey_None : rest.starts_with("Ctrl") ? ImGuiMod_Ctrl : ImGuiMod_Shift, k = keys.at(plus == rest.npos ? rest : rest.substr(plus + 1));
+            steps = {[&io, mod, k] { if (mod) io.AddKeyEvent(mod, true); io.AddKeyEvent(k, true); }, [&io, mod, k] { io.AddKeyEvent(k, false); if (mod) io.AddKeyEvent(mod, false); }, [] {}, [] {}};
+        }
+        else if (verb == "putar-ukur") {  // laju layar: memutar 3 detik seirama layar itu
+            a.viewer->refresh = std::stod(rest);
+            const HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+            a.viewer->play(true);
+            auto turn = [&] { a.update(); a.draw(); a.gpu.context->Flush(); };
+            for (int i = 0; i < 30; ++i) { turn(); Sleep(10); }
+            const auto from = Clock::now();
+            const double t = a.viewer->time();
+            int64_t last = -1, shown = 0, ticks = 0;
+            for (double at = 0; at < 3; at = double(++ticks) / a.viewer->refresh) {
+                turn();
+                shown += std::exchange(last, a.viewer->frame()) != a.viewer->frame();
+                const double left = at + 1 / a.viewer->refresh - std::chrono::duration<double>(Clock::now() - from).count();
+                if (left <= 0) { ticks = int64_t((at - left) * a.viewer->refresh); continue; }
+                const LARGE_INTEGER due{.QuadPart = -int64_t(left * 1e7)};
+                SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE);
+                WaitForSingleObject(timer, INFINITE);
+            }
+            const double took = std::chrono::duration<double>(Clock::now() - from).count();
+            CloseHandle(timer);
+            std::cout << std::format("putar\t{:.4f}\t{:.4f}\t{:.1f}\n", (a.viewer->time() - t) / took / a.viewer->rate, a.viewer->rate, double(shown) / took);
+            a.viewer->play(false);
+        }
+        else if (verb == "cetak") {  // keadaan pratinjau
+            const Viewer& v = *a.viewer;
+            std::cout << std::format("pratinjau\t{:.6f}\t{:.6f}\t{}\t{}\t{}\t{}\t{}\t{}\n", v.time(), v.duration(), v.frame(), v.frames(), int(v.playing()), int(v.before() != 0), int(v.after() != 0), v.problem());
         }
         else if (verb == "isi") {  // seperti ketik, tetapi tanpa Enter
             steps = {[&io] { io.AddKeyEvent(ImGuiMod_Ctrl, true); io.AddKeyEvent(ImGuiKey_A, true); }, [&io] { io.AddKeyEvent(ImGuiKey_A, false); io.AddKeyEvent(ImGuiMod_Ctrl, false); },
@@ -583,7 +812,10 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
         else if (verb == "detik") until = [&, t = std::stod(rest)] { return std::chrono::duration<double>(Clock::now() - since).count() >= t; };
         else if (verb == "tunggu") {
             auto any = [&](JobState s) { return std::any_of(a.queue->jobs().begin(), a.queue->jobs().end(), [&](const Job& j) { return j.state == s; }); };
-            if (rest == "gambar") until = [&] { return !a.gallery->busy(); };
+            if (rest == "pratinjau") until = [&] { return a.viewer->settled() || !a.viewer->problem().empty(); };
+            else if (rest == "hasil") until = [&] { return a.viewer->after() && a.viewer->settled(); };
+            else if (rest == "langsung") until = [&] { return a.viewer->live() != 0; };
+            else if (rest == "gambar") until = [&] { return !a.gallery->busy(); };
             else if (rest == "maju") until = [&, any] { return any(JobState::Running) && a.queue->framesPerSecond() > 0; };
             else if (rest == "berhenti") until = [&] { return !a.queue->running(); };
             else if (rest == "selesai") until = [&, any] { return any(JobState::Done); };
@@ -595,6 +827,7 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
         else if (verb == "mati") TerminateProcess(GetCurrentProcess(), 9);
         else throw std::runtime_error("perintah tidak dikenal: " + line);
     }
+    a.leave();
     std::cout << (a.quit ? "ditutup\n" : "skrip selesai\n") << std::flush;
     return 0;
 }

@@ -145,3 +145,4 @@ int Worker::exitCode() const {
     return int(code);
 }
 void Worker::send(const char* word) { impl_->send(word); }
+void Worker::kill() { TerminateProcess(impl_->process.h, 1); }

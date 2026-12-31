@@ -3,6 +3,8 @@
 #include "job.h"
 #include "worker.h"
 
+#include <functional>
+
 enum class JobState { Waiting, Running, Paused, Done, Failed, Cancelled };
 
 struct Job {
@@ -16,9 +18,14 @@ struct Job {
     std::filesystem::path out, part;
     int64_t bytes = 0;                    // ukuran hasil
     int width = 0, height = 0;            // 0 = belum diketahui
-    double fps = 0, seconds = 0;
+    double fps = 0, seconds = 0;          // seconds: seluruh klip asli
+    double from = 0, to = 0;              // hanya bagian ini yang dirender, detik; to 0 = sampai habis
     double bytesPerFrame = 0;             // dari "Uji 1 detik"; 0 = belum ada
+
+    double length() const { return std::max(0., (to > 0 ? to : seconds) - from); }
 };
+
+struct GpuUse { int load = 0, usedMiB = 0, totalMiB = 0, celsius = 0; };  // totalMiB 0 = belum diketahui
 
 // Dipakai dari satu thread. Panggil poll() secara berkala.
 class JobQueue {
@@ -31,6 +38,11 @@ public:
     bool remove(int id);                       // false: sedang dirender
     bool move(int id, int to);
     bool change(int id, const JobSettings&);   // klip yang sudah selesai kembali menunggu
+    bool trim(int id, double from, double to);  // seperti change; dirapikan ke dalam klip
+    int copy(int id);                          // klip yang sama sekali lagi, tepat di bawahnya
+    bool hurry(int id);                        // dirender berikutnya
+    void sort();                               // menurut nama; yang sedang dirender tetap di tempatnya
+    void clearDone();
     void describe(int id, int width, int height, double fps, double seconds);
     void measured(int id, double bytesPerFrame);
     void retry(int id);
@@ -50,6 +62,11 @@ public:
     int64_t bytesOf(const Job&) const;         // perkiraan ukuran hasil; -1 = belum diketahui
     // Drive tujuan yang ruangnya kurang untuk semua klip yang menunggu; kosong = cukup.
     std::string roomProblem() const;
+    double progress() const;                   // 0-1 untuk seluruh render yang sedang berjalan
+    const std::string& live() const;           // memori bersama berisi frame yang baru jadi; kosong = belum ada
+    GpuUse gpu() const;
+    void keepFree(int64_t bytes);              // render dijeda kalau ruang di drive tujuan kurang dari ini
+    std::function<void(const Job&, double seconds)> ended;  // satu klip selesai, gagal, atau dibatalkan
     const std::string& notice() const;         // misalnya antrean lama yang rusak
 
 private:

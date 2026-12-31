@@ -1,39 +1,6 @@
-#include "ui.h"
-
-#include <imgui_internal.h>
-
-#include <algorithm>
-#include <cmath>
-#include <format>
-
-namespace fs = std::filesystem;
+#include "ui_kit.h"
 
 namespace {
-
-constexpr ImU32 kText = IM_COL32(255, 255, 255, 255), kDim = IM_COL32(255, 255, 255, 172), kFaint = IM_COL32(255, 255, 255, 80);
-constexpr ImU32 kAccent = IM_COL32(255, 210, 87, 255), kInk = IM_COL32(36, 28, 5, 255), kBad = IM_COL32(255, 158, 138, 255);
-constexpr ImU32 kGlass = IM_COL32(22, 24, 28, 122), kWell = IM_COL32(0, 0, 0, 70), kFill = IM_COL32(255, 255, 255, 36), kOn = IM_COL32(255, 255, 255, 56);
-constexpr float kEdge = 16, kGap = 12, kTitle = 40, kSide = 316, kRow = 63;
-
-std::string utf8(const fs::path& p) { const auto u = p.u8string(); return {u.begin(), u.end()}; }
-
-std::string comma(std::string s) { std::replace(s.begin(), s.end(), '.', ','); return s; }
-
-std::string clock(double seconds) {
-    const int64_t s = std::max<int64_t>(1, std::llround(seconds));
-    if (s < 60) return std::format("{} dtk", s);
-    if (s < 600 && s % 60) return std::format("{} mnt {} dtk", s / 60, s % 60);
-    if (s < 3600) return std::format("{} mnt", (s + 30) / 60);
-    return (s + 30) / 60 % 60 ? std::format("{} jam {} mnt", (s + 30) / 3600, (s + 30) / 60 % 60) : std::format("{} jam", (s + 30) / 3600);
-}
-
-std::string size(double bytes) {
-    if (bytes < 1e6) return std::format("{:.0f} KB", bytes / 1e3);
-    if (bytes < 1e9) return std::format("{:.0f} MB", bytes / 1e6);
-    return comma(std::format("{:.1f} GB", bytes / 1e9));
-}
-
-std::string rate(double fps) { return comma(std::format("{:.4g} fps", fps)); }
 
 bool video(const fs::path& p) {
     std::wstring e = p.extension().wstring();
@@ -65,11 +32,9 @@ bool before(const fs::path& x, const fs::path& y) {
     return a.size() - i < b.size() - j;
 }
 
-ImU32 fade(ImU32 c, float a) { return (c & 0x00ffffff) | (ImU32(float(c >> 24) * a) << 24); }
-
 }  // namespace
 
-Ui::Ui(JobQueue& q, Host& h) : queue_(q), host_(h) {
+Ui::Ui(JobQueue& q, Host& h, Viewer& v, Prefs& p) : queue_(q), host_(h), viewer_(v), prefs_(p) {
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
@@ -89,7 +54,7 @@ Ui::Ui(JobQueue& q, Host& h) : queue_(q), host_(h) {
     st.Colors[ImGuiCol_ScrollbarBg] = {0, 0, 0, 0};
     st.Colors[ImGuiCol_ScrollbarGrab] = {1, 1, 1, .18f};
     st.Colors[ImGuiCol_ScrollbarGrabHovered] = st.Colors[ImGuiCol_ScrollbarGrabActive] = {1, 1, 1, .32f};
-    if (!q.jobs().empty()) selected_ = q.jobs().front().id;
+    if (!q.jobs().empty()) select(q.jobs().front().id);
 }
 
 // Font Jepang, Korea, Cina, dan emoji besar; dimuat hanya kalau ada nama berkas yang memakainya.
@@ -198,7 +163,7 @@ int Ui::choose(const std::string& name, float x, float y, float w, const std::ve
     if (on >= 0) {
         float& pos = slide_.try_emplace(name, float(on)).first->second;
         const float left = float(on) - pos;
-        pos += host_.motion && std::abs(left) > .01f ? left * std::min(1.f, ImGui::GetIO().DeltaTime * 18) : left;
+        pos += moves() && std::abs(left) > .01f ? left * std::min(1.f, ImGui::GetIO().DeltaTime * 18) : left;
         moving_ |= pos != float(on);
         const float x0 = x + in + pos * each;
         d->AddRectFilled({x0, y + in}, {x0 + each, y + h - in}, fade(kOn, dim), 8 * s_);
@@ -227,7 +192,8 @@ void Ui::draw(float scale) {
     st.ScrollbarRounding = 4 * scale;
     st.FrameRounding = 10 * scale;
 
-    if (!queue_.find(selected_)) selected_ = queue_.jobs().empty() ? 0 : queue_.jobs().front().id;
+    std::erase_if(chosen_, [&](int id) { return !queue_.find(id); });
+    if (!queue_.find(selected_)) select(!chosen_.empty() ? *chosen_.begin() : queue_.jobs().empty() ? 0 : queue_.jobs().front().id);
     picture_ = selected_ ? host_.picture(selected_) : Picture{};
     for (const Job& j : queue_.jobs()) fontsFor(utf8(j.source.filename()));
 
@@ -236,7 +202,7 @@ void Ui::draw(float scale) {
     ImGui::SetNextWindowSize(screen);
     ImGui::Begin("utama", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
     ImDrawList* d = ImGui::GetWindowDrawList();
-    if (picture_.glass) {  // latar: gambar klip yang diburamkan, dipotong supaya memenuhi jendela
+    if (picture_.glass && prefs_.backdrop) {  // latar: gambar klip yang diburamkan, dipotong supaya memenuhi jendela
         const float want = screen.x / screen.y, have = picture_.aspect;
         const float u = have > want ? want / have : 1, v = have > want ? 1 : have / want;
         d->AddImage(picture_.glass, {0, 0}, screen, {.5f - u / 2, .5f - v / 2}, {.5f + u / 2, .5f + v / 2}, IM_COL32(150, 150, 150, 255));
@@ -246,20 +212,44 @@ void Ui::draw(float scale) {
     const float w = screen.x, h = screen.y, left = kEdge * s_, side = left + kSide * s_, right = w - kEdge * s_, bottom = h - kEdge * s_, gap = kGap * s_, top = kTitle * s_;
     const float set = bottom - 330 * s_, barTop = bottom - 66 * s_;
     titleBar(w);
-    preview({side + gap, top}, {right, barTop - gap});
-    list({left, top}, {side, set - gap});
-    settings({left, set}, {side, bottom});
-    bar({side + gap, barTop}, {right, bottom});
-    options({side + gap, bottom});
-    menu();
+    if (page_ >= 0) {
+        pages({left, top}, {right, barTop - gap});
+        bar({left, barTop}, {right, bottom});
+    } else {
+        const float x = wide_ ? left : side + gap, tools = selected_ ? barTop - gap - 56 * s_ : barTop;
+        preview({x, top}, {right, tools - gap});
+        if (selected_) transport({x, tools}, {right, barTop - gap});
+        if (!wide_) {
+            list({left, top}, {side, set - gap});
+            settings({left, set}, {side, bottom});
+        }
+        bar({x, barTop}, {right, bottom});
+        options({side + gap, bottom});
+        presets({side + gap, bottom});
+        chores();
+        menu();
+    }
     question();
-    if (!ImGui::GetIO().WantTextInput && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup) && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) remove(selected_);
+    later();
+    keys();
     ImGui::End();
 }
 
 void Ui::titleBar(float w) {
     text(at(30, 9), "YunPloPrem", 14, kText, bold_);
     ImDrawList* d = ImGui::GetWindowDrawList();
+    const ImVec2 gear{w - 3 * 46 * s_ - 22 * s_, 16 * s_};
+    if (hit("setelan", gear - at(20, 16), gear + at(20, 16))) page_ = page_ < 0 ? 0 : -1;
+    const bool on = ImGui::IsItemHovered() || page_ >= 0;
+    if (on) d->AddRectFilled(gear - at(17, 13), gear + at(17, 13), kFill, 7 * s_);
+    const ImU32 tone = on ? kText : kDim;
+    for (int i = 0; i < 8; ++i) {
+        const float a = float(i) * IM_PI / 4;
+        const ImVec2 way{std::cos(a), std::sin(a)};
+        d->AddLine(gear + way * (4.8f * s_), gear + way * (7 * s_), tone, 2.2f * s_);
+    }
+    d->AddCircle(gear, 4.4f * s_, tone, 24, 1.5f * s_);
+    d->AddCircleFilled(gear, 1.4f * s_, tone);
     const char* names[] = {"jendela.tutup", "jendela.besar", "jendela.kecil"};
     for (int i = 0; i < 3; ++i) {
         const ImVec2 b{w - float(i) * 46 * s_, 32 * s_}, a{b.x - 46 * s_, 0};
@@ -284,6 +274,7 @@ void Ui::titleBar(float w) {
 void Ui::list(ImVec2 a, ImVec2 b) {
     panel(a, b, 18);
     text({a.x + 20 * s_, a.y + 18 * s_}, "Antrean", 15, kText, bold_);
+    if (const size_t n = queue_.jobs().size(); n > 1) text({a.x + 26 * s_ + measure("Antrean", 15, bold_).x, a.y + 19 * s_}, chosen_.size() > 1 ? std::format("{} dari {} dipilih", chosen_.size(), n) : std::to_string(n), 14, kDim);
     ImDrawList* d = ImGui::GetWindowDrawList();
     const ImVec2 c{b.x - 32 * s_, a.y + 28 * s_};
     if (hit("tambah", c - at(16, 16), c + at(16, 16))) host_.chooseClips();
@@ -292,6 +283,12 @@ void Ui::list(ImVec2 a, ImVec2 b) {
     const float r = 5 * s_;
     d->AddLine(c - ImVec2(r, 0), c + ImVec2(r, 0), kText, 1.5f * s_);
     d->AddLine(c - ImVec2(0, r), c + ImVec2(0, r), kText, 1.5f * s_);
+    if (!queue_.jobs().empty()) {
+        const ImVec2 k{c.x - 34 * s_, c.y};
+        if (hit("urus", k - at(16, 16), k + at(16, 16))) { choresAt_ = {k.x - 15 * s_, k.y + 18 * s_}; ImGui::OpenPopup("urus"); }
+        if (ImGui::IsItemHovered()) d->AddCircleFilled(k, 14 * s_, kFill);
+        for (int i = -1; i <= 1; ++i) d->AddCircleFilled({k.x + float(i) * 5 * s_, k.y}, 1.6f * s_, kText);
+    }
 
     ImGui::SetCursorScreenPos({a.x + 8 * s_, a.y + 52 * s_});
     ImGui::BeginChild("daftar", {b.x - a.x - 12 * s_, b.y - a.y - 62 * s_}, 0, ImGuiWindowFlags_NoBackground);
@@ -307,9 +304,19 @@ void Ui::list(ImVec2 a, ImVec2 b) {
         ImGui::SetNextItemAllowOverlap();
         const bool pressed = hit("klip" + std::to_string(i + 1), p, q);
         const bool held = ImGui::IsItemActive();
-        const bool over = ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(p, q);  // juga saat kursor di atas tombol hapus
-        if (pressed || ImGui::IsItemClicked(ImGuiMouseButton_Left)) selected_ = j.id;
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) { selected_ = menuFor_ = j.id; openMenu_ = true; }
+        const bool over = ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(p, q) && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup);  // juga saat kursor di atas tombol hapus
+        const bool on = chosen_.contains(j.id);
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Left) || (pressed && !ImGui::IsMouseReleased(ImGuiMouseButton_Left))) {
+            const ImGuiIO& io = ImGui::GetIO();
+            if (io.KeyCtrl && on && chosen_.size() > 1) { chosen_.erase(j.id); if (selected_ == j.id) selected_ = *chosen_.begin(); }
+            else if (io.KeyCtrl) { chosen_.insert(j.id); selected_ = j.id; }
+            else if (io.KeyShift) {
+                const auto from = std::find_if(jobs.begin(), jobs.end(), [&](const Job& k) { return k.id == selected_; }) - jobs.begin();
+                chosen_.clear();
+                for (auto k = std::min<ptrdiff_t>(from, i); k <= std::max<ptrdiff_t>(from, i); ++k) chosen_.insert(jobs[size_t(k)].id);
+            } else select(j.id);
+        }
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) { if (on) selected_ = j.id; else select(j.id); menuFor_ = j.id; openMenu_ = true; }
         const bool busy = j.state == JobState::Running || j.state == JobState::Paused;
         if (held && !busy && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 6 * s_)) dragging_ = j.id;
         if (dragging_ == j.id) {
@@ -317,7 +324,8 @@ void Ui::list(ImVec2 a, ImVec2 b) {
             if (!held) { queue_.move(j.id, dropAt); dragging_ = 0; dropAt = -1; }
         }
         const float dim = dragging_ == j.id ? .5f : 1.f;
-        if (j.id == selected_ || over) d->AddRectFilled(p, q, j.id == selected_ ? IM_COL32(255, 255, 255, 38) : IM_COL32(255, 255, 255, 18), 12 * s_);
+        if (on || over) d->AddRectFilled(p, q, j.id == selected_ ? IM_COL32(255, 255, 255, 38) : on ? IM_COL32(255, 255, 255, 28) : IM_COL32(255, 255, 255, 18), 12 * s_);
+        if (on && j.id == selected_ && chosen_.size() > 1) d->AddRect(p, q, IM_COL32(255, 255, 255, 70), 12 * s_);
 
         const ImVec2 t{p.x + 8 * s_, p.y + 8 * s_}, u = t + at(84, 47);
         const Picture pic = host_.picture(j.id);
@@ -335,7 +343,7 @@ void Ui::list(ImVec2 a, ImVec2 b) {
         switch (j.state) {
         case JobState::Waiting:
             if (!pic.problem.empty()) { state = "Tidak bisa dibaca"; color = kBad; }
-            else state = j.width ? ::rate(j.fps) + ", " + clock(j.seconds) : "Membaca klip…";
+            else state = !j.width ? "Membaca klip…" : ::rate(j.fps) + ", " + clock(j.length()) + (j.from || j.to ? " dipotong" : "");
             break;
         case JobState::Running:
         case JobState::Paused:
@@ -358,12 +366,12 @@ void Ui::list(ImVec2 a, ImVec2 b) {
         }
         if (canRemove) {
             const ImVec2 k{q.x - 20 * s_, (p.y + q.y) / 2};
-            if (hit("hapus" + std::to_string(i + 1), k - at(13, 13), k + at(13, 13))) remove(j.id);
-            const bool on = ImGui::IsItemHovered();
-            if (on) d->AddCircleFilled(k, 12 * s_, kFill);
+            if (hit("hapus" + std::to_string(i + 1), k - at(13, 13), k + at(13, 13))) remove({j.id});
+            const bool near_ = ImGui::IsItemHovered();
+            if (near_) d->AddCircleFilled(k, 12 * s_, kFill);
             const float e = 4 * s_;
-            d->AddLine(k - ImVec2(e, e), k + ImVec2(e, e), on ? kText : kDim, 1.3f * s_);
-            d->AddLine(k + ImVec2(-e, e), k + ImVec2(e, -e), on ? kText : kDim, 1.3f * s_);
+            d->AddLine(k - ImVec2(e, e), k + ImVec2(e, e), near_ ? kText : kDim, 1.3f * s_);
+            d->AddLine(k + ImVec2(-e, e), k + ImVec2(e, -e), near_ ? kText : kDim, 1.3f * s_);
         }
         ImGui::PopID();
     }
@@ -378,27 +386,36 @@ void Ui::list(ImVec2 a, ImVec2 b) {
 
 JobSettings Ui::current() const {
     const Job* j = queue_.find(selected_);
-    return j ? j->set : fresh_;
+    return j ? j->set : prefs_.fresh;
 }
 
-void Ui::apply(const JobSettings& s, int id) {
-    if (id) queue_.change(id, s); else fresh_ = s;
+void Ui::select(int id) {
+    selected_ = id;
+    chosen_ = id ? std::set<int>{id} : std::set<int>{};
+}
+
+void Ui::keep() { if (!prefs_.save()) broken_ = "Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan."; else broken_.clear(); }
+
+// Mengubah satu pilihan di semua klip yang dipilih; tanpa klip, untuk klip yang ditambahkan nanti.
+void Ui::edit(const std::function<void(JobSettings&)>& f) { edit(f, chosen_); }
+
+void Ui::edit(const std::function<void(JobSettings&)>& f, const std::set<int>& ids) {
+    if (ids.empty()) { f(prefs_.fresh); keep(); return; }
+    for (const int id : ids) if (const Job* j = queue_.find(id)) { JobSettings s = j->set; f(s); queue_.change(id, s); }
 }
 
 // Fps hasil: penggeser per 60 fps, dan angka yang bisa diketik untuk nilai lain.
-void Ui::rate(float x, float& y, float w, bool enabled) {
+void Ui::rate(float x, float& y, float w, bool enabled, const JobSettings& now, double fps, const std::function<void(int)>& give) {
     constexpr int kLow = 120, kHigh = 960, kStep = 60, kStops = (kHigh - kLow) / kStep;
-    const int target = current().target;
-    auto set = [&](int id, int value) {
-        const Job* j = queue_.find(id);
-        if (id && !j) return;
-        JobSettings s = j ? j->set : fresh_;
-        s.target = std::clamp(value, 24, 960);
-        apply(s, id);
-    };
+    const int target = now.target;
+    const auto set = [&](int v) { give(std::clamp(v, 24, 960)); };
     ImDrawList* d = ImGui::GetWindowDrawList();
     const float h = 35 * s_, dim = enabled ? 1.f : .5f, box = 66 * s_;
     text({x, y}, "Fps hasil", 13, kDim);
+    if (fps > 0) {
+        const std::string times = comma(now.slowmo ? std::format("{:.3g}x lebih lambat", target / 60.) : std::format("{:.3g}x dari {:.4g} fps", target / fps, fps));
+        text({x + w - measure(times, 13).x, y}, times, 13, kDim);
+    }
     y += 22 * s_;
 
     const float x0 = x + 9 * s_, x1 = x + w - box - 23 * s_, mid = y + h / 2, each = (x1 - x0) / kStops;
@@ -408,7 +425,7 @@ void Ui::rate(float x, float& y, float w, bool enabled) {
     if (enabled) for (int i = 0; i <= kStops; ++i) places_["fps." + std::to_string(kLow + i * kStep)] = {x0 + (float(i) - .5f) * each, y, x0 + (float(i) + .5f) * each, y + h};
     if (held) {
         const int want = kLow + kStep * std::clamp(int(std::lround((ImGui::GetIO().MousePos.x - x0) / each)), 0, kStops);
-        if (want != target) set(selected_, want);
+        if (want != target) set(want);
     }
     const float at = x0 + (x1 - x0) * std::clamp(float(target - kLow) / float(kHigh - kLow), 0.f, 1.f), r = (over ? 9 : 8) * s_;
     d->AddRectFilled({x0 - 3 * s_, mid - 3 * s_}, {x1 + 3 * s_, mid + 3 * s_}, fade(IM_COL32(0, 0, 0, 90), dim), 3 * s_);
@@ -417,7 +434,7 @@ void Ui::rate(float x, float& y, float w, bool enabled) {
     d->AddCircleFilled({at, mid}, r, fade(kText, enabled ? 1.f : .6f), 32);
 
     const ImVec2 a{x + w - box, y}, b{x + w, y + h};
-    if (!ImGui::IsAnyItemActive() || fpsFor_ != selected_) fps_ = target;
+    if (!typing_) fps_ = target;
     ImGui::SetCursorScreenPos(a);
     ImGui::BeginDisabled(!enabled);
     use(number_, 15);
@@ -425,9 +442,10 @@ void Ui::rate(float x, float& y, float w, bool enabled) {
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {std::max(6 * s_, pad), (h - ImGui::GetFontSize()) / 2});
     ImGui::SetNextItemWidth(box);
     ImGui::InputInt("##fps", &fps_, 0, 0, ImGuiInputTextFlags_AutoSelectAll);
-    if (ImGui::IsItemActivated()) fpsFor_ = selected_;
+    if (ImGui::IsItemActivated()) { typing_ = true; typed_ = give; }
     // Klip lain bisa sudah terpilih pada saat ini, jadi angkanya dipasang ke klip yang tadi diubah.
-    if (ImGui::IsItemDeactivatedAfterEdit()) { set(fpsFor_, fps_); fps_ = current().target; }
+    if (ImGui::IsItemDeactivatedAfterEdit() && typed_) { fps_ = std::clamp(fps_, 24, 960); typed_(fps_); }
+    if (ImGui::IsItemDeactivated()) typing_ = false;
     if (enabled) places_["fps.angka"] = {a.x, a.y, b.x, b.y};
     ImGui::PopStyleVar();
     ImGui::PopFont();
@@ -438,21 +456,27 @@ void Ui::settings(ImVec2 a, ImVec2 b) {
     panel(a, b, 18);
     const Job* j = queue_.find(selected_);
     const bool free = !j || (j->state != JobState::Running && j->state != JobState::Paused);
-    JobSettings s = current();
+    const JobSettings s = current();
     const float x = a.x + 16 * s_, w = b.x - a.x - 32 * s_;
     float y = a.y + 13 * s_;
+    {
+        const ImVec2 m = measure("Preset", 13);
+        const float px = x + w - m.x;
+        if (hit("preset", {px - 6 * s_, y - 4 * s_}, {px + m.x + 6 * s_, y + m.y + 4 * s_}, free)) ImGui::OpenPopup("preset");
+        text({px, y}, "Preset", 13, free ? (ImGui::IsItemHovered() ? kText : IM_COL32(255, 255, 255, 215)) : kFaint);
+    }
     auto label = [&](const char* t) { text({x, y}, t, 13, kDim); y += 22 * s_; };
     auto next = [&] { y += 48 * s_; };
     label("Jenis klip");
-    if (const int i = choose("jenis", x, y, w, {{"mentah", "Klip mentah"}, {"amv", "AMV jadi"}}, s.amv, free); i >= 0) { s.setAmv(i == 1); apply(s, selected_); }
+    if (const int i = choose("jenis", x, y, w, {{"mentah", "Klip mentah"}, {"amv", "AMV jadi"}}, s.amv, free); i >= 0) edit([&](JobSettings& k) { k.setAmv(i == 1); });
     next();
-    rate(x, y, w, free);
+    rate(x, y, w, free, s, j ? j->fps : 0, [this, ids = chosen_](int v) { edit([&](JobSettings& k) { k.target = v; }, ids); });
     next();
     label("Mode");
-    if (const int i = choose("mode", x, y, w, {{"kualitas", "Kualitas"}, {"cepat", "Cepat"}}, s.engine == EngineKind::VfgHigh ? 0 : s.engine == EngineKind::VfgMedium ? 1 : -1, free); i >= 0) { s.engine = i ? EngineKind::VfgMedium : EngineKind::VfgHigh; apply(s, selected_); }
+    if (const int i = choose("mode", x, y, w, {{"kualitas", "Kualitas"}, {"cepat", "Cepat"}}, s.engine == EngineKind::VfgHigh ? 0 : s.engine == EngineKind::VfgMedium ? 1 : -1, free); i >= 0) edit([&](JobSettings& k) { k.engine = i ? EngineKind::VfgMedium : EngineKind::VfgHigh; });
     next();
     label("Simpan sebagai");
-    if (const int i = choose("simpan", x, y, w, {{"asli", "Kecepatan asli"}, {"slowmo", "Slow-mo"}}, s.slowmo, free); i >= 0) { s.slowmo = i == 1; apply(s, selected_); }
+    if (const int i = choose("simpan", x, y, w, {{"asli", "Kecepatan asli"}, {"slowmo", "Slow-mo"}}, s.slowmo, free); i >= 0) edit([&](JobSettings& k) { k.slowmo = i == 1; });
     y += 47 * s_;
 
     auto link = [&](const char* name, const char* t, bool toRight, bool enabled) {
@@ -463,7 +487,7 @@ void Ui::settings(ImVec2 a, ImVec2 b) {
         return pressed;
     };
     if (link("lain", "Pilihan lain", false, free)) { limit_ = s.limitMB; ImGui::OpenPopup("lain"); }
-    const auto waiting = std::count_if(queue_.jobs().begin(), queue_.jobs().end(), [&](const Job& k) { return k.state == JobState::Waiting && k.id != selected_ && k.set != s; });
+    const auto waiting = std::count_if(queue_.jobs().begin(), queue_.jobs().end(), [&](const Job& k) { return k.state == JobState::Waiting && !chosen_.contains(k.id) && k.set != s; });
     if (link("semua", "Terapkan ke semua", true, waiting > 0)) {
         std::vector<int> ids;
         for (const Job& k : queue_.jobs()) if (k.state == JobState::Waiting) ids.push_back(k.id);
@@ -473,25 +497,28 @@ void Ui::settings(ImVec2 a, ImVec2 b) {
 
 void Ui::options(ImVec2 corner) {
     ImGui::SetNextWindowPos({corner.x, corner.y}, ImGuiCond_Always, {0, 1});
-    ImGui::SetNextWindowSize(at(392, 430));
+    ImGui::SetNextWindowSize(at(392, 500));
     if (!ImGui::BeginPopup("lain", ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove)) return;
     const ImVec2 a = ImGui::GetWindowPos(), b = a + ImGui::GetWindowSize();
     panel(a, b, 18, true);
-    JobSettings s = current();
+    const JobSettings s = current();
     const float x = a.x + 16 * s_, w = b.x - a.x - 32 * s_;
     float y = a.y + 13 * s_;
     auto label = [&](const char* t) { text({x, y}, t, 13, kDim); y += 22 * s_; };
     label("Jaga pergantian adegan");
-    if (const int i = choose("cut", x, y, w, {{"mati", "Mati"}, {"rendah", "Rendah"}, {"sedang", "Sedang"}, {"tinggi", "Tinggi"}}, int(s.cut)); i >= 0) { s.cut = CutLevel(i); apply(s, selected_); }
+    if (const int i = choose("cut", x, y, w, {{"mati", "Mati"}, {"rendah", "Rendah"}, {"sedang", "Sedang"}, {"tinggi", "Tinggi"}}, int(s.cut)); i >= 0) edit([&](JobSettings& k) { k.cut = CutLevel(i); });
     y += 48 * s_;
     label("Frame kembar");
-    if (const int i = choose("kembar", x, y, w, {{"haluskan", "Haluskan"}, {"biarkan", "Biarkan"}}, !s.dedupe); i >= 0) { s.dedupe = i == 0; apply(s, selected_); }
+    if (const int i = choose("kembar", x, y, w, {{"haluskan", "Haluskan"}, {"biarkan", "Biarkan"}}, !s.dedupe); i >= 0) edit([&](JobSettings& k) { k.dedupe = i == 0; });
     y += 48 * s_;
     label("Haluskan gerakan yang berhenti sampai (frame)");
-    if (const int i = choose("diam", x, y, w, {{"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}, {"5", "5"}}, s.maxGap - 1, s.dedupe, true); i >= 0) { s.maxGap = i + 1; apply(s, selected_); }
+    if (const int i = choose("diam", x, y, w, {{"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}, {"5", "5"}}, s.maxGap - 1, s.dedupe, true); i >= 0) edit([&](JobSettings& k) { k.maxGap = i + 1; });
     y += 48 * s_;
     label("Format");
-    if (const int i = choose("codec", x, y, w, {{"h264", "H.264"}, {"hevc", "HEVC"}, {"av1", "AV1"}}, int(s.codec)); i >= 0) { s.codec = Codec(i); apply(s, selected_); }
+    if (const int i = choose("codec", x, y, w, {{"h264", "H.264"}, {"hevc", "HEVC"}, {"av1", "AV1"}}, int(s.codec)); i >= 0) edit([&](JobSettings& k) { k.codec = Codec(i); });
+    y += 48 * s_;
+    label("Suara klip asli");
+    if (const int i = choose("suara", x, y, w, {{"ikut", "Ikutkan"}, {"tanpa", "Tanpa suara"}}, s.slowmo || !s.audio, !s.slowmo); i >= 0) edit([&](JobSettings& k) { k.audio = i == 0; });
     y += 48 * s_;
     label("Batas ukuran (MB, 0 = tanpa batas)");
     const ImVec2 f{x, y}, g{x + 110 * s_, y + 35 * s_};
@@ -505,86 +532,23 @@ void Ui::options(ImVec2 corner) {
     places_["batas"] = {f.x, f.y, g.x, g.y};
     if (ImGui::IsItemDeactivatedAfterEdit()) {
         limit_ = std::isfinite(limit_) && limit_ > 0 ? std::clamp(limit_, 1., 1e6) : 0;
-        s.limitMB = limit_;
-        apply(s, selected_);
+        edit([&](JobSettings& k) { k.limitMB = limit_; });
     }
     y += 48 * s_;
     label("Folder hasil");
     float wide = 0;
     if (pill("folder", "Pilih", {x + w, y - 2 * s_}, false, true, &wide)) {
-        if (const fs::path p = host_.chooseFolder(); !p.empty()) { s.folder = p; apply(s, selected_); }
+        if (const fs::path p = host_.chooseFolder(); !p.empty()) edit([&](JobSettings& k) { k.folder = p; });
     }
     float room = w - wide - 12 * s_;
     if (!s.folder.empty()) {
         float back = 0;
-        if (pill("folder.asal", "Bawaan", {x + w - wide - 8 * s_, y - 2 * s_}, false, true, &back)) { s.folder.clear(); apply(s, selected_); }
+        if (pill("folder.asal", "Bawaan", {x + w - wide - 8 * s_, y - 2 * s_}, false, true, &back)) edit([&](JobSettings& k) { k.folder.clear(); });
         room -= back + 8 * s_;
         fontsFor(utf8(s.folder));
     }
     text({x, y + 8 * s_}, s.folder.empty() ? std::format("{}fps, di samping klip", s.target) : utf8(s.folder), 14, kText, nullptr, room);
     ImGui::EndPopup();
-}
-
-void Ui::preview(ImVec2 a, ImVec2 b) {
-    ImDrawList* d = ImGui::GetWindowDrawList();
-    const Job* j = queue_.find(selected_);
-    picture0_ = a;
-    picture1_ = b;
-    if (!j) {
-        panel(a, b, 18);
-        const ImVec2 c = (a + b) / 2;
-        const std::string head = "Seret klip atau folder ke sini", more = "MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.";
-        text({c.x - measure(head, 24, bold_).x / 2, c.y - 62 * s_}, head, 24, kText, bold_);
-        text({c.x - measure(more, 15).x / 2, c.y - 22 * s_}, more, 15, kDim);
-        const float w = measure("Pilih klip", 15, bold_).x + 40 * s_;
-        if (pill("pilih", "Pilih klip", {c.x + w / 2, c.y + 20 * s_}, true)) host_.chooseClips();
-        return;
-    }
-    d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255), 18 * s_);
-    if (picture_.large) {
-        const ImVec2 space = b - a;
-        const float w = std::min(space.x, space.y * picture_.aspect), h = w / picture_.aspect;
-        picture0_ = {std::floor((a.x + b.x - w) / 2), std::floor((a.y + b.y - h) / 2)};
-        picture1_ = picture0_ + ImVec2(std::floor(w), std::floor(h));
-        // Sudut gambar mengikuti sudut kotak; di sisi yang ada ruang kosongnya sudutnya makin lurus.
-        const float spare = std::max(picture0_.x - a.x, picture0_.y - a.y);
-        d->AddImageRounded(picture_.large, picture0_, picture1_, {0, 0}, {1, 1}, IM_COL32_WHITE, std::max(0.f, 18 * s_ - spare));
-    } else if (picture_.problem.empty()) {
-        const std::string t = "Membaca klip…";
-        text((a + b) / 2 - measure(t, 15) / 2, t, 15, kDim);
-    }
-    if (j->width) {
-        const std::string t = std::format("{}x{}, {}", j->width, j->height, ::rate(j->fps));
-        const ImVec2 m = measure(t, 13, number_), p = a + at(14, 14), q = p + m + at(24, 11);
-        panel(p, q, 14, true);
-        text(p + at(12, 5.5f), t, 13, kText, number_);
-    }
-
-    std::vector<std::pair<std::string, ImU32>> lines;
-    if (!picture_.problem.empty() && j->message.empty()) lines.emplace_back(picture_.problem, kBad);
-    if (!j->message.empty()) lines.emplace_back(j->message, kBad);
-    if (j->message.empty() && j->fps > j->set.target + .5) lines.emplace_back(std::format("Klip ini sudah {}. Naikkan fps hasil di atasnya.", ::rate(j->fps)), kAccent);
-    for (const auto& n : j->notes) lines.emplace_back(n, kText);
-    float right = b.x - 14 * s_;
-    if (j->state == JobState::Done && !j->out.empty()) {
-        float w = 0;
-        if (pill("lihat", "Buka folder hasil", {right, b.y - 52 * s_}, true, true, &w)) host_.showInFolder(j->out);
-        right -= w + 14 * s_;
-    }
-    if (!lines.empty()) {
-        const float room = std::min(right - a.x - 42 * s_, 640 * s_);
-        use(normal_, 14);
-        float h = 0, w = 0;
-        for (const auto& [t, c] : lines) { const ImVec2 m = ImGui::CalcTextSize(t.c_str(), nullptr, false, room); h += m.y + 4 * s_; w = std::max(w, m.x); }
-        const ImVec2 p{a.x + 14 * s_, b.y - 14 * s_ - h - 16 * s_};
-        panel(p, p + ImVec2(w + 28 * s_, h + 16 * s_), 14, true);
-        float y = p.y + 9 * s_;
-        for (const auto& [t, c] : lines) {
-            d->AddText(ImGui::GetFont(), ImGui::GetFontSize(), {p.x + 14 * s_, y}, c, t.c_str(), nullptr, room);
-            y += ImGui::CalcTextSize(t.c_str(), nullptr, false, room).y + 4 * s_;
-        }
-        ImGui::PopFont();
-    }
 }
 
 void Ui::begin() {
@@ -617,8 +581,15 @@ void Ui::bar(ImVec2 a, ImVec2 b) {
             head = jobs.size() > 1 ? std::format("Klip {} dari {}", now - jobs.begin() + 1, jobs.size()) : "Merender";
             const double left = queue_.secondsLeft();
             more = held ? "Dijeda. GPU bebas dipakai program lain." : left > 0 ? "Sisa " + clock(left) : "Menghitung waktu…";
+            if (held && !queue_.notice().empty()) { more = queue_.notice(); color = kAccent; }
             if (const double f = queue_.framesPerSecond(); f > 0 && !held) more += std::format(", {:.0f} frame/dtk", f);
-            const double part = now->total ? double(now->done) / double(now->total) : 0;
+            if (const GpuUse g = queue_.gpu(); g.totalMiB && !held) {
+                more += std::format(", GPU {}%, {}°C", g.load, g.celsius);
+                if (right - a.x > 520 * s_) more += comma(std::format(", VRAM {:.1f} dari {:.0f} GB", g.usedMiB / 1024., g.totalMiB / 1024.));
+            }
+            const char* after[] = {"", ", lalu aplikasi ditutup", ", lalu PC tidur", ", lalu PC dimatikan"};
+            head += after[int(then)];
+            const double part = queue_.progress();
             const ImVec2 l{a.x + 18 * s_, b.y - 7 * s_}, m{b.x - 18 * s_, b.y - 4 * s_};
             ImDrawList* d = ImGui::GetWindowDrawList();
             d->AddRectFilled(l, m, IM_COL32(255, 255, 255, 30), 1.5f * s_);
@@ -637,6 +608,7 @@ void Ui::bar(ImVec2 a, ImVec2 b) {
         else head = again ? std::format("{} klip belum selesai", again) : "";
         if (const std::string p = queue_.roomProblem(); !p.empty()) { more = p; color = kAccent; }
         else if (!queue_.notice().empty()) { more = queue_.notice(); color = kAccent; }
+        else if (!broken_.empty()) { more = broken_; color = kAccent; }
     }
     const float x = a.x + 20 * s_, room = right - x - 16 * s_;
     if (more.empty()) text({x, a.y + 23 * s_}, head, 15, kText, bold_, room);
@@ -646,34 +618,64 @@ void Ui::bar(ImVec2 a, ImVec2 b) {
     }
 }
 
-void Ui::menu() {
-    const Job* j = queue_.find(menuFor_);
-    if (std::exchange(openMenu_, false)) ImGui::OpenPopup("menu");
-    const bool busy = j && (j->state == JobState::Running || j->state == JobState::Paused), done = j && j->state == JobState::Done;
-    const bool again = j && !busy && j->state != JobState::Waiting;
-    ImGui::SetNextWindowSize({200 * s_, (16 + 34 * float(1 + again + !busy)) * s_});
-    if (!ImGui::BeginPopup("menu", ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove)) return;
-    if (!j) { ImGui::CloseCurrentPopup(); ImGui::EndPopup(); return; }
+// Daftar pilihan kecil di dekat tombolnya. Baris yang tidak berlaku tidak ditampilkan.
+void Ui::rows(const char* popup, ImVec2 where, float wide, const std::vector<Row>& all) {
+    const auto n = std::count_if(all.begin(), all.end(), [](const Row& r) { return r.shown; });
+    if (where.x >= 0) ImGui::SetNextWindowPos(where);
+    ImGui::SetNextWindowSize({wide * s_, (16 + 34 * float(n)) * s_});
+    if (!ImGui::BeginPopup(popup, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove)) return;
     const ImVec2 a = ImGui::GetWindowPos(), b = a + ImGui::GetWindowSize();
     ImGui::GetWindowDrawList()->AddRectFilled(a, b, IM_COL32(50, 53, 59, 246), 12 * s_);
     ImGui::GetWindowDrawList()->AddRect(a, b, IM_COL32(255, 255, 255, 40), 12 * s_);
     float y = a.y + 8 * s_;
-    auto item = [&](const char* name, const char* t) {
+    const std::function<void()>* run = nullptr;
+    for (const Row& r : all) {
+        if (!r.shown) continue;
         const ImVec2 p{a.x + 6 * s_, y}, q{b.x - 6 * s_, y + 34 * s_};
-        const bool pressed = hit(name, p, q);
+        if (hit(r.name, p, q)) run = &r.run;
         if (ImGui::IsItemHovered()) ImGui::GetWindowDrawList()->AddRectFilled(p, q, kFill, 8 * s_);
-        text({p.x + 12 * s_, p.y + 8 * s_}, t, 14, kText);
+        text({p.x + 12 * s_, p.y + 8 * s_}, r.label, 14, kText);
+        if (r.key) text({q.x - 10 * s_ - measure(r.key, 13).x, p.y + 9 * s_}, r.key, 13, kFaint);
         y += 34 * s_;
-        if (pressed) ImGui::CloseCurrentPopup();
-        return pressed;
-    };
-    const int id = j->id;
-    const fs::path shown = done ? j->out : j->source;
-    if (item("menu.folder", done ? "Buka folder hasil" : "Buka folder klip")) host_.showInFolder(shown);
-    if (again && item("menu.ulangi", "Render ulang")) queue_.retry(id);
-    if (!busy && item("menu.hapus", "Hapus dari antrean")) remove(id);
+    }
+    if (run) { ImGui::CloseCurrentPopup(); (*run)(); }
     ImGui::EndPopup();
 }
+
+void Ui::menu() {
+    if (std::exchange(openMenu_, false)) ImGui::OpenPopup("menu");
+    const Job* j = queue_.find(menuFor_);
+    if (!j) return;
+    const bool busy = j->state == JobState::Running || j->state == JobState::Paused, done = j->state == JobState::Done, many = chosen_.size() > 1;
+    const int id = j->id;
+    const fs::path out = j->out, source = j->source;
+    const auto first = std::find_if(queue_.jobs().begin(), queue_.jobs().end(), [](const Job& k) { return k.state == JobState::Waiting; });
+    rows("menu", {-1, -1}, 224, {
+        {"menu.buka", "Putar hasil", nullptr, done, [&] { host_.openFile(out); }},
+        {"menu.folder", done ? "Buka folder hasil" : "Buka folder klip", nullptr, true, [&] { host_.showInFolder(done ? out : source); }},
+        {"menu.dulu", "Render berikutnya", nullptr, j->state == JobState::Waiting && first->id != id, [&] { queue_.hurry(id); }},
+        {"menu.ulangi", "Render ulang", nullptr, !busy && j->state != JobState::Waiting, [&] { queue_.retry(id); }},
+        {"menu.utuh", "Pakai seluruh klip", nullptr, !busy && (j->from || j->to), [&] { queue_.trim(id, 0, 0); }},
+        {"menu.gandakan", "Gandakan", "Ctrl+D", true, [&] { select(queue_.copy(id)); }},
+        {"menu.hapus", many ? "Hapus yang dipilih" : "Hapus dari antrean", "Del", !busy || many, [&] { remove(chosen_); }},
+    });
+}
+
+void Ui::chores() {
+    const auto any = [&](JobState s) { return std::any_of(queue_.jobs().begin(), queue_.jobs().end(), [&](const Job& j) { return j.state == s; }); };
+    rows("urus", choresAt_, 236, {
+        {"urus.semua", "Pilih semua", "Ctrl+A", true, [&] { all(); }},
+        {"urus.urut", "Urutkan menurut nama", nullptr, queue_.jobs().size() > 1, [&] { queue_.sort(); }},
+        {"urus.ulangi", "Ulangi yang belum berhasil", nullptr, any(JobState::Failed) || any(JobState::Cancelled), [&] {
+            std::vector<int> ids;
+            for (const Job& j : queue_.jobs()) if (j.state == JobState::Failed || j.state == JobState::Cancelled) ids.push_back(j.id);
+            for (const int id : ids) queue_.retry(id);
+        }},
+        {"urus.selesai", "Hapus yang selesai", nullptr, any(JobState::Done), [&] { queue_.clearDone(); }},
+    });
+}
+
+void Ui::all() { for (const Job& j : queue_.jobs()) chosen_.insert(j.id); }
 
 void Ui::askClose() { asking_ = true; }
 
@@ -692,12 +694,19 @@ void Ui::question() {
     ImGui::EndPopup();
 }
 
-void Ui::remove(int id) {
+// Berkasnya tidak disentuh. Klip yang sedang dirender tetap di antrean.
+void Ui::remove(std::set<int> ids) {
     const auto& v = queue_.jobs();
-    const auto i = std::find_if(v.begin(), v.end(), [&](const Job& j) { return j.id == id; });
-    if (i == v.end()) return;
-    const int neighbour = i + 1 != v.end() ? (i + 1)->id : i != v.begin() ? (i - 1)->id : 0;
-    if (queue_.remove(id) && id == selected_) selected_ = neighbour;
+    int next = 0;
+    bool past = false;
+    for (const Job& j : v) {  // sesudahnya yang dipilih: klip di bawahnya, atau yang terakhir tersisa
+        if (ids.contains(j.id)) { past |= j.id == selected_; continue; }
+        next = j.id;
+        if (past) break;
+    }
+    const bool lost = ids.contains(selected_);
+    for (const int id : ids) queue_.remove(id);
+    if (lost && !queue_.find(selected_)) select(next);
 }
 
 void Ui::add(const std::vector<fs::path>& paths) {
@@ -709,7 +718,10 @@ void Ui::add(const std::vector<fs::path>& paths) {
             for (const auto& f : fs::directory_iterator(p, fs::directory_options::skip_permission_denied, e)) if (f.is_regular_file(e) && video(f.path())) files.push_back(f.path());
             std::sort(files.begin(), files.end(), before);
         } else files.push_back(p);
-        for (const fs::path& f : files) { const int id = queue_.add(f, fresh_); if (!first) first = id; }
+        for (const fs::path& f : files) { const int id = queue_.add(f, prefs_.fresh); if (!first) first = id; }
     }
-    if (first) selected_ = first;
+    if (!first) return;
+    select(first);
+    page_ = -1;
+    if (prefs_.autoStart && !queue_.running()) queue_.start();
 }

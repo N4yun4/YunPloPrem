@@ -216,6 +216,7 @@ struct VideoIn::Impl {
     struct Ready { std::shared_ptr<GpuFrame> frame; size_t at; };
     std::optional<Ready> ahead;     // satu frame di depan, supaya lama tampil frame diketahui
     double base = 0;
+    size_t first = 0;               // nomor frame berkas untuk index 0
     int64_t delivered = 0;
 
     void start(const AVCodec* codec, bool seek) {
@@ -231,7 +232,11 @@ struct VideoIn::Impl {
         decoder->thread_count = 1;
         decoder->apply_cropping = 0;  // FFmpeg mengabaikan potongan kiri dan atas di jalur GPU
         if (avcodec_open2(decoder.get(), codec, nullptr) < 0) unreadable();
-        if (!seek) return;
+        if (seek) jump();
+    }
+
+    // Ke keyframe terakhir yang tidak melewati `from`.
+    void jump() {
         auto key = std::upper_bound(ix.keys.begin(), ix.keys.end(), std::pair(ix.pts[from], INT64_MAX));
         if (key == ix.keys.begin()) return;
         if (av_seek_frame(format.get(), stream, std::prev(key)->second, AVSEEK_FLAG_BACKWARD) < 0) reopen();
@@ -361,7 +366,8 @@ std::unique_ptr<VideoIn> VideoIn::open(const fs::path& file, double start, doubl
     }
     if (!m.ahead) fail("Tidak ada frame yang bisa dibaca dari potongan ini.");
 
-    m.base = time[m.ahead->at];
+    m.first = m.ahead->at;
+    m.base = time[m.first];
     auto& v = m.info;
     v.fps = m.ix.fps;
     v.variableFps = m.ix.variable;
@@ -386,4 +392,42 @@ std::shared_ptr<GpuFrame> VideoIn::next() {
     frame->time = m.ix.time[at] - m.base;
     frame->duration = m.endOf(m.ahead ? m.ahead->at : m.to) - m.base - frame->time;
     return frame;
+}
+
+std::vector<double> VideoIn::times() const {
+    const auto& m = *impl_;
+    std::vector<double> t;
+    t.reserve(m.to - m.first + 1);
+    for (size_t i = m.first; i <= m.to; ++i) t.push_back(m.endOf(i) - m.base);
+    return t;
+}
+
+int64_t VideoIn::keyBefore(int64_t index) const {
+    const auto& m = *impl_;
+    if (m.ix.pts.empty()) return 0;
+    const auto key = std::upper_bound(m.ix.keys.begin(), m.ix.keys.end(), std::pair(m.ix.pts[m.first + size_t(index)], INT64_MAX));
+    if (key == m.ix.keys.begin()) return 0;
+    const auto at = std::lower_bound(m.ix.pts.begin(), m.ix.pts.end(), std::prev(key)->first) - m.ix.pts.begin();
+    return std::max<int64_t>(0, at - int64_t(m.first));
+}
+
+void VideoIn::seek(int64_t index) {
+    auto& m = *impl_;
+    cuda(cudaSetDevice(m.gpu), "memilih GPU");
+    m.from = std::min(m.first + size_t(std::max<int64_t>(0, index)), m.to - 1);
+    const AVCodec* codec = m.decoder->codec;
+    if (!m.ix.pts.empty()) {
+        m.ahead.reset();
+        m.last.reset();
+        m.flushed = false;
+        avcodec_flush_buffers(m.decoder.get());  // jauh lebih cepat daripada membuka pembaca baru
+        m.jump();
+        m.advance();
+    }
+    if (m.ix.pts.empty() || !m.ahead || m.ahead->at != m.from) {
+        m.reopen();
+        m.start(codec, false);
+        m.advance();
+    }
+    m.delivered = m.ahead ? int64_t(m.ahead->at - m.first) : index;
 }

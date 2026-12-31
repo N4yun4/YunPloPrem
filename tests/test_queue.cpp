@@ -7,6 +7,7 @@
 #include <crtdbg.h>
 #endif
 #include <chrono>
+#include <format>
 #include <fstream>
 #include <functional>
 #include <iostream>
@@ -35,6 +36,67 @@ std::string states(const JobQueue& q) {
     return s;
 }
 
+// Potongan, salinan, urutan, dan ruang disk.
+void tools() {
+    const auto d = fresh("alat");
+    {
+        JobQueue q(d / "set", cli);
+        const int a = q.add(clip(d, L"klip 10")), b = q.add(clip(d, L"klip 2")), c = q.add(clip(d, L"klip 1"));
+        check(!q.trim(a, 1, 2), "klip yang belum terbaca tidak bisa dipotong");
+        for (const int id : {a, b, c}) q.describe(id, 1920, 1080, 60, 10);
+        q.trim(a, 2, 5);
+        check(q.find(a)->from == 2 && q.find(a)->to == 5 && q.find(a)->length() == 3 && q.bytesOf(*q.find(a)) * 3 < q.bytesOf(*q.find(b)) + 100 * 3 * 10 && q.secondsOf(*q.find(a)) < q.secondsOf(*q.find(b)) * .31, "potongan memperkecil perkiraan ukuran dan waktu");
+        q.trim(b, -3, 10);
+        q.trim(c, 9.99, 9.99);
+        check(!q.find(b)->from && !q.find(b)->to && q.find(c)->length() > .03 && q.find(c)->length() < .04, "titik di luar klip dirapikan, paling pendek dua frame");
+        q.trim(c, 0, 0);
+        JobSettings s = q.find(a)->set;
+        s.audio = false;
+        q.change(a, s);
+        const int e = q.copy(a);
+        check(q.jobs().size() == 4 && q.jobs()[1].id == e && q.find(e)->from == 2 && !q.find(e)->set.audio, "salinan tepat di bawah aslinya, dengan potongan dan pengaturannya");
+        q.sort();
+        check(q.jobs()[0].id == c && q.jobs()[1].id == b && q.jobs()[2].id == a, "urut nama: klip 1, 2, 10");
+    }
+    JobQueue q(d / "set", cli);
+    const int e = q.jobs()[3].id;
+    check(q.find(e)->from == 2 && q.find(e)->to == 5 && !q.find(e)->set.audio, "potongan dan suara tersimpan");
+    q.hurry(e);
+    std::string log;
+    q.ended = [&](const Job& j, double t) { log += "WRPDFC"[int(j.state)]; if (t < .05 || t > 5) log += '?'; };
+    q.start();
+    check(until(q, [&] { return q.find(e)->state == JobState::Done; }), "yang didahulukan dirender pertama");
+    check(q.find(e)->seconds == 10, "panjang klip asli tidak berubah setelah potongannya dirender");
+    const double half = q.progress();
+    check(until(q, [&] { return !q.running(); }) && half > .01 && half < .2, std::format("kemajuan seluruh antrean setelah potongan pendek: {:.2f}", half));
+    check(log == "DDDD", "kabar tiap klip yang berakhir: " + log);
+    std::istringstream lines(text(d / "urutan.log"));
+    std::string first;
+    std::getline(lines, first);
+    check(first.find("--suara|tidak") != std::string::npos && first.find("--start|2.000000|--seconds|3.000000|") != std::string::npos, "potongan sampai ke mesin");
+    q.clearDone();
+    check(q.jobs().empty(), "hapus yang selesai");
+
+    q.add(clip(d, L"lama ruang"));
+    q.keepFree(int64_t(1) << 60);
+    q.start();
+    check(until(q, [&] { return q.paused(); }) && q.notice().starts_with("Dijeda: ruang di"), "ruang disk kurang: " + q.notice());
+    q.resume();
+    const bool again = until(q, [&] { return q.paused(); }, 1500);
+    check(!again && q.notice().empty(), "setelah dilanjutkan pengguna, tidak dijeda lagi");
+    q.cancel();
+    until(q, [&] { return !q.running(); });
+}
+
+// Antrean yang disimpan versi sebelumnya: 24 kolom, tanpa potongan dan suara.
+void older() {
+    const auto d = fresh("lama");
+    fs::create_directories(d / "set");
+    std::ofstream(d / "set/antrean.txt", std::ios::binary) << "yunploprem-antrean\t1\nlaju\t0\t60\nklip\t4\t0\tD:\\a.mp4\t0\t480\t0\t0\t0\t1\t4\t2\t0\t\t\t\t\t0\t0\t1920\t1080\t60\t10\t0\n";
+    JobQueue q(d / "set", cli);
+    check(q.jobs().size() == 1 && q.jobs()[0].id == 4 && q.jobs()[0].set.audio && q.jobs()[0].length() == 10 && q.notice().empty(), "antrean versi lama tetap terbaca");
+}
+
 // Aturan kutip Windows diperiksa dengan pembacanya sendiri.
 void quoting() {
     const std::vector<std::wstring> a{L"C:\\a b\\klip.mp4", L"", L"tanpa", L"kutip\"di tengah", L"akhir garis miring\\", L"\\\\\"", L"日本 🎬", L"tab\tini"};
@@ -51,7 +113,7 @@ void quoting() {
     s.engine = EngineKind::VfgMedium; s.slowmo = true; s.codec = Codec::Hevc; s.dedupe = false; s.maxGap = 5; s.cut = CutLevel::High; s.limitMB = 12.5; s.folder = L"D:\\hasil ku";
     std::wstring all;
     for (const auto& x : argumentsOf(L"D:\\k\\a.mp4", s)) all += x + L"|";
-    check(all == L"D:\\k\\a.mp4|--target|960|--simpan|slowmo|--codec|hevc|--mesin|medium|--duplikat|tidak|--diam|5|--cut|tinggi|--batas-mb|12.5|--out|D:\\hasil ku\\a_slowmo16x.mp4|--untuk-aplikasi|"
+    check(all == L"D:\\k\\a.mp4|--target|960|--simpan|slowmo|--codec|hevc|--mesin|medium|--duplikat|tidak|--diam|5|--cut|tinggi|--suara|ya|--batas-mb|12.5|--out|D:\\hasil ku\\a_slowmo16x.mp4|--untuk-aplikasi|"
           , "pengaturan menjadi perintah");
 }
 
@@ -221,7 +283,7 @@ int wmain(int argc, wchar_t** argv) {
         TerminateProcess(GetCurrentProcess(), 9);
     }
     here = build.parent_path() / "out/uji-antrean" / fs::path(self).stem();
-    quoting(); order(); control(); keep(); broken(); estimates(); real(build / "yunploprem-cli.exe", build.parent_path());
+    quoting(); order(); tools(); older(); control(); keep(); broken(); estimates(); real(build / "yunploprem-cli.exe", build.parent_path());
     std::cout << (fails ? "ADA YANG GAGAL: " + std::to_string(fails) : "SEMUA LOLOS") << "\n";
     if (!fails) fs::remove_all(here);
     return fails != 0;

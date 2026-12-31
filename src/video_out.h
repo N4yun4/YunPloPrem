@@ -9,6 +9,7 @@ enum class Codec { H264, Hevc, Av1 };
 struct OutOptions {
     Codec codec = Codec::H264;
     bool slowmo = false;   // frame yang sama ditulis sebagai 60 fps, tanpa suara
+    bool audio = true;     // ikutkan suara klip asli
     int64_t maxBytes = 0;  // 0 = tanpa batas; 60 MB = 60.000.000
     Rational fps;          // fps hasil sebelum slow-mo
     int64_t fullAfter = 0; // khusus uji: berlaku seperti disk penuh setelah sekian byte

@@ -268,7 +268,7 @@ struct VideoOut::Impl {
         fps = opt.slowmo ? AVRational{60, 1} : AVRational{int(opt.fps.num), int(opt.fps.den)};
         expected = std::max<int64_t>(1, std::llround(v.duration * double(opt.fps.num) / double(opt.fps.den)));
         const double until = start > 0 || seconds > 0 ? v.duration : kForever;
-        if (!opt.slowmo) audio = Audio::open(source, v.origin, until);
+        if (!opt.slowmo && opt.audio) audio = Audio::open(source, v.origin, until);
         if (audio && !audio->copied()) notes.push_back(std::format("Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.", audio->name()));
         if (opt.maxBytes) plan(source, until);
         openEncoder();

@@ -42,6 +42,11 @@ public:
     // Boleh dipanggil dari thread lain daripada open. nullptr = habis; klip rusak = std::runtime_error.
     std::shared_ptr<GpuFrame> next();
 
+    // Untuk pratinjau. Waktu tiap frame potongan ini, dan di ujungnya waktu berakhirnya frame terakhir.
+    std::vector<double> times() const;
+    int64_t keyBefore(int64_t index) const;  // frame terdekat sebelum atau pada `index` yang bisa dibaca tanpa frame lain
+    void seek(int64_t index);                // next() berikutnya memberi frame ini
+
 private:
     struct Impl;
     explicit VideoIn(std::unique_ptr<Impl> impl);

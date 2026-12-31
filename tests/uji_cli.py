@@ -189,6 +189,9 @@ def sound_end():
         p = probe(out)
         v, a = float(p["video"]["duration"]), float(p["audio"]["duration"])
         check(r.returncode == 0 and v - 0.022 < a <= v + 1e-3, f"mulai {start}: gambar {v:.4f} dtk, suara {a:.4f} dtk")
+    out = DIR / "tanpa.mp4"
+    r = run(CLIPS / "h4_131_D_24m50_8s.mp4", "--start", 1, "--seconds", 1, "--mesin", "medium", "--suara", "tidak", "--out", out)
+    check(r.returncode == 0 and len(times(out)[0]) == 480 and "audio" not in probe(out), "--suara tidak: berkas tanpa suara")
 
 
 def cancel():
@@ -260,7 +263,9 @@ def app_mode():
     check(len(steps) == 1440 and steps[0] == ["0", "0", "0"] and all(int(a) <= int(b) for a, b, _ in steps), f"langkah: {len(steps)}, awal {steps[:2]}")
     check(result and result[0][0] == str(DIR / "biasa.mp4") and int(result[0][1]) == (DIR / "biasa.mp4").stat().st_size, f"hasil: {result}")
     check(plain.of("tulis") == [[str(DIR / "biasa.mp4.part")]], f"tulis: {plain.of('tulis')}")
-    check({r[0] for r in plain.rows} <= {"klip", "tulis", "catatan", "maju", "langkah", "hasil"}, "tidak ada baris lain")
+    check({r[0] for r in plain.rows} <= {"klip", "tulis", "catatan", "maju", "langkah", "hasil", "gambar", "gpu"}, "tidak ada baris lain")
+    g = plain.of("gpu")
+    check(len(plain.of("gambar")) == 1 and g and all(0 <= int(r[0]) <= 100 and 0 < int(r[1]) < int(r[2]) and 20 < int(r[3]) < 110 for r in g), f"gambar langsung {plain.of('gambar')} dan GPU {g[:2]}")
 
     held = Worker(DIR / "jeda.mp4", *cut)
     held.until(100)

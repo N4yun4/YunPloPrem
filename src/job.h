@@ -13,6 +13,7 @@ struct JobSettings {
     bool dedupe = true;
     int maxGap = 4;
     CutLevel cut = CutLevel::Medium;
+    bool audio = true;
     double limitMB = 0;             // 0 = tanpa batas
     std::filesystem::path folder;   // kosong: 480fps di samping klip
 
@@ -22,4 +23,5 @@ struct JobSettings {
 };
 
 // Argumen setelah nama program, tanpa tanda kutip. Dengan folder, hasil diberi nama seperti biasa di folder itu.
-std::vector<std::wstring> argumentsOf(const std::filesystem::path& source, const JobSettings&);
+// from dan to dalam detik klip asli; to 0 = sampai habis.
+std::vector<std::wstring> argumentsOf(const std::filesystem::path& source, const JobSettings&, double from = 0, double to = 0);

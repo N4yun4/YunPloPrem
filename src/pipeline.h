@@ -31,6 +31,7 @@ struct Watcher {
     std::function<void(const std::string&)> note = [](const std::string&) {};    // pemberitahuan untuk pengguna
     std::function<void(const VideoInfo&, const std::string& engine, Rational fps)> begin = [](const VideoInfo&, const std::string&, Rational) {};
     std::function<void(int64_t done, int64_t total)> progress = [](int64_t, int64_t) {};  // dari thread penyimpan; menahannya menjeda render
+    std::function<void(const GpuBuf& nv12, const VideoInfo&)> picture = [](const GpuBuf&, const VideoInfo&) {};  // tiap frame yang disimpan, NV12 8 bit
     std::function<void(const std::filesystem::path&)> writing = [](const std::filesystem::path&) {};  // berkas .part yang dibuat
     std::function<void(const Step&)> step = [](const Step&) {};                  // isi tiap frame hasil, dari thread mesin
 };

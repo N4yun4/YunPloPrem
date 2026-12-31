@@ -1,6 +1,8 @@
 // yunploprem-cli.exe: mengubah satu klip menjadi 240-960 fps dari baris perintah.
 // Kode keluar: 0 berhasil, 1 gagal atau dibatalkan, 2 perintah salah.
+#include "nvml.h"
 #include "pipeline.h"
+#include "serve.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -34,6 +36,7 @@ constexpr char kHelp[] = R"(Pakai: yunploprem-cli klip.mp4 [pilihan]
   --duplikat ya|tidak         bersihkan frame kembar (bawaan: ya)
   --diam 4                    1-5; diam yang lebih lama dari ini dibiarkan diam
   --cut mati|rendah|sedang|tinggi
+  --suara ya|tidak            ikutkan suara klip (bawaan: ya; slow-mo selalu tanpa suara)
   --batas-mb N                ukuran berkas paling besar; 0 = tanpa batas
   --out hasil.mp4             bawaan: folder 480fps di samping klip
   --start dtk --seconds dtk   hanya sebagian klip
@@ -86,6 +89,7 @@ RenderOptions parse(int argc, wchar_t** argv) {
         else if (name == "--simpan") o.save.slowmo = choice<bool>(name, value, {{"asli", false}, {"slowmo", true}});
         else if (name == "--codec") o.save.codec = choice<Codec>(name, value, {{"h264", Codec::H264}, {"hevc", Codec::Hevc}, {"av1", Codec::Av1}});
         else if (name == "--mesin") o.engine = choice<EngineKind>(name, value, {{"high", EngineKind::VfgHigh}, {"medium", EngineKind::VfgMedium}, {"rife", EngineKind::Rife}});
+        else if (name == "--suara") o.save.audio = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
         else if (name == "--duplikat") o.time.dedupe = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
         else if (name == "--diam") o.time.maxGap = int(number(name, value, 1, 5, true));
         else if (name == "--cut") o.time.cut = choice<CutLevel>(name, value, {{"mati", CutLevel::Off}, {"rendah", CutLevel::Low}, {"sedang", CutLevel::Medium}, {"tinggi", CutLevel::High}});
@@ -237,6 +241,28 @@ int runForApp(int argc, wchar_t** argv, bool steps) try {
         gate.pass(stopper.get_token());
     };
     if (steps) w.step = [](const Step& s) { line("langkah", s.a, s.b, s.t); };
+    // Dua kali per detik: frame yang baru jadi untuk ditampilkan, dan keadaan GPU.
+    std::unique_ptr<ShareOut> live;
+    std::chrono::steady_clock::time_point pictured, asked;
+    int64_t made = 0;
+    w.picture = [&](const GpuBuf& nv12, const VideoInfo& v) {
+        const auto now = std::chrono::steady_clock::now();
+        ++made;
+        if (now - pictured >= std::chrono::milliseconds(500)) {
+            pictured = now;
+            if (!live) {
+                VideoInfo as = v;
+                as.bits = 8;  // hasil selalu 8 bit
+                live = std::make_unique<ShareOut>(as, std::vector<double>{0, 0}, 2);
+                line("gambar", live->name());
+            }
+            live->store(live->begin() + made % 2, made, nv12);
+        }
+        if (now - asked >= std::chrono::seconds(1)) {
+            asked = now;
+            if (const auto g = gpuState()) line("gpu", g->load, g->usedMiB, g->totalMiB, g->celsius);
+        }
+    };
     const Report r = render(o, stopper.get_token(), w);
     line("hasil", utf8(r.out.wstring()), o.planOnly ? 0 : int64_t(fs::file_size(r.out)), r.seconds);
     return 0;
@@ -306,7 +332,7 @@ int wmain(int argc, wchar_t** argv) {
     finished = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     SetConsoleCtrlHandler(onSignal, TRUE);
     auto has = [&](const wchar_t* name) { return std::any_of(argv + 1, argv + argc, [&](const wchar_t* a) { return !wcscmp(a, name); }); };
-    const int code = argc == 4 && !wcscmp(argv[1], L"--intip") ? peek(argv[2], argv[3]) : argc > 1 && has(L"--untuk-aplikasi") ? runForApp(argc, argv, has(L"--langkah")) : run(argc, argv);
+    const int code = argc == 4 && !wcscmp(argv[1], L"--intip") ? peek(argv[2], argv[3]) : argc == 3 && !wcscmp(argv[1], L"--putar") ? serve(argv[2]) : argc > 1 && has(L"--untuk-aplikasi") ? runForApp(argc, argv, has(L"--langkah")) : run(argc, argv);
     SetConsoleOutputCP(before);
     SetEvent(finished);
     return code;

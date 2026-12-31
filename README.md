@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: menuju v0.3.0.** Jendelanya sudah bisa mengantre dan merender. Pratinjau asli dan hasil belum ada.
+**Status: menuju v0.3.0.** Mengantre, merender, membandingkan asli dan hasil, dan halaman Pengaturan sudah bisa dipakai. "Uji 1 detik" dan folder siap pakai belum ada.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
@@ -14,13 +14,17 @@ Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terut
 | Simpan video, suara, dan batas ukuran | `src/video_out.*` | selesai |
 | Program baris perintah | `src/main.cpp`, `src/pipeline.*` | selesai |
 | Antrean | `src/queue.*`, `src/worker.*` | selesai |
-| Jendela | `src/app.cpp`, `src/ui.*` | antrean dan pengaturan selesai, pratinjau belum |
+| Pratinjau | `src/serve.*`, `src/player.*`, `src/picture.*`, `src/viewer.*` | selesai |
+| Jendela dan Pengaturan | `src/app.cpp`, `src/ui*.cpp`, `src/prefs.*` | selesai, "Uji 1 detik" belum |
 
+- Riset fitur jendela dan Pengaturan: [docs/riset-fitur-aplikasi.md](docs/riset-fitur-aplikasi.md)
 - Riwayat versi: [CHANGELOG.md](CHANGELOG.md)
 
 ## Pakai
 
-Buka `build\YunPloPrem.exe`, seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Tanpa jendela:
+Buka `build\YunPloPrem.exe`, seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Setelah selesai, geser garis di gambar untuk membandingkan asli dan hasil; Spasi memutar, panah memindah satu frame. Semua pintasan ada di Pengaturan (roda gigi di kanan atas).
+
+Tanpa jendela:
 
 ```powershell
 .\build\yunploprem-cli.exe "klip.mp4"
@@ -34,6 +38,7 @@ Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli
 | `--mesin medium` | jauh lebih cepat daripada High |
 | `--jenis amv` | ukuran hasil paling besar 60 MB |
 | `--simpan slowmo` | frame yang sama sebagai 60 fps tanpa suara |
+| `--suara tidak` | hasil tanpa suara |
 | `--start 10 --seconds 2` | hanya sebagian klip |
 
 Klip di bawah 60 fps juga bisa (diuji dari 15 fps). Kalau ada cut yang terlewat, tambahkan `--cut tinggi`.

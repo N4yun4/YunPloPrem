@@ -1,0 +1,10 @@
+# Besar, bisa dibuat atau diunduh lagi
+/build/
+/data/
+/models/
+/out/
+/unduhan/
+/third_party/*
+!/third_party/vfx-sdk/
+__pycache__/
+*.part

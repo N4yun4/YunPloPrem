@@ -1,0 +1,49 @@
+// Membaca klip dengan NVDEC lewat FFmpeg. Frame tetap di memori GPU.
+#pragma once
+#include "gpu.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <vector>
+
+struct Rational { int64_t num = 0, den = 1; };
+
+struct ColorInfo { bool bt601 = false, fullRange = false; };
+
+struct VideoInfo {
+    int width = 0, height = 0;    // selalu genap
+    int bits = 8;                 // 8 = NV12, 10 = P010
+    Rational fps;                 // untuk VFR: rata-rata
+    bool variableFps = false;
+    int64_t frames = 0;           // perkiraan jumlah frame di potongan yang diminta
+    double origin = 0;            // waktu frame pertama di dalam berkas, untuk mencocokkan suara
+    double duration = 0;          // panjang potongan, dihitung dari frame pertama
+    ColorInfo color;
+    int rotation = 0;             // derajat searah jarum jam saat ditampilkan, 0-359
+    std::vector<std::string> notices;
+};
+
+struct GpuFrame {
+    GpuBuf nv12;                  // rapat: width x height luma, lalu separuhnya CbCr berselang; 10 bit = 2 byte per nilai
+    int64_t index;                // dari 0
+    double time, duration;        // detik, frame pertama = 0
+};
+
+class VideoIn {
+public:
+    // Membaca frame dengan waktu [start, start + seconds), dihitung dari frame pertama klip. seconds <= 0: sampai habis.
+    // Klip yang tidak bisa dipakai: std::runtime_error dengan alasan untuk pengguna.
+    static std::unique_ptr<VideoIn> open(const std::filesystem::path& file, double start = 0, double seconds = 0);
+    ~VideoIn();
+
+    const VideoInfo& info() const;
+    // Boleh dipanggil dari thread lain daripada open. nullptr = habis; klip rusak = std::runtime_error.
+    std::shared_ptr<GpuFrame> next();
+
+private:
+    struct Impl;
+    explicit VideoIn(std::unique_ptr<Impl> impl);
+    std::unique_ptr<Impl> impl_;
+};

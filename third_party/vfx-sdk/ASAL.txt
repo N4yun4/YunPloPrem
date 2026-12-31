@@ -1,0 +1,2 @@
+commit f12bd18929e9065cff4f24cb93ac5f4202dc1c4a
+Dari github.com/NVIDIA-Maxine/Maxine-VFX-SDK, folder nvvfx/include, lisensi MIT. Hanya header yang dipakai src/vfg_engine.cpp.

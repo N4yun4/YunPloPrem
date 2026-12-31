@@ -1,0 +1,57 @@
+# Kompilasi: .\build.ps1 [test|bench|all]. Hasil di build\. bench = program Tahap 0, pembanding kecepatan.
+param([ValidateSet('test', 'bench', 'all')][string]$Target = 'all')
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$vc = 'D:\KasirBangunan-alat\vs\VC\Auxiliary\Build\vcvars64.bat'
+$trt = 'third_party\tensorrt-rtx\TensorRT-RTX-1.7.1.116'
+$cudart = 'third_party\cudart\cuda_cudart-windows-x86_64-13.4.92-archive'
+$ff = (Get-Item 'third_party\ffmpeg\*').FullName
+$crt = 'third_party\cudacrt\cuda_crt-windows-x86_64-13.4.92-archive'
+New-Item -ItemType Directory -Force build | Out-Null
+
+$flags = "/nologo /MP /FS /std:c++20 /O2 /EHsc /W4 /utf-8 /MD /DUNICODE /D_UNICODE /DNOMINMAX /external:W0 /external:I $trt\include /external:I $cudart\include /external:I $crt\include /external:I $ff\include /external:I third_party\vfx-sdk\include"
+$libs = "/link /LIBPATH:$trt\lib /LIBPATH:$cudart\lib\x64 tensorrt_rtx_1_7.lib tensorrt_onnxparser_rtx_1_7.lib cudart.lib"
+$ffLibs = "/LIBPATH:$ff\lib avformat.lib avcodec.lib avutil.lib swresample.lib"
+$jobs = @()
+$engine = 'src\rife_engine.cpp src\color_nets.cpp src\trt_net.cpp'
+if ($Target -ne 'bench') {
+    $jobs += "cl $flags /Fobuild\test\ /Febuild\test_engine.exe tests\test_engine.cpp $engine $libs"
+    $jobs += "cl $flags /Fobuild\vfg-uji\ /Febuild\test_vfg.exe tests\test_vfg.cpp src\engine.cpp src\vfg_engine.cpp $engine $libs"
+    $jobs += "cl $flags /Fobuild\warna\ /Febuild\test_color.exe tests\test_color.cpp src\color_nets.cpp src\trt_net.cpp src\video_in.cpp $libs $ffLibs"
+    $jobs += "cl $($flags -replace '/O2', '/Od /Zi /RTC1' -replace '/MD ', '/MDd ') /Fdbuild\waktu\ /Fobuild\waktu\ /Febuild\test_timeline.exe tests\test_timeline.cpp src\timeline.cpp $libs"
+    # Uji yang sama dengan pengoptimalan: kesalahan bisa muncul hanya di salah satunya.
+    $jobs += "cl $flags /Fobuild\waktu2\ /Febuild\test_timeline_cepat.exe tests\test_timeline.cpp src\timeline.cpp $libs"
+    $jobs += "cl $flags /Fobuild\cut\ /Febuild\test_cut.exe tests\test_cut.cpp src\timeline.cpp src\video_in.cpp $engine $libs $ffLibs"
+    $jobs += "cl $flags /Fobuild\video\ /Febuild\test_video.exe tests\test_video.cpp src\video_in.cpp $libs $ffLibs"
+    $jobs += "cl $flags /Fobuild\simpan\ /Febuild\test_simpan.exe tests\test_simpan.cpp src\video_out.cpp src\video_in.cpp $libs $ffLibs"
+}
+if ($Target -ne 'test') { $jobs += "cl $flags /Fobuild\bench\ /Febuild\fl_bench.exe tahap0\bench_main.cpp tahap0\rife_engine.cpp $libs" }
+New-Item -ItemType Directory -Force build\test, build\warna, build\video, build\waktu, build\waktu2, build\cut, build\vfg-uji, build\simpan, build\vfg, build\bench | Out-Null
+# Semua program dikompilasi bersamaan; foldernya masing-masing, jadi tidak saling mengganggu.
+cmd /c "`"$vc`" >nul 2>nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -LiteralPath "env:$($Matches[1])" $Matches[2] } }
+$running = foreach ($i in 0..($jobs.Count - 1)) {
+    $p = Start-Process cl.exe $jobs[$i].Substring(3) -NoNewWindow -PassThru -RedirectStandardOutput "build\log_$i.txt" -RedirectStandardError "build\log_${i}_e.txt"
+    $null = $p.Handle  # tanpa ini ExitCode kosong
+    $p
+}
+$running | Wait-Process
+$failed = $false
+foreach ($i in 0..($jobs.Count - 1)) {
+    $text = Get-Content "build\log_$i.txt" | Where-Object { $_ -match 'error|warning|note:' }
+    if ($text) { $text }
+    if ($running[$i].ExitCode) { $failed = $true }
+}
+if ($failed) { Write-Host 'KOMPILASI GAGAL'; exit 1 }
+
+# DLL ditaut keras supaya tidak memakan tempat dua kali.
+foreach ($dll in "$trt\bin\tensorrt_rtx_1_7.dll", "$trt\bin\tensorrt_onnxparser_rtx_1_7.dll", "$cudart\bin\x64\cudart64_13.dll",
+    "$ff\bin\avformat-63.dll", "$ff\bin\avcodec-63.dll", "$ff\bin\avutil-61.dll", "$ff\bin\swresample-7.dll") {
+    $to = Join-Path build (Split-Path $dll -Leaf)
+    if (-not (Test-Path $to)) { New-Item -ItemType HardLink -Path $to -Target (Resolve-Path $dll).Path | Out-Null }
+}
+# Hanya empat DLL ini yang diperlukan VFG. Foldernya terpisah karena memakai versi CUDA runtime lain.
+foreach ($dll in 'cudart64_12.dll', 'NVCVImage.dll', 'NVVideoEffects.dll', 'nvVFXVideoFrameGeneration.dll') {
+    $to = Join-Path 'build\vfg' $dll
+    if (-not (Test-Path $to)) { New-Item -ItemType HardLink -Path $to -Target (Resolve-Path "third_party\nvidia-vfx\nvvfx\libs\$dll").Path | Out-Null }
+}
+Write-Host 'KOMPILASI BERHASIL'

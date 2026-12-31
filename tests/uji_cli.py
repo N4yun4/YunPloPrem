@@ -1,6 +1,6 @@
-"""Uji yunploprem.exe dari luar, seperti dipakai pengguna. Acuannya ffprobe dan ffmpeg.
+"""Uji yunploprem-cli.exe dari luar, seperti dipakai pengguna. Acuannya ffprobe dan ffmpeg.
 
-Jalankan dari mana saja: python tests/uji_cli.py [buatan|isi|salah|berkas|batal|ukuran|besar|vram] [--exe build/yunploprem.exe]
+Jalankan dari mana saja: python tests/uji_cli.py [buatan|isi|salah|berkas|suara|batal|aplikasi|intip|fps|ukuran|besar|vram] [--exe build/yunploprem-cli.exe]
 Bagian-bagiannya boleh berjalan bersamaan. Hasil ditulis ke out/uji-cli dan dihapus kalau semua lolos.
 """
 import argparse
@@ -10,6 +10,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 from fractions import Fraction
 from pathlib import Path
@@ -37,7 +38,7 @@ def run(*args, timeout=170):
 
 
 def memory_ok(err):
-    """Laporan pemeriksa memori di yunploprem_periksa.exe; program biasa tidak pernah menulisnya."""
+    """Laporan pemeriksa memori di yunploprem-cli_periksa.exe; program biasa tidak pernah menulisnya."""
     if any(w in err for w in ("memory leaks", "Assertion", "Run-Time Check", "HEAP CORRUPTION", "Debug Error")):
         check(False, "pemeriksa memori: " + err[-1500:])
 
@@ -174,8 +175,20 @@ def names():
         big = DIR / f"batas_{limit}.mp4"
         r = run(CLIPS / "video_v12.mp4", "--start", 3, "--seconds", 2, "--mesin", "medium", "--batas-mb", limit, "--out", big)
         size = big.stat().st_size if big.exists() else 0
+        p = probe(big)
+        check(abs(float(p["video"]["duration"]) - 2) < 1e-3 and "audio" not in p, f"--batas-mb {limit}: 2 detik")
         check(r.returncode == 0 and limit * 750_000 < size <= limit * 1_000_000 and ("Mbps" in r.stdout) == warned,
               f"--batas-mb {limit}: {size} byte, {'dengan' if warned else 'tanpa'} peringatan mutu")
+
+
+def sound_end():
+    """Suara potongan klip tidak lebih panjang daripada gambarnya: program edit memperlihatkannya sebagai frame diam."""
+    for start, seconds in ((0.5, 2), (3, 1.23), (0, 0.7)):
+        out = DIR / f"suara_{start}.mp4"
+        r = run(CLIPS / "h4_131_D_24m50_8s.mp4", "--start", start, "--seconds", seconds, "--mesin", "medium", "--out", out)
+        p = probe(out)
+        v, a = float(p["video"]["duration"]), float(p["audio"]["duration"])
+        check(r.returncode == 0 and v - 0.022 < a <= v + 1e-3, f"mulai {start}: gambar {v:.4f} dtk, suara {a:.4f} dtk")
 
 
 def cancel():
@@ -196,6 +209,120 @@ def cancel():
         memory_ok(err)
         check(p.returncode == 1 and "Dibatalkan" in err, f"dibatalkan setelah {wait} dtk: kode {p.returncode}, berhenti dalam {time.time() - t:.1f} dtk, sedang ditulis {begun}")
     check(files(DIR) == [], f"tidak ada sisa berkas: {files(DIR)}")
+
+
+def app_mode():
+    """--untuk-aplikasi: satu kejadian per baris, dan jeda, lanjut, batal lewat stdin."""
+    src = DIR / "音楽 'a' 🎬.mp4"
+    shutil.copy(CLIPS / "video_v12.mp4", src)
+
+    class Worker:
+        def __init__(self, out, *args):
+            self.p = subprocess.Popen([EXE, src, "--out", out, "--mesin", "medium", "--untuk-aplikasi", *map(str, args)], stdin=subprocess.PIPE,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf8", bufsize=1)
+            self.rows = []
+            self.reader = threading.Thread(target=self.read)
+            self.reader.start()
+
+        def read(self):
+            for l in self.p.stdout:
+                self.rows.append(l.rstrip("\n").split("\t"))
+
+        def say(self, word):
+            self.p.stdin.write(word + "\n")
+            self.p.stdin.flush()
+
+        def of(self, kind):
+            return [r[1:] for r in list(self.rows) if r[0] == kind]
+
+        def until(self, done, seconds=20):
+            end = time.time() + seconds
+            while time.time() < end and self.p.poll() is None and not (self.of("maju") and int(self.of("maju")[-1][0]) >= done):
+                time.sleep(0.02)
+
+        def end(self, seconds=30):
+            t = time.time()
+            try:
+                self.p.wait(seconds)
+            except subprocess.TimeoutExpired:
+                self.p.kill()
+            self.reader.join()
+            memory_ok(self.p.stderr.read())
+            return time.time() - t
+
+    cut = ("--start", 4, "--seconds", 3)
+    plain = Worker(DIR / "biasa.mp4", *cut, "--langkah")
+    plain.end()
+    n = [int(a) for a, _ in plain.of("maju")]
+    clip, steps, result = plain.of("klip"), plain.of("langkah"), plain.of("hasil")
+    check(plain.p.returncode == 0 and len(clip) == 1 and clip[0][:3] == ["1920", "1080", "60"] and float(clip[0][5]) == 480 and "VFG Medium" in clip[0][4], f"klip: {clip}")
+    check(n == sorted(set(n)) and n[-1] == 1440 and plain.of("maju")[-1][1] == "1440", f"maju: {len(n)} baris, naik sampai {n[-1:]}")
+    check(len(steps) == 1440 and steps[0] == ["0", "0", "0"] and all(int(a) <= int(b) for a, b, _ in steps), f"langkah: {len(steps)}, awal {steps[:2]}")
+    check(result and result[0][0] == str(DIR / "biasa.mp4") and int(result[0][1]) == (DIR / "biasa.mp4").stat().st_size, f"hasil: {result}")
+    check(plain.of("tulis") == [[str(DIR / "biasa.mp4.part")]], f"tulis: {plain.of('tulis')}")
+    check({r[0] for r in plain.rows} <= {"klip", "tulis", "catatan", "maju", "langkah", "hasil"}, "tidak ada baris lain")
+
+    held = Worker(DIR / "jeda.mp4", *cut)
+    held.until(100)
+    held.say("jeda")
+    time.sleep(1)
+    a = held.of("maju")[-1]
+    time.sleep(1.5)
+    b = held.of("maju")[-1]
+    check(a == b and held.p.poll() is None and int(a[0]) < 1440, f"jeda: berhenti di {a} lalu {b}")
+    held.say("lanjut")
+    held.end()
+    x, y = luma(DIR / "biasa.mp4", frames=range(0, 1440, 90)), luma(DIR / "jeda.mp4", frames=range(0, 1440, 90))
+    check(held.p.returncode == 0 and int(probe(DIR / "jeda.mp4")["video"]["nb_frames"]) == 1440 and np.array_equal(x, y), "lanjut: hasilnya sama dengan tanpa jeda")
+
+    for name, how in (("batal saat berjalan", ["batal"]), ("batal saat dijeda", ["jeda", "batal"]), ("jendelanya mati", None), ("jendelanya mati saat dijeda", ["jeda", None])):
+        w = Worker(DIR / "batal.mp4")
+        w.until(50)
+        for word in how or [None]:
+            w.say(word) if word else w.p.stdin.close()
+            time.sleep(0.3 if word == "jeda" else 0)
+        took = w.end()
+        check(w.p.returncode == 1 and w.rows[-1] == ["batal"] and took < 5 and not list(DIR.glob("batal*")), f"{name}: kode {w.p.returncode}, {took:.1f} dtk, baris terakhir {w.rows[-1]}")
+    w = Worker(DIR / "a.mp4", "--target", 5)
+    w.end()
+    check(w.p.returncode == 2 and w.rows[-1][0] == "gagal" and "24" in w.rows[-1][1], f"pilihan salah: {w.rows}")
+    src.unlink()
+    w = Worker(DIR / "a.mp4")
+    w.end()
+    check(w.p.returncode == 1 and w.rows[-1][0] == "gagal" and "tidak ditemukan" in w.rows[-1][1], f"klip hilang: {w.rows}")
+
+
+def peeks():
+    """--intip: data klip dan satu gambar, untuk daftar antrean."""
+    # vfr.mp4 tidak menyebutkan warnanya: kita menganggap video HD memakai bt709, ffmpeg bt601.
+    for name, ok in (("h264_60.mkv", True), ("hevc10.mp4", True), ("bt601.mp4", True), ("bt709_full.mp4", True), ("putar90.mp4", True), ("vfr.mp4", True), ("hdr.mp4", False), ("terpotong.mp4", False)):
+        out = DIR / "音 gambar.bmp"
+        out.unlink(missing_ok=True)
+        r = run("--intip", MADE / name, out)
+        rows = [l.split("\t") for l in r.stdout.splitlines()]
+        if not ok:
+            check(r.returncode == 1 and rows[-1][0] == "gagal" and not out.exists(), f"{name}: {rows}")
+            continue
+        got = cv2.imdecode(np.fromfile(out, np.uint8), cv2.IMREAD_COLOR).astype(np.float32)
+        t = float(rows[0][4]) / 3
+        h, w = got.shape[:2]
+        ref = min((float(np.abs(got - np.frombuffer(subprocess.run([BIN / "ffmpeg.exe", "-v", "error", "-ss", f"{max(0, t + d):.4f}", "-i", MADE / name, "-frames:v", "1", "-vf",
+              f"scale={w}:{h}:flags=area+accurate_rnd+full_chroma_int" + (":in_color_matrix=bt709" if name == "vfr.mp4" else ""), "-pix_fmt", "bgr24", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout, np.uint8).reshape(h, w, 3)).mean()), d) for d in (0, -0.008, 0.008, -0.02, 0.02))
+        check(r.returncode == 0 and rows[0][0] == "klip" and ref[0] < 3 and max(w, h) <= 960, f"{name}: {w}x{h}, beda warna rata-rata {ref[0]:.2f} dari 255")
+
+
+def rates():
+    """Fps hasil selain 240, 480, dan 960."""
+    low = DIR / "f15.mp4"
+    subprocess.run([BIN / "ffmpeg.exe", "-v", "error", "-y", "-i", MADE / "h264_60.mkv", "-an", "-vf", "select='not(mod(n,4))',setpts=N/15/TB", "-r", "15", "-c:v", "h264_nvenc", low], check=True)
+    for src, targets in ((MADE / "h264_60.mkv", (60, 120, 144, 180, 300, 360, 420, 540, 600, 720, 840, 900)), (low, (60, 180, 900))):
+        for t in targets:
+            out = DIR / f"{src.stem}_{t}.mp4"
+            r = run(src, "--mesin", "medium", "--target", t, "--out", out)
+            v = cv2.VideoCapture(str(out))
+            n, fps = int(v.get(cv2.CAP_PROP_FRAME_COUNT)), v.get(cv2.CAP_PROP_FPS)
+            want = t  # kedua klip panjangnya 1 detik
+            check(r.returncode == 0 and n == want and abs(fps - t) < .01, f"{src.name} ke {t} fps: {n} frame, seharusnya {want}, tercatat {fps:g} fps")
 
 
 def resized(w, h):
@@ -266,13 +393,13 @@ def vram():
             check(r.returncode == 0 and ("yang bebas hanya" in r.stdout) == (free < need), f"VRAM bebas {free} MB, perlu {need} MB: {'ada' if free < need else 'tidak ada'} peringatan")
 
 
-PARTS = {"ukuran": sizes, "besar": large, "vram": vram, "buatan": made, "isi": content, "salah": wrong, "berkas": names, "batal": cancel}
+PARTS = {"ukuran": sizes, "besar": large, "vram": vram, "buatan": made, "isi": content, "salah": wrong, "berkas": names, "suara": sound_end, "batal": cancel, "aplikasi": app_mode, "intip": peeks, "fps": rates}
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf8")
     ap = argparse.ArgumentParser()
     ap.add_argument("bagian", nargs="*", choices=[*PARTS, []])
-    ap.add_argument("--exe", default=ROOT / "build/yunploprem.exe")
+    ap.add_argument("--exe", default=ROOT / "build/yunploprem-cli.exe")
     a = ap.parse_args()
     EXE = str(Path(a.exe).resolve())
     for name in a.bagian or PARTS:

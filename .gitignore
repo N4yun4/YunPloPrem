@@ -6,5 +6,6 @@
 /unduhan/
 /third_party/*
 !/third_party/vfx-sdk/
+!/third_party/imgui/
 __pycache__/
 *.part

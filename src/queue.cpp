@@ -1,0 +1,373 @@
+#include "queue.h"
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <cmath>
+#include <deque>
+#include <format>
+#include <fstream>
+#include <map>
+#include <stdexcept>
+#include <thread>
+
+namespace fs = std::filesystem;
+using Clock = std::chrono::steady_clock;
+
+namespace {
+
+constexpr char kHead[] = "yunploprem-antrean\t1";
+constexpr double kFullHd = 1920. * 1080;
+constexpr double kFrameBytes = 25000;  // 1080p H.264, perkiraan awal
+
+std::string utf8(const fs::path& p) { const auto u = p.u8string(); return {u.begin(), u.end()}; }
+fs::path pathOf(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
+
+template <class T>
+T number(const std::string& s) {
+    T v{};
+    const auto [end, e] = std::from_chars(s.data(), s.data() + s.size(), v);
+    if (e != std::errc() || end != s.data() + s.size()) throw std::runtime_error("angka salah");
+    return v;
+}
+
+std::vector<std::string> fields(const std::string& line) {
+    std::vector<std::string> f(1);
+    for (const char c : line) if (c == '\t') f.emplace_back(); else f.back() += c;
+    return f;
+}
+
+std::string clean(std::string s) {
+    for (char& c : s) if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+    return s;
+}
+
+// Hanya untuk berkas yang dibuat mesin kita. Berkasnya bisa terkunci sebentar setelah prosesnya mati.
+void dropPart(fs::path& part) {
+    if (part.extension() == L".part") {
+        std::error_code e;
+        for (int i = 0; i < 20 && !fs::remove(part, e) && e; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    part.clear();
+}
+
+}  // namespace
+
+std::vector<std::wstring> argumentsOf(const fs::path& source, const JobSettings& s) {
+    static const wchar_t* const engines[] = {L"high", L"medium", L"rife"};
+    static const wchar_t* const codecs[] = {L"h264", L"hevc", L"av1"};
+    static const wchar_t* const cuts[] = {L"mati", L"rendah", L"sedang", L"tinggi"};
+    std::vector<std::wstring> a{source.wstring(), L"--target", std::to_wstring(s.target), L"--simpan", s.slowmo ? L"slowmo" : L"asli", L"--codec", codecs[int(s.codec)],
+                                L"--mesin", engines[int(s.engine)], L"--duplikat", s.dedupe ? L"ya" : L"tidak", L"--diam", std::to_wstring(s.maxGap),
+                                L"--cut", cuts[int(s.cut)], L"--batas-mb", std::format(L"{}", s.limitMB)};
+    if (!s.folder.empty()) a.insert(a.end(), {L"--out", (s.folder / (source.stem().wstring() + outputTail(s.target, s.slowmo) + L".mp4")).wstring()});
+    a.push_back(L"--untuk-aplikasi");
+    return a;
+}
+
+struct JobQueue::Impl {
+    fs::path folder, cli;
+    std::vector<Job> jobs;
+    std::string notice;
+    std::unique_ptr<Worker> worker;
+    int current = 0, next = 1;
+    bool going = false, paused = false, everPaused = false;
+    std::deque<std::pair<Clock::time_point, int64_t>> marks;   // (waktu, frame) 5 detik terakhir
+    // Megapiksel hasil per detik menurut mesin: mulai dari tebakan kasar, lalu yang terakhir terjadi di PC ini.
+    double speed[3] = {50, 250, 100};
+
+    fs::path file() const { return folder / "antrean.txt"; }
+
+    Job* find(int id) {
+        const auto i = std::find_if(jobs.begin(), jobs.end(), [&](const Job& j) { return j.id == id; });
+        return i == jobs.end() ? nullptr : &*i;
+    }
+
+    void load() {
+        std::ifstream in(file(), std::ios::binary);
+        if (!in) return;
+        try {
+            std::string line;
+            if (!std::getline(in, line) || line != kHead) throw std::runtime_error("kepala");
+            while (std::getline(in, line)) {
+                const auto f = fields(line);
+                if (f[0] == "laju" && f.size() == 3) {
+                    const int engine = number<int>(f[1]);
+                    const double v = number<double>(f[2]);
+                    if (engine >= 0 && engine < 3 && v > 0) speed[engine] = v;
+                    continue;
+                }
+                if (f[0] != "klip" || f.size() != 24) throw std::runtime_error("isi");
+                size_t at = 1;
+                auto text = [&] { return f[at++]; };
+                auto whole = [&](int lo, int hi) { const int v = number<int>(f[at++]); if (v < lo || v > hi) throw std::runtime_error("nilai"); return v; };
+                auto real = [&] { const double v = number<double>(f[at++]); if (!std::isfinite(v) || v < 0) throw std::runtime_error("nilai"); return v; };
+                Job j;
+                j.id = whole(1, INT_MAX - 1);
+                j.state = JobState(whole(0, 5));
+                j.source = pathOf(text());
+                j.set.amv = whole(0, 1);
+                j.set.target = whole(24, 960);
+                j.set.engine = EngineKind(whole(0, 2));
+                j.set.slowmo = whole(0, 1);
+                j.set.codec = Codec(whole(0, 2));
+                j.set.dedupe = whole(0, 1);
+                j.set.maxGap = whole(1, 5);
+                j.set.cut = CutLevel(whole(0, 3));
+                j.set.limitMB = real();
+                j.set.folder = pathOf(text());
+                j.message = text();
+                j.out = pathOf(text());
+                j.part = pathOf(text());
+                j.bytes = number<int64_t>(text());
+                j.total = number<int64_t>(text());
+                j.width = whole(0, 1 << 16);
+                j.height = whole(0, 1 << 16);
+                j.fps = real();
+                j.seconds = real();
+                j.bytesPerFrame = real();
+                if (j.source.empty() || find(j.id)) throw std::runtime_error("klip");
+                next = std::max(next, j.id + 1);
+                jobs.push_back(std::move(j));
+            }
+        } catch (const std::exception&) {
+            in.close();
+            jobs.clear();
+            next = 1;
+            fs::path aside;
+            for (int i = 1; fs::exists(aside = folder / std::format("antrean-rusak-{}.txt", i)); ++i) {}
+            std::error_code e;
+            fs::rename(file(), aside, e);
+            notice = "Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai " + utf8(aside.filename()) + ".";
+            return;
+        }
+        in.close();  // selama terbuka, berkasnya tidak bisa diganti
+        for (Job& j : jobs) {
+            if (j.state == JobState::Running || j.state == JobState::Paused) { j.state = JobState::Waiting; j.total = 0; }
+            if (j.state == JobState::Done) j.done = j.total;
+            dropPart(j.part);
+        }
+        if (!jobs.empty()) save();
+    }
+
+    void save() {
+        std::error_code e;
+        fs::create_directories(folder, e);
+        const fs::path fresh = folder / "antrean.baru";
+        std::ofstream out(fresh, std::ios::binary | std::ios::trunc);
+        out << kHead << '\n';
+        for (int i = 0; i < 3; ++i) out << std::format("laju\t{}\t{}\n", i, speed[i]);
+        for (const Job& j : jobs) {
+            const JobSettings& s = j.set;
+            out << std::format("klip\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n", j.id, int(j.state), utf8(j.source), int(s.amv), s.target, int(s.engine),
+                               int(s.slowmo), int(s.codec), int(s.dedupe), s.maxGap, int(s.cut), s.limitMB, utf8(s.folder), clean(j.message), utf8(j.out), utf8(j.part), j.bytes, j.total,
+                               j.width, j.height, j.fps, j.seconds, j.bytesPerFrame);
+        }
+        out.close();
+        if (out) fs::rename(fresh, file(), e);
+        if (!out || e) notice = "Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder " + utf8(folder) + ".";
+    }
+
+    static void reset(Job& j) {
+        j.state = JobState::Waiting;
+        j.done = j.total = j.bytes = 0;
+        j.message.clear();
+        j.notes.clear();
+        j.out.clear();
+    }
+
+    void launch() {  // klip berikutnya yang menunggu
+        worker.reset();
+        current = 0;
+        marks.clear();
+        paused = everPaused = false;
+        while (going) {
+            const auto i = std::find_if(jobs.begin(), jobs.end(), [](const Job& j) { return j.state == JobState::Waiting; });
+            if (i == jobs.end()) { going = false; break; }
+            reset(*i);
+            try {
+                worker = std::make_unique<Worker>(cli, argumentsOf(i->source, i->set));
+                current = i->id;
+                i->state = JobState::Running;
+                break;
+            } catch (const std::exception& e) {
+                i->state = JobState::Failed;
+                i->message = e.what();
+            }
+        }
+        save();
+    }
+
+    void take(Job& j, const Event& e) {
+        const std::string& kind = e[0];
+        if (kind == "tulis" && e.size() == 2) { j.part = pathOf(e[1]); save(); }
+        else if (kind == "klip" && e.size() == 7) {
+            j.width = number<int>(e[1]); j.height = number<int>(e[2]); j.fps = number<double>(e[3]); j.seconds = number<double>(e[4]);
+        }
+        else if (kind == "catatan" && e.size() == 2) j.notes.push_back(e[1]);
+        else if (kind == "maju" && e.size() == 3) {
+            j.done = number<int64_t>(e[1]);
+            j.total = number<int64_t>(e[2]);
+            const auto now = Clock::now();
+            if (!marks.empty() && j.done < marks.back().second) marks.clear();  // diulang dengan mesin lain
+            if (!paused) marks.emplace_back(now, j.done);
+            while (marks.size() > 2 && now - marks.front().first > std::chrono::seconds(5)) marks.pop_front();
+        }
+        else if (kind == "hasil" && e.size() == 4) {
+            j.state = JobState::Done;
+            j.out = pathOf(e[1]);
+            j.bytes = number<int64_t>(e[2]);
+            j.total = j.done = std::max(j.done, j.total);
+            j.part.clear();
+            const double t = number<double>(e[3]);
+            if (!everPaused && t > 1 && j.done >= 480) speed[int(j.set.engine)] = double(j.done) * j.width * j.height / 1e6 / t;
+        }
+        else if (kind == "gagal" && e.size() == 2) { j.state = JobState::Failed; j.message = e[1]; }
+        else if (kind == "batal") { j.state = JobState::Cancelled; j.done = j.total = 0; }
+    }
+
+    double rate() const {
+        if (marks.size() < 2) return 0;
+        const double t = std::chrono::duration<double>(marks.back().first - marks.front().first).count();
+        return t > .3 ? double(marks.back().second - marks.front().second) / t : 0;
+    }
+
+    static double framesOf(const Job& j) { return j.seconds * j.set.target; }
+};
+
+JobQueue::JobQueue(fs::path folder, fs::path cli) : impl_(std::make_unique<Impl>()) {
+    impl_->folder = std::move(folder);
+    impl_->cli = std::move(cli);
+    impl_->load();
+}
+
+JobQueue::~JobQueue() {
+    if (!impl_->worker) return;
+    impl_->worker.reset();  // membatalkan dan menunggu
+    if (Job* j = impl_->find(impl_->current)) { Impl::reset(*j); dropPart(j->part); }
+    impl_->save();
+}
+
+int JobQueue::add(const fs::path& p, const JobSettings& s) {
+    Job j;
+    j.id = impl_->next++;
+    j.source = p;
+    j.set = s;
+    impl_->jobs.push_back(std::move(j));
+    impl_->save();
+    return impl_->jobs.back().id;
+}
+
+bool JobQueue::remove(int id) {
+    if (id == impl_->current || !impl_->find(id)) return false;
+    std::erase_if(impl_->jobs, [&](const Job& j) { return j.id == id; });
+    impl_->save();
+    return true;
+}
+
+bool JobQueue::move(int id, int to) {
+    auto& v = impl_->jobs;
+    const Job* j = impl_->find(id);
+    if (!j || id == impl_->current || to < 0 || to >= int(v.size())) return false;
+    if (const Job* busy = impl_->find(impl_->current); busy && to <= busy - v.data()) return false;
+    const auto from = v.begin() + (j - v.data()), target = v.begin() + to;
+    if (from < target) std::rotate(from, from + 1, target + 1); else std::rotate(target, from, from + 1);
+    impl_->save();
+    return true;
+}
+
+bool JobQueue::change(int id, const JobSettings& s) {
+    Job* j = impl_->find(id);
+    if (!j || id == impl_->current) return false;
+    if (j->set == s) return true;
+    j->set = s;
+    j->bytesPerFrame = 0;
+    Impl::reset(*j);
+    impl_->save();
+    return true;
+}
+
+void JobQueue::describe(int id, int width, int height, double fps, double seconds) {
+    if (Job* j = impl_->find(id)) { j->width = width; j->height = height; j->fps = fps; j->seconds = seconds; impl_->save(); }
+}
+void JobQueue::measured(int id, double b) { if (Job* j = impl_->find(id)) { j->bytesPerFrame = b; impl_->save(); } }
+void JobQueue::retry(int id) { if (Job* j = impl_->find(id); j && id != impl_->current) { Impl::reset(*j); impl_->save(); } }
+
+void JobQueue::start() { if (!impl_->worker) { impl_->going = true; impl_->launch(); } }
+
+void JobQueue::pause() {
+    if (!impl_->worker || impl_->paused) return;
+    impl_->worker->send("jeda");
+    impl_->paused = impl_->everPaused = true;
+    impl_->marks.clear();
+    if (Job* j = impl_->find(impl_->current); j && j->state == JobState::Running) j->state = JobState::Paused;
+}
+void JobQueue::resume() {
+    if (!impl_->worker || !impl_->paused) return;
+    impl_->worker->send("lanjut");
+    impl_->paused = false;
+    if (Job* j = impl_->find(impl_->current); j && j->state == JobState::Paused) j->state = JobState::Running;
+}
+void JobQueue::cancel() {
+    impl_->going = false;
+    if (impl_->worker) impl_->worker->send("batal");
+}
+
+bool JobQueue::poll() {
+    if (!impl_->worker) return false;
+    Job* j = impl_->find(impl_->current);
+    const auto events = impl_->worker->events();
+    for (const Event& e : events) {
+        try { impl_->take(*j, e); } catch (const std::exception&) {}  // baris yang tidak dikenal diabaikan
+    }
+    if (!impl_->worker->ended()) return !events.empty();
+    if (j->state == JobState::Running || j->state == JobState::Paused) {
+        j->state = JobState::Failed;
+        j->message = std::format("Mesin render berhenti mendadak (kode {:#x}). Coba ulangi klip ini; kalau terjadi lagi, perbarui driver NVIDIA.", unsigned(impl_->worker->exitCode()));
+    }
+    dropPart(j->part);
+    impl_->launch();
+    return true;
+}
+
+bool JobQueue::running() const { return impl_->worker != nullptr; }
+bool JobQueue::paused() const { return impl_->paused; }
+const std::vector<Job>& JobQueue::jobs() const { return impl_->jobs; }
+const Job* JobQueue::find(int id) const { return impl_->find(id); }
+double JobQueue::framesPerSecond() const { return impl_->rate(); }
+
+double JobQueue::secondsOf(const Job& j) const {
+    if (j.state != JobState::Waiting && j.state != JobState::Running && j.state != JobState::Paused) return 0;
+    if (!j.width || j.seconds <= 0) return -1;
+    const double total = j.total ? double(j.total) : Impl::framesOf(j), left = std::max(0., total - double(j.done));
+    if (const double now = impl_->rate(); j.id == impl_->current && now > 0) return left / now;
+    return left * j.width * j.height / 1e6 / impl_->speed[int(j.set.engine)];
+}
+
+double JobQueue::secondsLeft() const {
+    double sum = 0;
+    bool known = false;
+    for (const Job& j : impl_->jobs) if (const double s = secondsOf(j); s > 0) { sum += s; known = true; }
+    return known ? sum : -1;
+}
+
+int64_t JobQueue::bytesOf(const Job& j) const {
+    if (j.state == JobState::Done) return j.bytes;
+    if (j.set.limitMB > 0) return std::llround(j.set.limitMB * 1e6);
+    if (!j.width || j.seconds <= 0) return -1;
+    return std::llround(Impl::framesOf(j) * (j.bytesPerFrame > 0 ? j.bytesPerFrame : kFrameBytes * j.width * j.height / kFullHd));
+}
+
+std::string JobQueue::roomProblem() const {
+    std::map<fs::path, int64_t> need;
+    for (const Job& j : impl_->jobs)
+        if (j.state == JobState::Waiting) need[fs::absolute(j.set.folder.empty() ? j.source : j.set.folder).root_path()] += std::max<int64_t>(0, bytesOf(j));
+    for (const auto& [drive, bytes] : need) {
+        std::error_code e;
+        const auto room = fs::space(drive, e);
+        if (!e && double(room.available) < double(bytes))
+            return std::format("Ruang di {} mungkin kurang: perlu sekitar {:.1f} GB, tersisa {:.1f} GB.", utf8(drive), double(bytes) / 1e9, double(room.available) / 1e9);
+    }
+    return {};
+}
+const std::string& JobQueue::notice() const { return impl_->notice; }

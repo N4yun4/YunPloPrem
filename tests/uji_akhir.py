@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 FF = next((ROOT / "third_party/ffmpeg").glob("*/bin")) / "ffmpeg.exe"
-EXE, OUT, CLIPS = ROOT / "build/yunploprem.exe", ROOT / "out/akhir", ROOT / "data/klip"
+EXE, OUT, CLIPS = ROOT / "build/yunploprem-cli.exe", ROOT / "out/akhir", ROOT / "data/klip"
 AMV, HSIN, JING = CLIPS / "video_v12.mp4", CLIPS / "h4_131_D_24m50_8s.mp4", CLIPS / "mines jing.mp4"
 CUTS = [int(x) for l in open(ROOT / "data/cut_v12.txt", encoding="utf8") if not l.startswith("#") for x in l.split()]
 W, H = 960, 540

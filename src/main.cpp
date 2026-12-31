@@ -1,4 +1,4 @@
-// yunploprem.exe: mengubah satu klip menjadi 240-960 fps dari baris perintah.
+// yunploprem-cli.exe: mengubah satu klip menjadi 240-960 fps dari baris perintah.
 // Kode keluar: 0 berhasil, 1 gagal atau dibatalkan, 2 perintah salah.
 #include "pipeline.h"
 
@@ -8,18 +8,23 @@
 #include <crtdbg.h>
 #endif
 
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <format>
+#include <fstream>
 #include <iostream>
 #include <map>
+#include <mutex>
+#include <thread>
 
 namespace fs = std::filesystem;
 
 namespace {
 
-constexpr char kHelp[] = R"(Pakai: yunploprem klip.mp4 [pilihan]
+constexpr char kHelp[] = R"(Pakai: yunploprem-cli klip.mp4 [pilihan]
 
   --jenis mentah|amv          amv = batas 60 MB (bawaan: mentah)
   --target 480                fps hasil, 24-960
@@ -72,6 +77,7 @@ RenderOptions parse(int argc, wchar_t** argv) {
             continue;
         }
         if (name == "--rencana") { o.planOnly = true; continue; }
+        if (name == "--untuk-aplikasi" || name == "--langkah") continue;  // ditangani wmain
         if (i + 1 >= argc) wrong(name + " tidak dikenal atau kurang isinya.");
         const std::wstring rawValue = argv[++i];
         const std::string value = utf8(rawValue);
@@ -120,6 +126,131 @@ BOOL WINAPI onSignal(DWORD kind) {
     return TRUE;
 }
 
+// --untuk-aplikasi: satu kejadian per baris untuk YunPloPrem.exe, dipisah tab. Perintahnya datang lewat stdin.
+std::mutex lineLock;
+
+template <class... T>
+void line(const char* kind, const T&... parts) {
+    std::string s = kind;
+    ((s += "\t" + std::format("{}", parts)), ...);
+    for (char& c : s) if (c == '\n' || c == '\r') c = ' ';
+    const std::lock_guard lock(lineLock);
+    std::cout << s << '\n' << std::flush;
+}
+
+struct Gate {  // menahan thread penyimpan selama dijeda; antrean di belakangnya ikut penuh dan berhenti
+    std::mutex m;
+    std::condition_variable_any cv;
+    bool closed = false;
+    void set(bool c) { { const std::lock_guard lock(m); closed = c; } cv.notify_all(); }
+    void pass(std::stop_token stop) { std::unique_lock lock(m); cv.wait(lock, stop, [&] { return !closed; }); }
+} gate;
+
+void listen() {  // stdin tertutup berarti jendelanya sudah tidak ada
+    std::string word;
+    char c;
+    for (DWORD n; ReadFile(GetStdHandle(STD_INPUT_HANDLE), &c, 1, &n, nullptr) && n;) {
+        if (c == '\r') continue;
+        if (c != '\n') { word += c; continue; }
+        if (word == "jeda") gate.set(true);
+        else if (word == "lanjut") gate.set(false);
+        else if (word == "batal") break;
+        word.clear();
+    }
+    stopper.request_stop();
+}
+
+struct Listener {
+    std::thread t{listen};
+    ~Listener() {  // thread-nya biasanya masih menunggu perintah berikutnya
+        while (WaitForSingleObject(t.native_handle(), 5) == WAIT_TIMEOUT) CancelSynchronousIo(t.native_handle());
+        t.join();
+    }
+};
+
+// Satu frame klip sebagai BMP 32 bit, sisi panjang paling besar 960, sudah diputar seperti saat ditampilkan.
+void savePicture(const GpuFrame& f, const VideoInfo& v, const fs::path& to) {
+    const int bytes = v.bits == 8 ? 1 : 2, pitch = v.width * bytes;
+    std::vector<uint8_t> nv12(size_t(pitch) * size_t(v.height) * 3 / 2);
+    cuda(cudaMemcpy(nv12.data(), f.nv12.p, nv12.size(), cudaMemcpyDeviceToHost), "menyalin gambar");
+    const double shrink = std::max(1., std::max(v.width, v.height) / 960.);
+    const int w = std::max(1, int(v.width / shrink)), h = std::max(1, int(v.height / shrink)), quarter = ((v.rotation + 45) / 90) % 4;
+    const int outW = quarter % 2 ? h : w, outH = quarter % 2 ? w : h;
+    // Rata-rata satu kotak: at(x, y) membaca satu nilai 8 bit.
+    auto mean = [](double x0, double x1, double y0, double y1, auto at) {
+        double sum = 0;
+        int n = 0;
+        for (int y = int(y0); y < std::max(int(y0) + 1, int(y1)); ++y) for (int x = int(x0); x < std::max(int(x0) + 1, int(x1)); ++x) { sum += at(x, y); ++n; }
+        return sum / n;
+    };
+    const double kr = v.color.bt601 ? .299 : .2126, kb = v.color.bt601 ? .114 : .0722, kg = 1 - kr - kb;
+    std::vector<uint8_t> out(size_t(outW) * size_t(outH) * 4, 255);
+    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
+        const double x0 = x * double(v.width) / w, x1 = (x + 1) * double(v.width) / w, y0 = y * double(v.height) / h, y1 = (y + 1) * double(v.height) / h;
+        double l = mean(x0, x1, y0, y1, [&](int a, int b) { return nv12[size_t(b) * size_t(pitch) + size_t(a * bytes + bytes - 1)]; });
+        double c[2];
+        for (int i = 0; i < 2; ++i)
+            c[i] = mean(x0 / 2, x1 / 2, y0 / 2, y1 / 2, [&](int a, int b) { return nv12[size_t(v.height + b) * size_t(pitch) + size_t((2 * a + i) * bytes + bytes - 1)]; }) - 128;
+        if (!v.color.fullRange) { l = (l - 16) * 255 / 219; c[0] *= 255. / 224; c[1] *= 255. / 224; }
+        const double r = l + 2 * (1 - kr) * c[1], b = l + 2 * (1 - kb) * c[0], g = (l - kr * r - kb * b) / kg;
+        const int px = quarter == 0 ? x : quarter == 1 ? h - 1 - y : quarter == 2 ? w - 1 - x : y, py = quarter == 0 ? y : quarter == 1 ? x : quarter == 2 ? h - 1 - y : w - 1 - x;
+        uint8_t* p = &out[(size_t(py) * size_t(outW) + size_t(px)) * 4];
+        const double bgr[] = {b, g, r};
+        for (int i = 0; i < 3; ++i) p[i] = uint8_t(std::clamp(std::lround(bgr[i]), 0l, 255l));
+    }
+    BITMAPFILEHEADER file{0x4d42, DWORD(sizeof file + sizeof(BITMAPINFOHEADER) + out.size()), 0, 0, sizeof file + sizeof(BITMAPINFOHEADER)};
+    BITMAPINFOHEADER info{sizeof info, outW, -outH, 1, 32, BI_RGB, DWORD(out.size()), 0, 0, 0, 0};
+    std::ofstream s(to, std::ios::binary);
+    s.write(reinterpret_cast<const char*>(&file), sizeof file).write(reinterpret_cast<const char*>(&info), sizeof info).write(reinterpret_cast<const char*>(out.data()), std::streamsize(out.size()));
+    if (!s.flush()) throw std::runtime_error("Gambar kecil tidak bisa disimpan.");
+}
+
+// yunploprem-cli.exe --intip klip.mp4 gambar.bmp: data klip dan satu gambarnya, tanpa merender.
+int peek(const fs::path& clip, const fs::path& picture) try {
+    const VideoInfo v = VideoIn::open(clip)->info();
+    std::shared_ptr<GpuFrame> frame;
+    for (const double at : {v.duration / 3, 0.}) if (!frame) frame = VideoIn::open(clip, at, 1)->next();
+    if (!frame) throw std::runtime_error("Klip tidak berisi gambar.");
+    savePicture(*frame, v, picture);
+    line("klip", v.width, v.height, double(v.fps.num) / double(v.fps.den), v.duration, "", 0);
+    for (const auto& n : v.notices) line("catatan", n);
+    return 0;
+} catch (const std::exception& e) {
+    line("gagal", e.what());
+    return 1;
+}
+
+int runForApp(int argc, wchar_t** argv, bool steps) try {
+    const Listener listener;
+    RenderOptions o = parse(argc, argv);
+    o.paths = pathsNearProgram();
+    std::chrono::steady_clock::time_point shown;
+    Watcher w;
+    w.note = [](const std::string& s) { line("catatan", s); };
+    w.writing = [](const fs::path& p) { line("tulis", utf8(p.wstring())); };
+    w.begin = [](const VideoInfo& v, const std::string& engine, Rational fps) {
+        line("klip", v.width, v.height, double(v.fps.num) / double(v.fps.den), v.duration, engine, double(fps.num) / double(fps.den));
+    };
+    w.progress = [&](int64_t done, int64_t total) {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - shown >= std::chrono::milliseconds(100) || done == total) { shown = now; line("maju", done, total); }
+        gate.pass(stopper.get_token());
+    };
+    if (steps) w.step = [](const Step& s) { line("langkah", s.a, s.b, s.t); };
+    const Report r = render(o, stopper.get_token(), w);
+    line("hasil", utf8(r.out.wstring()), o.planOnly ? 0 : int64_t(fs::file_size(r.out)), r.seconds);
+    return 0;
+} catch (const Cancelled&) {
+    line("batal");
+    return 1;
+} catch (const std::invalid_argument& e) {
+    line("gagal", e.what());
+    return 2;
+} catch (const std::exception& e) {
+    line("gagal", e.what());
+    return 1;
+}
+
 int run(int argc, wchar_t** argv) try {
     if (argc == 2 && (!wcscmp(argv[1], L"--help") || !wcscmp(argv[1], L"-h"))) { std::cout << kHelp; return 0; }
     RenderOptions o = parse(argc, argv);
@@ -154,7 +285,7 @@ int run(int argc, wchar_t** argv) try {
     std::cout << std::flush;
     return 0;
 } catch (const std::invalid_argument& e) {
-    std::cerr << "Perintah salah: " << e.what() << "\nLihat daftar pilihan: yunploprem --help" << std::endl;
+    std::cerr << "Perintah salah: " << e.what() << "\nLihat daftar pilihan: yunploprem-cli --help" << std::endl;
     return 2;
 } catch (const std::exception& e) {
     std::cerr << "\nGagal: " << e.what() << std::endl;
@@ -174,7 +305,8 @@ int wmain(int argc, wchar_t** argv) {
     SetConsoleOutputCP(CP_UTF8);
     finished = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     SetConsoleCtrlHandler(onSignal, TRUE);
-    const int code = run(argc, argv);
+    auto has = [&](const wchar_t* name) { return std::any_of(argv + 1, argv + argc, [&](const wchar_t* a) { return !wcscmp(a, name); }); };
+    const int code = argc == 4 && !wcscmp(argv[1], L"--intip") ? peek(argv[2], argv[3]) : argc > 1 && has(L"--untuk-aplikasi") ? runForApp(argc, argv, has(L"--langkah")) : run(argc, argv);
     SetConsoleOutputCP(before);
     SetEvent(finished);
     return code;

@@ -2,6 +2,8 @@
 #pragma once
 #include "video_in.h"
 
+#include <format>
+
 enum class Codec { H264, Hevc, Av1 };
 
 struct OutOptions {
@@ -11,6 +13,8 @@ struct OutOptions {
     Rational fps;          // fps hasil sebelum slow-mo
     int64_t fullAfter = 0; // khusus uji: berlaku seperti disk penuh setelah sekian byte
 };
+
+inline std::wstring outputTail(int target, bool slowmo) { return slowmo ? std::format(L"_slowmo{:.3g}x", target / 60.) : std::format(L"_{}fps", target); }
 
 // 480fps\<nama>_480fps.mp4 atau <nama>_slowmo8x.mp4 di samping klip asli. Nama yang sudah dipakai diberi nomor.
 std::filesystem::path outputPath(const std::filesystem::path& source, int target, bool slowmo);
@@ -26,6 +30,7 @@ public:
 
     void write(const GpuBuf& nv12);                  // NV12 8 bit seukuran VideoInfo
     std::filesystem::path finish();                  // melengkapi berkas; letaknya bisa bernomor kalau `out` sudah ada
+    const std::filesystem::path& partial() const;    // berkas .part yang sedang ditulis
     const std::vector<std::string>& notices() const; // pemberitahuan untuk pengguna; bisa bertambah setelah finish()
 
 private:

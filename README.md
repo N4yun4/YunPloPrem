@@ -1,8 +1,10 @@
 # YunPloPrem
 
-Aplikasi Windows untuk membuat video 60 fps menjadi 240-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
+Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: v0.2.0.** Program baris perintahnya sudah bisa dipakai. Tampilannya belum dibuat.
+**Status: menuju v0.3.0.** Jendelanya sudah bisa mengantre dan merender. Pratinjau asli dan hasil belum ada.
+
+![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
 | Bagian | Berkas | Status |
 |---|---|---|
@@ -11,20 +13,24 @@ Aplikasi Windows untuk membuat video 60 fps menjadi 240-960 fps dengan AI, terut
 | Mesin AI: VFG High (bawaan), VFG Medium, RIFE | `src/engine.*`, `src/vfg_engine.*`, `src/rife_engine.*` | selesai |
 | Simpan video, suara, dan batas ukuran | `src/video_out.*` | selesai |
 | Program baris perintah | `src/main.cpp`, `src/pipeline.*` | selesai |
-| Tampilan | | sesudah uji akhir |
+| Antrean | `src/queue.*`, `src/worker.*` | selesai |
+| Jendela | `src/app.cpp`, `src/ui.*` | antrean dan pengaturan selesai, pratinjau belum |
 
 - Riwayat versi: [CHANGELOG.md](CHANGELOG.md)
 
 ## Pakai
 
+Buka `build\YunPloPrem.exe`, seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Tanpa jendela:
+
 ```powershell
-.\build\yunploprem.exe "klip.mp4"
+.\build\yunploprem-cli.exe "klip.mp4"
 ```
 
 Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli tidak diubah. Pilihan yang sering dipakai:
 
 | Pilihan | Guna |
 |---|---|
+| `--target 240` | fps hasil lain, 24 sampai 960 |
 | `--mesin medium` | jauh lebih cepat daripada High |
 | `--jenis amv` | ukuran hasil paling besar 60 MB |
 | `--simpan slowmo` | frame yang sama sebagai 60 fps tanpa suara |
@@ -32,12 +38,14 @@ Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli
 
 Klip di bawah 60 fps juga bisa (diuji dari 15 fps). Kalau ada cut yang terlewat, tambahkan `--cut tinggi`.
 
-Semua pilihan: `yunploprem.exe --help`. Ukuran video sampai 4K; RIFE tidak menerima video tegak di atas 1080x1920.
+Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K; RIFE tidak menerima video tegak di atas 1080x1920.
 
 ## Kompilasi
 
 ```powershell
 .\build.ps1 all
 ```
+
+Uji: `build\test_*.exe`, `tests\uji_cli.py`, dan `tests\uji_app.py`.
 
 Repo ini tidak cukup untuk kompilasi di PC lain. Pustaka (TensorRT, CUDA runtime, FFmpeg, NVIDIA VFX SDK), model AI, dan klip uji tidak disertakan karena besar atau lisensinya belum pasti boleh dibagikan. Asal dan SHA-256 sebagian unduhan ada di `docs/unduhan.sha256`. Letak Visual Studio ditulis di `build.ps1`.

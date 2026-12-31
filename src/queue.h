@@ -1,0 +1,58 @@
+// Antrean klip: urutan, status, simpan dan muat. Tanpa jendela dan tanpa GPU.
+#pragma once
+#include "job.h"
+#include "worker.h"
+
+enum class JobState { Waiting, Running, Paused, Done, Failed, Cancelled };
+
+struct Job {
+    int id = 0;
+    std::filesystem::path source;
+    JobSettings set;
+    JobState state = JobState::Waiting;
+    int64_t done = 0, total = 0;          // frame hasil
+    std::string message;                  // alasan gagal
+    std::vector<std::string> notes;       // pemberitahuan dari mesin
+    std::filesystem::path out, part;
+    int64_t bytes = 0;                    // ukuran hasil
+    int width = 0, height = 0;            // 0 = belum diketahui
+    double fps = 0, seconds = 0;
+    double bytesPerFrame = 0;             // dari "Uji 1 detik"; 0 = belum ada
+};
+
+// Dipakai dari satu thread. Panggil poll() secara berkala.
+class JobQueue {
+public:
+    // Antrean disimpan di folder/antrean.txt. Klip yang sedang dirender saat aplikasi mati kembali menunggu, dan .part-nya dihapus.
+    JobQueue(std::filesystem::path folder, std::filesystem::path cli);
+    ~JobQueue();
+
+    int add(const std::filesystem::path&, const JobSettings& = {});  // mengembalikan id
+    bool remove(int id);                       // false: sedang dirender
+    bool move(int id, int to);
+    bool change(int id, const JobSettings&);   // klip yang sudah selesai kembali menunggu
+    void describe(int id, int width, int height, double fps, double seconds);
+    void measured(int id, double bytesPerFrame);
+    void retry(int id);
+
+    void start();
+    void pause();
+    void resume();
+    void cancel();                             // klip yang berjalan dibatalkan, sisanya tetap menunggu
+    bool poll();                               // true: ada yang berubah
+    bool running() const, paused() const;
+
+    const std::vector<Job>& jobs() const;
+    const Job* find(int id) const;
+    double framesPerSecond() const;            // laju 5 detik terakhir; 0 = belum ada
+    double secondsOf(const Job&) const;        // perkiraan sisa waktu satu klip; -1 = belum diketahui
+    double secondsLeft() const;                // seluruh klip yang menunggu dan berjalan
+    int64_t bytesOf(const Job&) const;         // perkiraan ukuran hasil; -1 = belum diketahui
+    // Drive tujuan yang ruangnya kurang untuk semua klip yang menunggu; kosong = cukup.
+    std::string roomProblem() const;
+    const std::string& notice() const;         // misalnya antrean lama yang rusak
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};

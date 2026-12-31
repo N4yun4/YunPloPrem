@@ -168,6 +168,7 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
         OutOptions save = o.save;
         save.fps = time.target;
         out = VideoOut::create(o.out.empty() ? outputPath(o.source, o.target, save.slowmo) : o.out, o.source, v, save, o.start, o.seconds);
+        watch.writing(out->partial());
         if (first) for (const auto& n : out->notices()) watch.note(n);
     }
     if (stop.stop_requested()) throw Cancelled();
@@ -215,6 +216,7 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
             auto emit = [&] {
                 for (const Step& s : line.drain()) {
                     ++r.frames;
+                    watch.step(s);
                     if (o.vramMiB && need > o.vramMiB && r.frames == 40) GpuBuf(size_t(1) << 45);  // khusus uji: memori habis di tengah jalan
                     if (o.planOnly) r.made += s.a != s.b;
                     else if (!pictures.push(maker.make(s))) return;

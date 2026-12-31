@@ -147,6 +147,8 @@ private:
             p->pts = std::max(std::llround(begin / av_q2d(base_)), last_ + 1);
             p->dts = p->pts;
             p->duration = av_rescale_q(p->duration, from, base_);
+            // Paket terakhir dipendekkan sampai akhir potongan; kalau tidak, program edit memperlihatkan frame diam di sana.
+            if (until_ != kForever) p->duration = std::clamp<int64_t>(std::llround(until_ / av_q2d(base_)) - p->pts, 1, p->duration);
             p->pos = -1;
             last_ = p->pts;
             return true;
@@ -236,8 +238,7 @@ private:
 }  // namespace
 
 fs::path outputPath(const fs::path& source, int target, bool slowmo) {
-    const std::wstring tail = slowmo ? std::format(L"_slowmo{:.3g}x", target / 60.) : std::format(L"_{}fps", target);
-    return numbered(source.parent_path() / std::format(L"{}fps", target), source.stem().wstring() + tail);
+    return numbered(source.parent_path() / std::format(L"{}fps", target), source.stem().wstring() + outputTail(target, slowmo));
 }
 
 struct VideoOut::Impl {
@@ -477,4 +478,5 @@ std::unique_ptr<VideoOut> VideoOut::create(const fs::path& out, const fs::path& 
 
 void VideoOut::write(const GpuBuf& nv12) { impl_->write(nv12); }
 fs::path VideoOut::finish() { return impl_->finish(); }
+const fs::path& VideoOut::partial() const { return impl_->part; }
 const std::vector<std::string>& VideoOut::notices() const { return impl_->notes; }

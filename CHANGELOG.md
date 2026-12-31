@@ -1,5 +1,12 @@
 # Riwayat versi
 
+## Belum dirilis
+
+- Jendela `YunPloPrem.exe` bergaya kaca: antrean, pengaturan per klip, jeda, lanjut, dan batal. Antrean kembali setelah aplikasi ditutup atau mati.
+- Fps hasil bisa digeser dari 120 sampai 960 per 60, atau diketik dari 24 sampai 960.
+- Program baris perintah berganti nama menjadi `yunploprem-cli.exe`.
+- Perbaikan: suara potongan klip bisa 17 ms lebih panjang daripada gambarnya.
+
 ## v0.2.0 (1 Januari 2027)
 
 Versi pertama yang bisa dijalankan: `yunploprem.exe`.

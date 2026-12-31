@@ -1,5 +1,5 @@
-# Kompilasi: .\build.ps1 [app|test|all]. Hasil di build\. app = yunploprem.exe, test = semua program uji.
-param([ValidateSet('app', 'test', 'all')][string]$Target = 'all')
+# Kompilasi: .\build.ps1 [app|jendela|test|all]. Hasil di build\. app = YunPloPrem.exe dan yunploprem-cli.exe, jendela = YunPloPrem.exe dan yang memakai pemeriksa memori, test = semua program uji.
+param([ValidateSet('app', 'jendela', 'test', 'all')][string]$Target = 'all')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $vc = 'D:\KasirBangunan-alat\vs\VC\Auxiliary\Build\vcvars64.bat'
@@ -14,12 +14,19 @@ $libs = "/link /LIBPATH:$trt\lib /LIBPATH:$cudart\lib\x64 tensorrt_rtx_1_7.lib t
 $ffLibs = "/LIBPATH:$ff\lib avformat.lib avcodec.lib avutil.lib swresample.lib"
 $jobs = @()
 $engine = 'src\rife_engine.cpp src\color_nets.cpp src\trt_net.cpp'
+# Jendela tidak memuat pustaka NVIDIA maupun FFmpeg; semua itu ada di yunploprem-cli.exe.
+$imgui = 'third_party\imgui\imgui.cpp third_party\imgui\imgui_draw.cpp third_party\imgui\imgui_tables.cpp third_party\imgui\imgui_widgets.cpp third_party\imgui\backends\imgui_impl_dx11.cpp third_party\imgui\backends\imgui_impl_win32.cpp'
+$window = "/external:I third_party\imgui /DIMGUI_USE_WCHAR32 /DIMGUI_DEFINE_MATH_OPERATORS /DIMGUI_DISABLE_DEMO_WINDOWS /DIMGUI_DISABLE_DEBUG_TOOLS src\app.cpp src\ui.cpp src\queue.cpp src\worker.cpp $imgui /link /SUBSYSTEM:WINDOWS d3d11.lib dxgi.lib user32.lib gdi32.lib shell32.lib ole32.lib dwmapi.lib shlwapi.lib"
 $app = "src\main.cpp src\pipeline.cpp src\timeline.cpp src\video_in.cpp src\video_out.cpp src\engine.cpp src\vfg_engine.cpp $engine $libs $ffLibs"
 $debug = $flags -replace '/O2', '/Od /Zi /RTC1' -replace '/MD ', '/MDd '
-if ($Target -ne 'test') { $jobs += "cl $flags /Fobuild\app\ /Febuild\yunploprem.exe $app" }
-if ($Target -ne 'app') {
+if ($Target -in 'app', 'all') { $jobs += "cl $flags /Fobuild\app\ /Febuild\yunploprem-cli.exe $app" }
+if ($Target -ne 'test') {
+    $jobs += "cl $flags /Fobuild\jendela\ /Febuild\YunPloPrem.exe $window"
+}
+if ($Target -in 'jendela', 'test', 'all') { $jobs += "cl $debug /Fdbuild\jendela-periksa\ /Fobuild\jendela-periksa\ /Febuild\YunPloPrem_periksa.exe $window" }
+if ($Target -in 'test', 'all') {
     # Program yang sama dengan pemeriksa memori Microsoft; kebocoran dilaporkan saat keluar.
-    $jobs += "cl $debug /Fdbuild\app-periksa\ /Fobuild\app-periksa\ /Febuild\yunploprem_periksa.exe $app"
+    $jobs += "cl $debug /Fdbuild\app-periksa\ /Fobuild\app-periksa\ /Febuild\yunploprem-cli_periksa.exe $app"
     $jobs += "cl $debug /Fdbuild\video-periksa\ /Fobuild\video-periksa\ /Febuild\test_video_periksa.exe tests\test_video.cpp src\video_in.cpp $libs $ffLibs"
     $jobs += "cl $flags /Fobuild\test\ /Febuild\test_engine.exe tests\test_engine.cpp $engine $libs"
     $jobs += "cl $flags /Fobuild\vfg-uji\ /Febuild\test_vfg.exe tests\test_vfg.cpp src\engine.cpp src\vfg_engine.cpp $engine $libs"
@@ -29,9 +36,12 @@ if ($Target -ne 'app') {
     $jobs += "cl $flags /Fobuild\waktu2\ /Febuild\test_timeline_cepat.exe tests\test_timeline.cpp src\timeline.cpp $libs"
     $jobs += "cl $flags /Fobuild\cut\ /Febuild\test_cut.exe tests\test_cut.cpp src\timeline.cpp src\video_in.cpp $engine $libs $ffLibs"
     $jobs += "cl $flags /Fobuild\video\ /Febuild\test_video.exe tests\test_video.cpp src\video_in.cpp $libs $ffLibs"
+    $jobs += "cl $flags /Fobuild\palsu\ /Febuild\pekerja_palsu.exe tests\pekerja_palsu.cpp"
+    $jobs += "cl $debug /Fdbuild\antrean\ /Fobuild\antrean\ /Febuild\test_queue.exe tests\test_queue.cpp src\queue.cpp src\worker.cpp $libs shell32.lib"
+    $jobs += "cl $flags /Fobuild\antrean2\ /Febuild\test_queue_cepat.exe tests\test_queue.cpp src\queue.cpp src\worker.cpp $libs shell32.lib"
     $jobs += "cl $flags /Fobuild\simpan\ /Febuild\test_simpan.exe tests\test_simpan.cpp src\video_out.cpp src\video_in.cpp $libs $ffLibs"
 }
-New-Item -ItemType Directory -Force build\test, build\warna, build\video, build\waktu, build\waktu2, build\cut, build\vfg-uji, build\simpan, build\vfg, build\app, build\app-periksa, build\video-periksa | Out-Null
+New-Item -ItemType Directory -Force build\test, build\warna, build\video, build\waktu, build\waktu2, build\cut, build\vfg-uji, build\simpan, build\vfg, build\app, build\app-periksa, build\video-periksa, build\palsu, build\antrean, build\antrean2, build\jendela, build\jendela-periksa | Out-Null
 # Semua program dikompilasi bersamaan; foldernya masing-masing, jadi tidak saling mengganggu.
 cmd /c "`"$vc`" >nul 2>nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -LiteralPath "env:$($Matches[1])" $Matches[2] } }
 $running = foreach ($i in 0..($jobs.Count - 1)) {

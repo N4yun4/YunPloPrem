@@ -1,4 +1,4 @@
-"""Mengukur yunploprem.exe di klip uji. Jalankan sendirian, laptop tersambung listrik.
+"""Mengukur yunploprem-cli.exe di klip uji. Jalankan sendirian, laptop tersambung listrik.
 
 python tools/cek_tahap1.py laju [mesin] [polos] [detik]   kecepatan di tiga klip; polos = --duplikat tidak --cut mati
 python tools/cek_tahap1.py 4k                             kecepatan dan VRAM di 3840x2160, High dan Medium
@@ -14,7 +14,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXE, OUT = ROOT / "build/yunploprem.exe", ROOT / "out/ukur"
+EXE, OUT = ROOT / "build/yunploprem-cli.exe", ROOT / "out/ukur"
 CLIPS = {"hsin": ("h4_131_D_24m50_8s.mp4", 0), "amv": ("video_v12.mp4", 3), "jing": ("mines jing.mp4", 15)}
 OUT.mkdir(parents=True, exist_ok=True)
 

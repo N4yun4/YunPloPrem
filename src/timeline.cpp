@@ -92,7 +92,7 @@ struct Timeline::Impl {
     std::vector<Step> out;
     std::vector<int64_t> cuts;
     double lastTime = 0, end = 0;
-    int64_t next = 0, count = 0;        // frame hasil berikutnya, frame sumber yang masuk
+    int64_t next = 0, count = 0, same = 0;  // frame hasil berikutnya, frame sumber yang masuk, dan yang kembar
     bool still = false, done = false;   // still: tampilkan apa adanya sampai frame unik berikutnya
 
     double at(int64_t k) const { return double(k) * double(opt.target.den) / double(opt.target.num); }
@@ -198,6 +198,7 @@ void Timeline::push(int64_t index, double time, double duration, const SmallLuma
         if (img.w != m.last.w || img.h != m.last.h) bad("Ukuran gambar berubah di tengah klip.");
         const auto c = compare(m.last, img);
         f.changed = c.worst > kSame;
+        m.same += !f.changed;
         f.fresh = f.changed || !m.opt.dedupe;
         f.change = {c.mean, c.light};
     }
@@ -222,6 +223,7 @@ int64_t Timeline::oldestNeeded() const {
     return m.q.empty() ? INT64_MAX : m.q.front().index;
 }
 
+int64_t Timeline::duplicates() const { return impl_->same; }
 const std::vector<int64_t>& Timeline::cuts() const { return impl_->cuts; }
 
 Rational outputFps(Rational s, int target) {

@@ -7,8 +7,14 @@
 #include <string>
 #include <utility>
 
+// Memori kartu grafis habis. Pemanggil boleh mencoba lagi dengan mesin yang lebih hemat.
+struct OutOfVram : std::runtime_error { using std::runtime_error::runtime_error; };
+
 inline void cuda(cudaError_t e, const char* what) {
-    if (e != cudaSuccess) throw std::runtime_error(std::string("CUDA ") + what + ": " + cudaGetErrorString(e));
+    if (e == cudaSuccess) return;
+    cudaGetLastError();  // CUDA mengingat galat terakhir; TensorRT akan mengiranya galat perintah berikutnya
+    if (e == cudaErrorMemoryAllocation) throw OutOfVram(std::string("Memori kartu grafis tidak cukup saat ") + what + ".");
+    throw std::runtime_error(std::string("CUDA ") + what + ": " + cudaGetErrorString(e));
 }
 
 struct GpuBuf {

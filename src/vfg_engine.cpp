@@ -45,7 +45,7 @@ public:
         case NVCV_ERR_UNSUPPORTEDDRIVER: why = "driver NVIDIA terlalu lama"; break;
         case NVCV_ERR_RESOLUTION: why = "ukuran video ini tidak didukung"; break;
         case NVCV_ERR_MEMORY:
-        case NVCV_ERR_CUDA_MEMORY: why = "memori kartu grafis tidak cukup"; break;
+        case NVCV_ERR_CUDA_MEMORY: throw OutOfVram(std::format("Memori kartu grafis tidak cukup saat {} NVIDIA VFG.", what));
         default: { const char* t = text(s); why = t ? t : "sebab tidak diketahui"; }
         }
         throw std::runtime_error(std::format("NVIDIA VFG gagal saat {}: {} (kode {}).", what, why, int(s)));

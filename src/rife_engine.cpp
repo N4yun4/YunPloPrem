@@ -12,18 +12,28 @@ namespace fs = std::filesystem;
 
 namespace {
 
-constexpr int kModelWidth = 1920, kModelHeight = 1088;
-constexpr size_t kPlane = size_t(kModelWidth) * kModelHeight * 2;  // satu kanal fp16
-constexpr size_t kImg = 3 * kPlane, kFeat = 4 * kPlane;
+// Model berukuran tetap, dari yang terkecil. Dibuat tools/export_rife.py; ukuran lain ditambal ke yang terdekat.
+struct Size { int w, h; };
+constexpr Size kModels[] = {{1280, 768}, {1920, 1088}, {1088, 1920}, {2560, 1472}, {3840, 2176}};
+
+Size modelFor(const EngineOptions& o) {
+    for (const Size s : kModels) if (o.width <= s.w && o.height <= s.h) return s;
+    throw std::runtime_error(std::format("RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 1080x1920 untuk video tegak.", o.width, o.height));
+}
 
 ColorSpec specOf(const EngineOptions& o) {
-    if (o.width > kModelWidth || o.height > kModelHeight)
-        throw std::runtime_error(std::format("Ukuran {}x{} belum didukung.", o.width, o.height));
-    return {.width = o.width, .height = o.height, .bits = o.bits, .color = o.color, .modelWidth = kModelWidth, .modelHeight = kModelHeight};
+    const Size s = modelFor(o);
+    return {.width = o.width, .height = o.height, .bits = o.bits, .color = o.color, .modelWidth = s.w, .modelHeight = s.h};
+}
+
+fs::path fileOf(const fs::path& models, const char* part, const EngineOptions& o) {
+    const Size s = modelFor(o);
+    return models / std::format("4.22.lite_{}{}.onnx", part, s.w == 1920 ? "" : std::format("_{}x{}", s.w, s.h));
 }
 
 struct RifeFeatures final : Features {
-    GpuBuf img{kImg}, feat{kFeat};
+    GpuBuf img, feat;
+    RifeFeatures(size_t imgBytes, size_t featBytes) : img(imgBytes), feat(featBytes) {}
     uint64_t id = next()++;  // alamat bisa dipakai ulang, nomor tidak
 
 private:
@@ -33,17 +43,17 @@ private:
 }  // namespace
 
 struct RifeEngine::Impl : EngineBase {
+    const size_t imgBytes = colors.rgbBytes, featBytes = imgBytes / 3 * 4;  // fp16: 3 kanal gambar, 4 kanal ciri
     Net encoder, flow;
-    // Alamat masukan dan keluaran RIFE tetap, supaya rekaman CUDA graph tidak perlu dibuat ulang tiap pasangan.
-    GpuBuf img{kImg}, feat{kFeat};
-    GpuBuf in[4]{GpuBuf{kImg}, GpuBuf{kImg}, GpuBuf{kFeat}, GpuBuf{kFeat}};
-    GpuBuf t{4}, out{kImg};
+    GpuBuf img{imgBytes}, feat{featBytes};
+    GpuBuf in[4]{GpuBuf{imgBytes}, GpuBuf{imgBytes}, GpuBuf{featBytes}, GpuBuf{featBytes}};
+    GpuBuf t{4}, out{imgBytes};
     HostBuf hostT{4};
     uint64_t loaded[2]{};
 
     Impl(const fs::path& models, const fs::path& cache, const EngineOptions& o)
-        : EngineBase(cache, specOf(o)), encoder(loader.loadOnnx(models / "4.22.lite_encode.onnx")),
-          flow(loader.loadOnnx(models / "4.22.lite_flow.onnx")) {
+        : EngineBase(cache, specOf(o)), encoder(loader.loadOnnx(fileOf(models, "encode", o))),
+          flow(loader.loadOnnx(fileOf(models, o.halfFlow ? "flow-setengah" : "flow", o))) {
         encoder.bind("img", img.p);
         encoder.bind("feat", feat.p);
         const char* names[] = {"img0", "img1", "f0", "f1"};
@@ -69,9 +79,9 @@ std::shared_ptr<Features> RifeEngine::encode(const GpuFrame& frame) {
     auto& m = *impl_;
     m.colors.toRgb(frame.nv12, m.img, m.stream.s);
     m.encoder.run(m.stream.s, "encode");
-    auto f = std::make_shared<RifeFeatures>();
-    m.copy(f->img.p, m.img.p, kImg, cudaMemcpyDeviceToDevice);
-    m.copy(f->feat.p, m.feat.p, kFeat, cudaMemcpyDeviceToDevice);
+    auto f = std::make_shared<RifeFeatures>(m.imgBytes, m.featBytes);
+    m.copy(f->img.p, m.img.p, m.imgBytes, cudaMemcpyDeviceToDevice);
+    m.copy(f->feat.p, m.feat.p, m.featBytes, cudaMemcpyDeviceToDevice);
     m.wait();
     return f;
 }
@@ -83,8 +93,8 @@ void RifeEngine::interpolate(const Features& a, const Features& b, float t, GpuB
     for (int i = 0; i < 2; ++i) {
         if (m.loaded[i] == pair[i]->id) continue;
         m.loaded[i] = 0;
-        m.copy(m.in[i].p, pair[i]->img.p, kImg, cudaMemcpyDeviceToDevice);
-        m.copy(m.in[i + 2].p, pair[i]->feat.p, kFeat, cudaMemcpyDeviceToDevice);
+        m.copy(m.in[i].p, pair[i]->img.p, m.imgBytes, cudaMemcpyDeviceToDevice);
+        m.copy(m.in[i + 2].p, pair[i]->feat.p, m.featBytes, cudaMemcpyDeviceToDevice);
         m.loaded[i] = pair[i]->id;
     }
     const auto half = uint16_t(_mm_cvtsi128_si32(_mm_cvtps_ph(_mm_set_ss(t), _MM_FROUND_TO_NEAREST_INT)));

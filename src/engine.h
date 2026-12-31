@@ -18,6 +18,7 @@ struct EngineOptions {
     int width, height;
     int bits = 8;
     ColorInfo color;
+    bool halfFlow = false;  // RIFE saja: gerakan dihitung di setengah ukuran, lebih hemat memori
 };
 
 // Dipakai dari satu thread. Semua fungsi selesai bekerja saat kembali.

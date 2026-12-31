@@ -163,7 +163,7 @@ bool defineRgb(Graph g, const ColorSpec& s) {
     }
     ITensor* rgb = g.conv(yuv->getOutput(0), 3, 1, mix, shift);
     auto* pad = g.n.addSlice(*rgb, Dims{4, {0, 0, 0, 0}}, Dims{4, {1, 3, s.modelHeight, s.modelWidth}}, Dims{4, {1, 1, 1, 1}});
-    pad->setMode(trt::SampleMode::kFILL);
+    pad->setMode(trt::SampleMode::kCLAMP);  // tambalan hitam akan terbawa masuk saat gambar bergeser
     return g.output(g.cast(pad->getOutput(0), DataType::kHALF));
 }
 
@@ -231,13 +231,12 @@ ColorNets::ColorNets(Loader& loader, const ColorSpec& s) {
     smallHeight = std::max(1, int(std::lround(s.height * shrink)));
     smallBytes = size_t(smallWidth) * smallHeight;
 
-    constexpr int version = 2;  // naikkan kalau susunan jaringannya berubah
+    constexpr int version = 3;  // naikkan kalau susunan jaringannya berubah
     const int key[] = {version, s.width, s.height, s.bits, s.color.bt601, s.color.fullRange, s.modelWidth, s.modelHeight};
     const uint64_t id = digest(key, sizeof key);
     std::deque<std::vector<char>> keep;
     auto load = [&](const std::string& name, auto define) {
-        // Alamat frame berganti terus, jadi tanpa CUDA graph.
-        return loader.load(name, id, false, [&](trt::INetworkDefinition& n) { return define(Graph{n, keep}); });
+        return loader.load(name, id, [&](trt::INetworkDefinition& n) { return define(Graph{n, keep}); });
     };
     const std::string kind = half ? "" : s.rgb == RgbFormat::Rgba8 ? "-rgba8" : "-rgb10";
     rgb_ = load("warna-rgb" + kind, [&](Graph g) { return defineRgb(g, s); });

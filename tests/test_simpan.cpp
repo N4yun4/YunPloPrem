@@ -243,6 +243,10 @@ static void files() {
     std::ofstream(part) << "sisa render yang terputus";
     check(fs::file_size(save(c, dropped, {.fps = {480, 1}}, 20)) > 1000 && !fs::exists(part), "sisa .part lama diganti");
     check(throws<std::runtime_error>([&] { const auto out = VideoOut::create(dir / "kosong.mp4", c.file, c.info, {.fps = {480, 1}}); out->finish(); }) && !fs::exists(dir / "kosong.mp4") && !fs::exists(dir / "kosong.mp4.part"), "tanpa frame: ditolak tanpa sisa");
+    VideoInfo endless = c.info;
+    endless.duration = 1e6;
+    try { VideoOut::create(dir / "besar.mp4", c.file, endless, {.fps = {480, 1}}); check(false, "ruang disk kurang ditolak sebelum mulai"); }
+    catch (const std::runtime_error& e) { check(std::string(e.what()).find("Ruang disk") == 0 && !fs::exists(dir / "besar.mp4.part"), std::string("ruang disk kurang ditolak sebelum mulai: ") + e.what()); }
     std::ofstream(dir / "berkas") << "x";
     try { save(c, dir / "berkas" / "a.mp4", {.fps = {480, 1}}, 2); check(false, "folder yang tidak bisa dibuat ditolak"); }
     catch (const std::runtime_error& e) { check(std::string(e.what()).find("Folder") != std::string::npos, std::string("folder yang tidak bisa dibuat ditolak: ") + e.what()); }

@@ -1,4 +1,4 @@
-"""Periksa isi hasil fl_bench: frame ke-8i harus sama dengan frame sumber ke-i, dan frame buatan harus bergerak bertahap.
+"""Periksa isi hasil 480 fps: frame ke-8i harus sama dengan frame sumber ke-i, dan frame buatan harus bergerak bertahap.
 
 Jalankan: python tools/cek_hasil.py sumber.mp4 mulai hasil.mp4 [contoh.jpg]
 """

@@ -13,6 +13,7 @@ import torch.nn.functional as F
 
 MODELS = {"4.22.lite": "v4_22_lite", "4.25": "v4_25", "4.26": "v4_26"}
 W, H, PW, PH = 1920, 1080, 1920, 1088          # RIFE 4.25/4.26 butuh kelipatan 64
+SIZES = ((1280, 768), (1920, 1088), (1088, 1920), (2560, 1472), (3840, 2176))  # sama dengan src/rife_engine.cpp
 TIMESTEPS = (0.125, 0.5, 0.875)
 
 
@@ -28,16 +29,18 @@ class Encode(torch.nn.Module):
 class Flow(torch.nn.Module):
     """IFNet dengan grid dan pembagi warp sebagai konstanta, dan t berupa satu angka."""
 
-    def __init__(self, net):
+    def __init__(self, net, size=(PW, PH), half=False):
         super().__init__()
-        self.net = net
+        self.net, self.size = net, size
+        self.scales = [s * 2 for s in net.scale_list] if half else list(net.scale_list)  # half: gerakan dihitung di setengah ukuran
+        PW, PH = size
         x = torch.linspace(-1.0, 1.0, PW).view(1, 1, 1, PW).expand(-1, -1, PH, -1)
         y = torch.linspace(-1.0, 1.0, PH).view(1, 1, PH, 1).expand(-1, -1, -1, PW)
         self.register_buffer("grid", torch.cat([x, y], 1), persistent=False)
         self.register_buffer("div", torch.tensor([(PW - 1.0) / 2.0, (PH - 1.0) / 2.0]), persistent=False)
 
     def forward(self, img0, img1, f0, f1, t):
-        return self.net(img0, img1, t.expand(1, 1, PH, PW), self.div, self.grid, f0, f1)
+        return self.net(img0, img1, t.expand(1, 1, *self.size[::-1]), self.div, self.grid, f0, f1)
 
 
 class _Sample(torch.autograd.Function):
@@ -63,8 +66,8 @@ class FlowVariant(Flow):
     TensorRT mewajibkan gambar dan koordinat bertipe sama, jadi tidak ada pilihan campuran per grid_sample.
     """
 
-    def __init__(self, net, gabung, dalam16, akhir16, garis=False):
-        super().__init__(net)
+    def __init__(self, net, gabung, dalam16, akhir16, garis=False, size=(PW, PH), half=False):
+        super().__init__(net, size, half)
         self.gabung, self.dalam16, self.akhir16, self.garis = gabung, dalam16, akhir16, garis
         self.register_buffer("gx", self.grid[:, :1, :1].clone(), persistent=False)
         self.register_buffer("gy", self.grid[:, 1:, :, :1].clone(), persistent=False)
@@ -79,12 +82,12 @@ class FlowVariant(Flow):
         return F.grid_sample(x.float(), grid, mode="bilinear", padding_mode="border", align_corners=True).to(x.dtype)
 
     def forward(self, img0, img1, f0, f1, t):
-        n, t = self.net, t.expand(1, 1, PH, PW)
+        n, t = self.net, t.expand(1, 1, *self.size[::-1])
         img0, img1 = img0.clamp(0.0, 1.0), img1.clamp(0.0, 1.0)
-        blocks = [getattr(n, f"block{i}") for i in range(len(n.scale_list))]
-        flow, mask, feat = blocks[0](torch.cat((img0, img1, f0, f1, t), 1), None, scale=n.scale_list[0])
+        blocks = [getattr(n, f"block{i}") for i in range(len(self.scales))]
+        flow, mask, feat = blocks[0](torch.cat((img0, img1, f0, f1, t), 1), None, scale=self.scales[0])
         x0, x1 = torch.cat((img0, f0), 1), torch.cat((img1, f1), 1)
-        for block, scale in zip(blocks[1:], n.scale_list[1:]):
+        for block, scale in zip(blocks[1:], self.scales[1:]):
             if self.gabung:
                 a, b = self.warp(x0, flow[:, :2], self.dalam16), self.warp(x1, flow[:, 2:4], self.dalam16)
                 parts = (a[:, :3], b[:, :3], a[:, 3:], b[:, 3:])
@@ -98,6 +101,7 @@ class FlowVariant(Flow):
 
 
 VARIANTS = {                      # gabung, dalam16, akhir16, garis
+    "asli": (False, False, False),
     "grid16": (False, True, True),
     "gabung": (True, False, False),
     "campur": (True, True, False),
@@ -105,7 +109,7 @@ VARIANTS = {                      # gabung, dalam16, akhir16, garis
 }
 
 
-def load(name, variant=None):
+def load(name, variant=None, size=(PW, PH), half=False):
     """(encode, flow) fp16 di GPU. Tanpa varian: grid_sample fp32, sama seperti vs-rife."""
     net = importlib.import_module(f"vsrife.IFNet_HDv3_{MODELS[name]}").IFNet()
     state = torch.load(ROOT / "models" / "weights" / f"flownet_v{name}.pkl", map_location="cpu", weights_only=True)
@@ -113,7 +117,9 @@ def load(name, variant=None):
     if missing:
         raise RuntimeError(f"RIFE {name}: bobot kurang {missing[:3]}")
     net = net.half().eval().cuda()
-    flow = FlowVariant(net, *VARIANTS[variant]) if variant else Flow(net)
+    if half and not variant:
+        variant = "asli"  # Flow memakai net.scale_list, jadi setengah ukuran lewat FlowVariant dengan hitungan aslinya
+    flow = FlowVariant(net, *VARIANTS[variant], size=size, half=half) if variant else Flow(net, size)
     return Encode(net.encode).eval(), flow.eval().cuda()
 
 

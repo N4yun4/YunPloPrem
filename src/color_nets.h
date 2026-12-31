@@ -13,7 +13,7 @@ struct ColorSpec {
     int width, height;            // ukuran video, genap
     int bits = 8;                 // masukan: 8 = NV12, 10 = P010. Keluaran selalu NV12 8 bit
     ColorInfo color;
-    int modelWidth, modelHeight;  // ukuran gambar mesin; sisa di kanan dan bawah berisi nol. Selain Half harus sama dengan ukuran video
+    int modelWidth, modelHeight;  // ukuran gambar mesin; sisa di kanan dan bawah berisi salinan piksel terpinggir. Selain Half harus sama dengan ukuran video
     RgbFormat rgb = RgbFormat::Half;
 };
 

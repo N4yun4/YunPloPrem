@@ -4,7 +4,7 @@
 
 class RifeEngine final : public FrameEngine {
 public:
-    // models berisi 4.22.lite_encode.onnx dan 4.22.lite_flow.onnx. Mesin yang sudah dibangun disimpan di cache.
+    // models berisi hasil tools/export_rife.py campur-garis ukuran. Mesin yang sudah dibangun disimpan di cache.
     static std::unique_ptr<RifeEngine> create(const std::filesystem::path& models, const std::filesystem::path& cache,
                                               const EngineOptions&);
     ~RifeEngine() override;

@@ -74,13 +74,20 @@ void writeSealed(const fs::path& p, const void* data, size_t n) {
 
 }  // namespace
 
+void trtError(const std::string& what, Log& log) {
+    const std::string why = log.take();
+    if (why.find("out of memory") != std::string::npos || why.find("OutOfMemory") != std::string::npos || why.find("MEMORY_ALLOCATION") != std::string::npos)
+        throw OutOfVram("Memori kartu grafis tidak cukup saat " + what + ".");
+    throw std::runtime_error("TensorRT gagal " + what + ":\n" + why);
+}
+
 void Net::bind(const char* tensor, const void* gpu) {
     if (!ctx->setTensorAddress(tensor, const_cast<void*>(gpu)))
         throw std::runtime_error("TensorRT menolak tensor " + std::string(tensor) + ":\n" + log->take());
 }
 
 void Net::run(cudaStream_t s, const char* what) {
-    if (!ctx->enqueueV3(s)) throw std::runtime_error("TensorRT gagal menjalankan " + std::string(what) + ":\n" + log->take());
+    if (!ctx->enqueueV3(s)) trtError("menjalankan " + std::string(what), *log);
 }
 
 Loader::Loader(Log& log, fs::path cacheDir) : log_(log), dir_(std::move(cacheDir)), runtime_(trt::createInferRuntime(log)) {
@@ -88,7 +95,7 @@ Loader::Loader(Log& log, fs::path cacheDir) : log_(log), dir_(std::move(cacheDir
     fs::create_directories(dir_);
 }
 
-Net Loader::load(const std::string& name, uint64_t id, bool fixedAddresses, const Define& define) {
+Net Loader::load(const std::string& name, uint64_t id, const Define& define) {
     char key[64];
     std::snprintf(key, sizeof key, "-%016llx-%d.%d.%d.%d", static_cast<unsigned long long>(id),
                   getInferLibMajorVersion(), getInferLibMinorVersion(),
@@ -114,8 +121,8 @@ Net Loader::load(const std::string& name, uint64_t id, bool fixedAddresses, cons
     if (!jit) fail("menyiapkan " + name);
     const auto savedJit = readSealed(jitPath);
     const bool reused = !savedJit.empty() && jit->deserialize(savedJit.data(), savedJit.size());
-    const auto graph = fixedAddresses ? trt::CudaGraphStrategy::kWHOLE_GRAPH_CAPTURE : trt::CudaGraphStrategy::kDISABLED;
-    if (!config->setRuntimeCache(*jit) || !config->setCudaGraphStrategy(graph))
+    // Tanpa CUDA graph: perekamannya gagal sesekali kalau thread lain (NVDEC, NVENC) memakai GPU pada saat yang sama.
+    if (!config->setRuntimeCache(*jit) || !config->setCudaGraphStrategy(trt::CudaGraphStrategy::kDISABLED))
         fail("menyetel " + name);
     net.ctx.reset(net.engine->createExecutionContext(config.get()));
     if (!net.ctx) fail("menyiapkan " + name);
@@ -137,13 +144,13 @@ std::unique_ptr<trt::IHostMemory> Loader::build(const std::string& name, const D
     return blob;
 }
 
-void Loader::fail(const std::string& what) { throw std::runtime_error("TensorRT gagal " + what + ":\n" + log_.take()); }
+void Loader::fail(const std::string& what) { trtError(what, log_); }
 
 Net Loader::loadOnnx(const fs::path& onnx) {
     const auto bytes = readFile(onnx);
     if (bytes.empty()) throw std::runtime_error("Model tidak bisa dibaca: " + onnx.string());
     std::unique_ptr<nvonnxparser::IParser> parser;  // memegang bobot model, jadi harus hidup sampai mesin selesai dibangun
-    return load(onnx.stem().string(), digest(bytes.data(), bytes.size()), true, [&](trt::INetworkDefinition& n) {
+    return load(onnx.stem().string(), digest(bytes.data(), bytes.size()), [&](trt::INetworkDefinition& n) {
         parser.reset(nvonnxparser::createParser(n, log_));
         return parser && parser->parse(bytes.data(), bytes.size());
     });

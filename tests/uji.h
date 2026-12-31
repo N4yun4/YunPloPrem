@@ -10,6 +10,16 @@
 #include <string>
 #include <vector>
 
+#ifdef _DEBUG
+#include <crtdbg.h>
+// Memori rusak atau bocor dilaporkan ke stderr, bukan lewat kotak pesan.
+inline const bool memoryChecked = [] {
+    for (const int kind : {_CRT_WARN, _CRT_ERROR, _CRT_ASSERT}) { _CrtSetReportMode(kind, _CRTDBG_MODE_FILE); _CrtSetReportFile(kind, _CRTDBG_FILE_STDERR); }
+    _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
+    return true;
+}();
+#endif
+
 using Bytes = std::vector<uint8_t>;
 inline int failures = 0;
 

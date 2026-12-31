@@ -42,8 +42,7 @@ public:
 
     // id: berganti kalau isi jaringan berganti. Simpanan yang rusak atau dari versi SDK lain dibangun ulang.
     // Isi yang ditunjuk Weights harus hidup sampai load selesai.
-    // fixedAddresses: alamat tensor tidak berganti-ganti, jadi perintahnya direkam sekali (CUDA graph).
-    Net load(const std::string& name, uint64_t id, bool fixedAddresses, const Define& define);
+    Net load(const std::string& name, uint64_t id, const Define& define);
     Net loadOnnx(const std::filesystem::path& onnx);
 
 private:
@@ -54,6 +53,9 @@ private:
     std::filesystem::path dir_;
     std::unique_ptr<nvinfer1::IRuntime> runtime_;
 };
+
+// Melempar OutOfVram kalau pesannya menyebut memori, selain itu std::runtime_error.
+[[noreturn]] void trtError(const std::string& what, Log&);
 
 // Sidik 64 bit, untuk mengenali isi berkas dan kerusakan (bukan untuk keamanan).
 uint64_t digest(const void* p, size_t n);

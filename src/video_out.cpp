@@ -29,6 +29,7 @@ constexpr int kGop = 60;
 constexpr int64_t kAudioRate = 320'000;
 constexpr double kForever = std::numeric_limits<double>::infinity();
 constexpr double kAhead = 0.5;             // suara ditulis paling jauh setengah detik di depan gambar
+constexpr double kBuffer = 0.25;           // detik; penyangga laju encoder
 constexpr int64_t kPacketCost = 16;        // catatan MP4 per paket, dibulatkan ke atas
 constexpr int64_t kH264Blocks = 16'711'680;  // batas H.264 level 6.2: blok 16x16 per detik
 
@@ -307,9 +308,10 @@ struct VideoOut::Impl {
     // Laju paling tinggi untuk sisa frame. Bagian tenang memakai lebih sedikit, dan sisanya dibagikan ke bagian ramai.
     void setRate() {
         const double left = std::max<double>(double(budget - used), double(budget) * .005);
-        const double rate = left * 8 * av_q2d(fps) / double(std::max<int64_t>(1, expected - received));
+        // Encoder boleh melebihi lajunya sebanyak isi penyangga, jadi penyangga itu ikut dihitung.
+        const double rate = left * 8 / (double(std::max<int64_t>(1, expected - received)) / av_q2d(fps) + kBuffer);
         encoder->rc_max_rate = int64_t(std::clamp(rate, 50'000., 400e6));
-        encoder->rc_buffer_size = int(encoder->rc_max_rate / 4);
+        encoder->rc_buffer_size = int(double(encoder->rc_max_rate) * kBuffer);
     }
 
     void openEncoder() {
@@ -358,6 +360,11 @@ struct VideoOut::Impl {
         std::error_code e;
         fs::create_directories(out.parent_path(), e);
         if (!fs::is_directory(out.parent_path())) fail("Folder hasil tidak bisa dibuat.");
+        // Klip AMV memakai sekitar 0,11 bit per piksel. Ditolak hanya kalau separuhnya pun tidak muat.
+        double need = .055 / 8 * info.width * info.height * double(expected);
+        if (options.maxBytes) need = std::min(need, double(options.maxBytes));
+        if (const auto room = fs::space(out.parent_path(), e); !e && double(room.available) < need)
+            fail(std::format("Ruang disk kurang: perlu sekitar {:.1f} GB, tersisa {:.1f} GB.", need / 1e9, double(room.available) / 1e9));
         if (fs::exists(part) && !fs::remove(part, e)) fail("Berkas hasil ini sedang ditulis oleh proses lain.");
         ok(avformat_alloc_output_context2(&file, nullptr, "mp4", nullptr), "menyiapkan MP4");
         if (const int r = avio_open(&file->pb, urlOf(part).c_str(), AVIO_FLAG_WRITE); r < 0) {
@@ -383,6 +390,7 @@ struct VideoOut::Impl {
     }
 
     void put(AVPacket* p) {
+        if (options.fullAfter && avio_tell(file->pb) + p->size > options.fullAfter) ok(AVERROR(ENOSPC), "menulis berkas hasil");
         ok(av_interleaved_write_frame(file, p), "menulis berkas hasil");
         if (file->pb->error < 0) ok(file->pb->error, "menulis berkas hasil");
     }

@@ -1,5 +1,5 @@
-# Kompilasi: .\build.ps1 [test|bench|all]. Hasil di build\. bench = program Tahap 0, pembanding kecepatan.
-param([ValidateSet('test', 'bench', 'all')][string]$Target = 'all')
+# Kompilasi: .\build.ps1 [app|test|all]. Hasil di build\. app = yunploprem.exe, test = semua program uji.
+param([ValidateSet('app', 'test', 'all')][string]$Target = 'all')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $vc = 'D:\KasirBangunan-alat\vs\VC\Auxiliary\Build\vcvars64.bat'
@@ -14,19 +14,24 @@ $libs = "/link /LIBPATH:$trt\lib /LIBPATH:$cudart\lib\x64 tensorrt_rtx_1_7.lib t
 $ffLibs = "/LIBPATH:$ff\lib avformat.lib avcodec.lib avutil.lib swresample.lib"
 $jobs = @()
 $engine = 'src\rife_engine.cpp src\color_nets.cpp src\trt_net.cpp'
-if ($Target -ne 'bench') {
+$app = "src\main.cpp src\pipeline.cpp src\timeline.cpp src\video_in.cpp src\video_out.cpp src\engine.cpp src\vfg_engine.cpp $engine $libs $ffLibs"
+$debug = $flags -replace '/O2', '/Od /Zi /RTC1' -replace '/MD ', '/MDd '
+if ($Target -ne 'test') { $jobs += "cl $flags /Fobuild\app\ /Febuild\yunploprem.exe $app" }
+if ($Target -ne 'app') {
+    # Program yang sama dengan pemeriksa memori Microsoft; kebocoran dilaporkan saat keluar.
+    $jobs += "cl $debug /Fdbuild\app-periksa\ /Fobuild\app-periksa\ /Febuild\yunploprem_periksa.exe $app"
+    $jobs += "cl $debug /Fdbuild\video-periksa\ /Fobuild\video-periksa\ /Febuild\test_video_periksa.exe tests\test_video.cpp src\video_in.cpp $libs $ffLibs"
     $jobs += "cl $flags /Fobuild\test\ /Febuild\test_engine.exe tests\test_engine.cpp $engine $libs"
     $jobs += "cl $flags /Fobuild\vfg-uji\ /Febuild\test_vfg.exe tests\test_vfg.cpp src\engine.cpp src\vfg_engine.cpp $engine $libs"
     $jobs += "cl $flags /Fobuild\warna\ /Febuild\test_color.exe tests\test_color.cpp src\color_nets.cpp src\trt_net.cpp src\video_in.cpp $libs $ffLibs"
-    $jobs += "cl $($flags -replace '/O2', '/Od /Zi /RTC1' -replace '/MD ', '/MDd ') /Fdbuild\waktu\ /Fobuild\waktu\ /Febuild\test_timeline.exe tests\test_timeline.cpp src\timeline.cpp $libs"
+    $jobs += "cl $debug /Fdbuild\waktu\ /Fobuild\waktu\ /Febuild\test_timeline.exe tests\test_timeline.cpp src\timeline.cpp $libs"
     # Uji yang sama dengan pengoptimalan: kesalahan bisa muncul hanya di salah satunya.
     $jobs += "cl $flags /Fobuild\waktu2\ /Febuild\test_timeline_cepat.exe tests\test_timeline.cpp src\timeline.cpp $libs"
     $jobs += "cl $flags /Fobuild\cut\ /Febuild\test_cut.exe tests\test_cut.cpp src\timeline.cpp src\video_in.cpp $engine $libs $ffLibs"
     $jobs += "cl $flags /Fobuild\video\ /Febuild\test_video.exe tests\test_video.cpp src\video_in.cpp $libs $ffLibs"
     $jobs += "cl $flags /Fobuild\simpan\ /Febuild\test_simpan.exe tests\test_simpan.cpp src\video_out.cpp src\video_in.cpp $libs $ffLibs"
 }
-if ($Target -ne 'test') { $jobs += "cl $flags /Fobuild\bench\ /Febuild\fl_bench.exe tahap0\bench_main.cpp tahap0\rife_engine.cpp $libs" }
-New-Item -ItemType Directory -Force build\test, build\warna, build\video, build\waktu, build\waktu2, build\cut, build\vfg-uji, build\simpan, build\vfg, build\bench | Out-Null
+New-Item -ItemType Directory -Force build\test, build\warna, build\video, build\waktu, build\waktu2, build\cut, build\vfg-uji, build\simpan, build\vfg, build\app, build\app-periksa, build\video-periksa | Out-Null
 # Semua program dikompilasi bersamaan; foldernya masing-masing, jadi tidak saling mengganggu.
 cmd /c "`"$vc`" >nul 2>nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -LiteralPath "env:$($Matches[1])" $Matches[2] } }
 $running = foreach ($i in 0..($jobs.Count - 1)) {

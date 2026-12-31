@@ -1,5 +1,16 @@
 # Riwayat versi
 
+## v0.2.0 (1 Januari 2027)
+
+Versi pertama yang bisa dijalankan: `yunploprem.exe`.
+
+- Program baris perintah: baca, AI, dan simpan berjalan bersamaan. Ctrl+C membatalkan tanpa meninggalkan berkas.
+- RIFE untuk lima ukuran, dari 1280x720 sampai 3840x2160. VFG juga menerima 4K tegak.
+- Kalau VRAM habis, render diulang dengan mesin yang lebih hemat, dan program memberi tahu.
+- Peringatan kalau VRAM bebas kurang, dan pemeriksaan ruang disk sebelum mulai.
+- Perbaikan: batas ukuran bisa terlewati sedikit di klip pendek yang ramai.
+- Perbaikan: tepi gelap pada hasil RIFE untuk video yang ukurannya ditambal.
+
 ## v0.1.0 (1 Januari 2027)
 
 Versi pertama di repo. Nama proyek berubah dari FrameLaju menjadi YunPloPrem.

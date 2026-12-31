@@ -9,6 +9,7 @@ struct OutOptions {
     bool slowmo = false;   // frame yang sama ditulis sebagai 60 fps, tanpa suara
     int64_t maxBytes = 0;  // 0 = tanpa batas; 60 MB = 60.000.000
     Rational fps;          // fps hasil sebelum slow-mo
+    int64_t fullAfter = 0; // khusus uji: berlaku seperti disk penuh setelah sekian byte
 };
 
 // 480fps\<nama>_480fps.mp4 atau <nama>_slowmo8x.mp4 di samping klip asli. Nama yang sudah dipakai diberi nomor.

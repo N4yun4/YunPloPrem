@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
+#include <thread>
 
 namespace fs = std::filesystem;
 static const EnginePaths paths;
@@ -174,6 +175,29 @@ static void fallback() {
     check(throws<std::invalid_argument>([&] { rife.engine->interpolate(*f, *f, .5f, out); }), "frame VFG ditolak RIFE");
 }
 
+// Pembaca dan penyimpan memakai GPU selagi mesin bekerja, juga saat frame pertama dibuat.
+static void crowded() {
+    const Bytes raw = readFile("data/ref/hsin_in.nv12");
+    for (const auto kind : {EngineKind::VfgHigh, EngineKind::VfgMedium}) {
+        int failed = 0;
+        std::string why;
+        for (int i = 0; i < 5; ++i) {
+            const auto c = createEngine(paths, {.width = 1920, .height = 1080}, kind);
+            const std::jthread noise([](std::stop_token stop) {
+                pickGpu();
+                GpuBuf x(3 << 20), y(3 << 20);
+                while (!stop.stop_requested()) cudaMemcpy(x.p, y.p, x.bytes, cudaMemcpyDeviceToDevice);
+            });
+            try {
+                const auto a = c.engine->encode(frameOf(raw.data(), kHd)), b = c.engine->encode(frameOf(raw.data() + kHd, kHd));
+                GpuBuf out(kHd);
+                for (int k = 0; k < 5; ++k) c.engine->interpolate(*a, *b, .5f, out);
+            } catch (const std::exception& x) { ++failed; why = x.what(); }
+        }
+        check(!failed, std::format("{} bekerja selagi thread lain memakai GPU: {} dari 5 gagal {}", kind == EngineKind::VfgHigh ? "High" : "Medium", failed, why.substr(0, 160)));
+    }
+}
+
 static size_t usedMiB() {
     size_t available, total;
     cuda(cudaMemGetInfo(&available, &total), "membaca VRAM");
@@ -232,6 +256,7 @@ int main(int argc, char** argv) try {
     if (part.empty() || part == "cadangan") fallback();  // paling awal: DLL yang benar belum dimuat
     if (part.empty() || part == "mutu") quality();
     if (part.empty() || part == "ukuran") sizes();
+    if (part.empty() || part == "ramai") crowded();
     if (part.empty() || part == "memori") memory();
     return verdict();
 } catch (const std::exception& e) {

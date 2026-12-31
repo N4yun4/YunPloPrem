@@ -28,6 +28,7 @@ public:
     void finish();
     std::vector<Step> drain();                  // langkah yang sudah pasti, berurutan
     int64_t oldestNeeded() const;               // frame sebelum ini boleh dilepas
+    int64_t duplicates() const;                 // frame yang gambarnya sama dengan sebelumnya
     const std::vector<int64_t>& cuts() const;   // frame pertama sesudah tiap cut atau flash
 
 private:

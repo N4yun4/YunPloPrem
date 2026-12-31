@@ -106,8 +106,8 @@ static void padding() {
     bool clean = true;
     for (int c = 0; c < 3; ++c)
         for (int y = 0; y < 1088; ++y)
-            for (int x = 0; x < 1920; ++x) clean &= (p[(size_t(c) * 1088 + y) * 1920 + x] != 0) == (x < 1000 && y < 562);
-    check(clean, "sisa di luar gambar berisi nol");
+            for (int x = 0; x < 1920; ++x) clean &= p[(size_t(c) * 1088 + y) * 1920 + x] == p[(size_t(c) * 1088 + 561) * 1920 + 999];
+    check(clean, "sisa di luar gambar berisi warna tepinya");
     check(r.nets.smallWidth == 480 && r.nets.smallHeight == 270, "gambar kecil 1000x562 menjadi 480x270");
     check(throws<std::invalid_argument>([&] { r.nets.toRgb(r.nv12, r.nv12, r.stream.s); }), "ukuran buffer salah ditolak");
 }

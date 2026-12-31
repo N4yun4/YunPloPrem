@@ -42,7 +42,7 @@ if __name__ == "__main__":
             rgb = torch.from_numpy(np.load(R.ROOT / f"data/uji/pasangan_{pair}.npy")).cuda().permute(0, 3, 1, 2) / 255
             nv12 = [rgb_to_nv12(x[None]) for x in rgb]
             torch.stack(nv12).cpu().numpy().tofile(ref / f"{pair}_in.nv12")
-            a, b = (F.pad(nv12_to_rgb(n), (0, R.PW - R.W, 0, R.PH - R.H)).half() for n in nv12)
+            a, b = (F.pad(nv12_to_rgb(n), (0, R.PW - R.W, 0, R.PH - R.H), mode="replicate").half() for n in nv12)
             fa, fb = encode(a), encode(b)
             for t in R.TIMESTEPS:
                 out = flow(a, b, fa, fb, torch.full((1, 1, 1, 1), t).half().cuda())

@@ -47,62 +47,72 @@ def psnr(a, b):
     return float(10 * np.log10(65025 / (np.mean((a.astype(np.float32) - b) ** 2) + 1e-9)))
 
 
-def worst(a, b):
-    """Beda blok terbesar seperti di src/timeline.cpp: gambar 480x270, blok 30x30."""
-    d = cv2.resize(cv2.absdiff(cv2.resize(a, (480, 270), interpolation=cv2.INTER_AREA), cv2.resize(b, (480, 270), interpolation=cv2.INTER_AREA)).astype(np.float32),
-                   (16, 9), interpolation=cv2.INTER_AREA)
-    return float(d.max())
+def plan(src, *args):
+    """Isi tiap frame hasil menurut program: frame asli a, b, dan letak di antaranya."""
+    p = subprocess.Popen([str(EXE), str(src), "--rencana", "--untuk-aplikasi", "--langkah", "--mesin", "medium", *map(str, args)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf8")
+    rows = [l.split("\t") for l in p.stdout.read().splitlines()]
+    return [(int(r[1]), int(r[2]), float(r[3])) for r in rows if r[0] == "langkah"]
 
 
-def steps(src, out):
+def wide(steps):
+    """Celah yang melewati 1 sampai 3 duplikat: a, b, dan frame hasil pertama sampai frame pertama celah berikutnya."""
+    got, k = [], 0
+    while k < len(steps):
+        e = k + 1
+        while e < len(steps) and steps[e][0] == steps[k][0] and (steps[e][1] == steps[e - 1][1] or steps[e - 1][0] == steps[e - 1][1]):
+            e += 1
+        a, b = steps[e - 1][:2]
+        if 2 <= b - a <= 4 and e < len(steps):
+            got.append((a, b, k, e))
+        k = e
+    return got
+
+
+def steps(src, out, gaps):
     """Tiap celah bekas duplikat: jarak gerak antar frame hasil, dibanding jarak yang rata (1 = rata, 0 = diam)."""
     flow = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
-    unique, sure = [0], [True]
-    for i in range(1, len(src)):
-        d = worst(src[unique[-1]], src[i])
-        if d > 1.5:
-            unique.append(i)
-        sure.append(not 1.2 < d < 1.9)  # terlalu dekat dengan ambang untuk dinilai dari luar program
-    least, off, gaps = [], [], 0
-    for u, v in zip(unique, unique[1:]):
-        if not 2 <= v - u <= 4 or not all(sure[u:v + 1]) or np.mean(cv2.absdiff(src[u], src[v])) > 12:
+    least, off, n = [], [], 0
+    for u, v, first, last in gaps:
+        if last >= len(out) or last - first < 8 or np.mean(cv2.absdiff(src[u], src[v])) > 12:
             continue
         full = flow.calc(src[u], src[v], None)
         moving = np.hypot(full[..., 0], full[..., 1]) > 2
         if moving.sum() < 2000:
             continue
-        k = 8 * (v - u)
-        seq = [out[8 * u + j] for j in range(k + 1)]
+        seq = out[first:last + 1]
+        k = len(seq) - 1
         change = np.array([np.mean(cv2.absdiff(a, b)[moving]) for a, b in zip(seq, seq[1:])])
         whole = (full[moving] ** 2).sum()
-        at = np.array([(flow.calc(src[u], f, None)[moving] * full[moving]).sum() / whole for f in seq[k // 4::k // 4]])
-        gaps += 1
+        at = np.array([(flow.calc(src[u], seq[k * i // 4], None)[moving] * full[moving]).sum() / whole for i in (1, 2, 3)])
+        n += 1
         least.append(change.min() / np.median(change) if np.median(change) > .02 else 0)
-        off.append(np.abs(at - np.arange(1, 5) / 4).max())
-    return gaps, np.array(least), np.array(off)
+        off.append(np.abs(at - np.array([k * i // 4 / k for i in (1, 2, 3)])).max())
+    return n, np.array(least), np.array(off)
 
 
 def gerakan():
     for name, clip, start in (("hsin", HSIN, 0.5), ("jing", JING, 15)):
-        pre = ("-ss", start, "-t", 2)
-        src = list(read(clip, *pre))
+        src = list(read(clip, "-ss", start, "-t", 2))
+        gaps = wide(plan(clip, "--start", start, "--seconds", 2))
         for engine, extra in (("high", ()), ("medium", ()), ("medium", ("--duplikat", "tidak"))):
             f = OUT / f"gerak_{name}_{engine}{len(extra)}.mp4"
             render(clip, f, "--start", start, "--seconds", 2, "--mesin", engine, *extra)
-            gaps, least, off = steps(src, list(read(f)))
+            n, least, off = steps(src, list(read(f)), [(a, b, 8 * a, 8 * b) for a, b, *_ in gaps] if extra else gaps)
             still = int((least < .1).sum())
-            text = f"{name} {engine}: {gaps} celah, {still} berisi frame diam; langkah terkecil {least.min():.2f} dari biasanya; posisi meleset median {np.median(off):.2f}, terbesar {off.max():.2f}"
+            text = f"{name} {engine}: {n} celah, {still} berisi frame diam; langkah terkecil {least.min():.2f} dari biasanya; posisi meleset median {np.median(off):.2f}, terbesar {off.max():.2f}"
             if extra:
-                check(gaps > 5 and still > gaps * .8, "pembanding tanpa pembersih duplikat, harus terlihat diam: " + text)
+                check(n > 5 and still > n * .8, "pembanding tanpa pembersih duplikat, harus terlihat diam: " + text)
             else:
-                check(gaps > 5 and still == 0, text)
+                check(n > 5 and still == 0, text)
 
 
 def judge(cut, src, got, first):
-    """got[0] = frame hasil ke-first. Dari frame terakhir adegan lama sampai frame pertama adegan baru."""
-    old, new = src[cut - 1], src[cut]
-    held = [psnr(got[k - first], old) for k in range(8 * (cut - 1), 8 * cut)]
-    return min(held), psnr(got[8 * cut - first], new), psnr(old, new)
+    """got[0] = frame hasil ke-first. Adegan lama terus bergerak sampai tepat sebelum cut, jadi yang dicari adalah bocoran dari adegan baru (0..1).
+    Mengembalikan bocoran terbesar, kecocokan frame pertama adegan baru, dan kecocokan kedua adegan."""
+    old, new = src[cut - 1].astype(np.float32), src[cut].astype(np.float32)
+    gap = new - old
+    leak = [float(((got[k - first] - old) * gap).sum() / (gap * gap).sum()) for k in range(8 * (cut - 1), 8 * cut)]
+    return max(map(abs, leak)), psnr(got[8 * cut - first], new), psnr(old, new)
 
 
 def cut():
@@ -110,27 +120,27 @@ def cut():
     src = {i: f for i, f in enumerate(read(AMV)) if i in keep}
     want = {k for c in CUTS for k in range(8 * (c - 1), 8 * c + 1)}
     got = {k: f for k, f in enumerate(read(OUT / "v12_medium.mp4")) if k in want}
-    bad, low = [], 99
+    bad, low, most = [], 99, 0
     for c in CUTS:
         a, b, other = judge(c, src, got, 0)
-        low = min(low, a, b)
-        if min(a, b) < max(36, other + 6):
+        low, most = min(low, b), max(most, a)
+        if a > .1 or b < max(36, other + 6):
             bad.append(c)
-    check(not bad, f"Medium, klip utuh: {len(CUTS) - len(bad)} dari {len(CUTS)} cut tanpa frame campuran, kecocokan terendah {low:.1f} dB, gagal {bad}")
+    check(not bad, f"Medium, klip utuh: {len(CUTS) - len(bad)} dari {len(CUTS)} cut tanpa frame campuran, bocoran terbesar {most:.3f}, frame pertama adegan baru terendah {low:.1f} dB, gagal {bad}")
 
 
 def cut_high():
     src = {i: f for i, f in enumerate(read(AMV)) if any(i in (c - 1, c) for c in CUTS)}
-    bad, low = [], 99
+    bad, low, most = [], 99, 0
     for c in CUTS:
         first = max(0, c - 9)
         f = OUT / "cut_high.mp4"
         render(AMV, f, "--start", f"{first / 60:.4f}", "--seconds", 0.25, "--mesin", "high")
         a, b, other = judge(c, src, list(read(f)), 8 * first)
-        low = min(low, a, b)
-        if min(a, b) < max(36, other + 6):
+        low, most = min(low, b), max(most, a)
+        if a > .1 or b < max(36, other + 6):
             bad.append(c)
-    check(not bad, f"High, potongan di sekitar cut: {len(CUTS) - len(bad)} dari {len(CUTS)} tanpa frame campuran, kecocokan terendah {low:.1f} dB, gagal {bad}")
+    check(not bad, f"High, potongan di sekitar cut: {len(CUTS) - len(bad)} dari {len(CUTS)} tanpa frame campuran, bocoran terbesar {most:.3f}, frame pertama adegan baru terendah {low:.1f} dB, gagal {bad}")
 
 
 def suara():
@@ -150,7 +160,7 @@ def suara():
 
 
 def rendah():
-    """Klip 15-30 fps dari AMV asli: jumlah frame tepat, frame asli di tempatnya, dan lebih dekat ke kenyataan daripada menahan atau mencampur."""
+    """Klip 15-30 fps dari AMV asli: jumlah frame tepat, frame asli di tempat yang direncanakan, tanpa frame diam, dan lebih dekat ke kenyataan daripada menahan atau mencampur."""
     pre = ("-ss", 4.75, "-t", 1)
     true = list(read(AMV, *pre))
     for fps, vf in (("15", "select='not(mod(n,4))',setpts=N/15/TB"), ("24000/1001", "fps=24000/1001"), ("24", "fps=24"), ("25", "fps=25"), ("30", "select='not(mod(n,2))',setpts=N/30/TB")):
@@ -162,9 +172,13 @@ def rendah():
         rate = 24000 / 1001 if "/" in fps else int(fps)
         target = 480000 / 1001 if "/" in fps else 480
         ratio = target / rate
-        exact = [i for i in range(len(a)) if abs(i * ratio - round(i * ratio)) < 1e-6]
-        low = min(psnr(a[i], b[round(i * ratio)]) for i in exact)
-        check(len(b) == round(len(a) * ratio) and low > 40, f"{fps} fps: {len(a)} -> {len(b)} frame, frame asli terendah {low:.1f} dB")
+        steps = plan(src)
+        # Gambar terakhir digeser supaya klip tidak berakhir diam, jadi letak frame asli diambil dari rencananya.
+        exact = [(s[0], k) for k, s in enumerate(steps) if s[0] == s[1]]
+        low = min(psnr(a[i], b[k]) for i, k in exact)
+        fit = sum(abs(i * ratio - round(i * ratio)) < 1e-6 for i in range(len(a)))  # yang bisa jatuh tepat di satu frame hasil
+        still = sum(x == y for x, y in zip(steps, steps[1:]))
+        check(len(b) == len(steps) == round(len(a) * ratio) and low > 40 and len(exact) > fit / 3 and not still, f"{fps} fps: {len(a)} -> {len(b)} frame, {len(exact)} frame asli tepat, terendah {low:.1f} dB, {still} frame berulang")
         if fps in ("15", "30"):
             st = 60 // int(fps)
             mid = range(st // 2, (len(true) - 1) // st * st, st)

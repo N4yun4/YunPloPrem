@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: v0.3.0.** Jendela lengkap: antrean, render, perbandingan asli dan hasil, "Uji 1 detik", dan Pengaturan. Berikutnya: [waktu gerak untuk anime dan Wuthering Waves](docs/rencana-waktu-gerak.md). Penjaga teks ditunda.
+**Status: v0.4.0.** Gerakan anime dan Wuthering Waves diratakan: jeda pendek diisi gerakan, dan tangan yang meloncat diredam. Satu folder video bisa dimasukkan sekaligus. Hasil ujinya: [docs/hasil-waktu-gerak.md](docs/hasil-waktu-gerak.md). Penjaga teks ditunda.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
@@ -10,6 +10,7 @@ Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terut
 |---|---|---|
 | Baca video di GPU | `src/video_in.*` | selesai |
 | Deteksi cut, frame ganda, dan urutan frame | `src/timeline.*` | selesai |
+| Peredam bentuk yang meloncat | `src/soften.*` | selesai |
 | Mesin AI: VFG High (bawaan), VFG Medium, RIFE | `src/engine.*`, `src/vfg_engine.*`, `src/rife_engine.*` | selesai |
 | Simpan video, suara, dan batas ukuran | `src/video_out.*` | selesai |
 | Program baris perintah | `src/main.cpp`, `src/pipeline.*` | selesai |
@@ -39,6 +40,7 @@ Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli
 | `--jenis amv` | ukuran hasil paling besar 60 MB |
 | `--simpan slowmo` | frame yang sama sebagai 60 fps tanpa suara |
 | `--suara tidak` | hasil tanpa suara |
+| `--irama tidak` | gerakan anime dan jedanya dibiarkan seperti di v0.3.0 |
 | `--start 10 --seconds 2` | hanya sebagian klip |
 
 Klip di bawah 60 fps juga bisa (diuji dari 15 fps). Kalau ada cut yang terlewat, tambahkan `--cut tinggi`.
@@ -47,7 +49,7 @@ Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K; RIFE tidak m
 
 ## Pasang di PC lain
 
-Bagikan `rilis\YunPloPrem-0.3.0-setup.exe` (363 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
+Bagikan `rilis\YunPloPrem-0.4.0-setup.exe` (363 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
 
 - Perlu Windows 64-bit, kartu NVIDIA RTX, dan driver terbaru. Mode Kualitas dan Cepat perlu RTX 40 atau 50; RTX lain memakai RIFE. Baru diuji di satu PC: RTX 4050 Laptop, Windows 11.
 - File setup tidak punya tanda tangan digital, jadi Windows menampilkan peringatan "penerbit tidak dikenal".

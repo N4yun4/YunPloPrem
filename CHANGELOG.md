@@ -1,11 +1,15 @@
 # Riwayat versi
 
-## Belum dirilis
+## v0.4.0 (1 Januari 2027)
+
+Gerakan lebih halus untuk anime dan Wuthering Waves.
 
 - Gerakan diratakan: jeda sampai 0,17 detik di anime dan rekaman game yang tersendat diisi gerakan, tanpa frame diam sebelum cut. Pilihan "Frame kembar" menjadi Ratakan, Haluskan (cara v0.3.0), dan Biarkan; di perintah `--irama`.
+- Tokoh anime yang digambar tiap beberapa frame saat kameranya bergeser ikut bergerak terus, dan lompatannya tidak lagi dikira cut.
 - Tangan dan bentuk lain yang meloncat di celah lebar diredam (`--redam`).
-- Satu folder video bisa dimasukkan sekaligus.
-- File setup `YunPloPrem-0.3.0-setup.exe` (`.\build.ps1 setup`): pemasangan tanpa hak admin, pintasan, pencopot, perjanjian pengguna, dan peringatan kalau kartu grafisnya tidak cocok. Isi aplikasinya tidak berubah.
+- Satu folder video bisa dimasukkan sekaligus: "Pilih folder", ikon folder di antrean, atau Ctrl+Shift+O. Semua video barunya langsung terpilih.
+- Klip yang banyak jedanya lebih lama dirender, karena jeda yang dulu diam sekarang diisi frame AI.
+- File setup (`.\build.ps1 setup`): pemasangan tanpa hak admin, pintasan, pencopot, perjanjian pengguna, dan peringatan kalau kartu grafisnya tidak cocok.
 
 ## v0.3.0 (1 Januari 2027)
 

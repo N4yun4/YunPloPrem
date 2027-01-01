@@ -10,6 +10,7 @@
 #include <set>
 
 static const Rational k480{480, 1};
+static TimelineOptions old(Rational target = k480) { TimelineOptions o{target}; o.even = false; return o; }  // perilaku v0.3.0
 
 static SmallLuma flat(double v, int w = 480, int h = 270) { return {w, h, Bytes(size_t(w) * h, uint8_t(std::lround(v)))}; }
 
@@ -30,17 +31,21 @@ struct Out { std::vector<Step> steps; std::vector<int64_t> cuts; bool order = tr
 static Out run(const std::vector<Src>& in, TimelineOptions o) {
     Timeline t(o);
     Out r;
+    std::set<int64_t> kept;             // gambar yang masih dipegang, seperti di pipeline
     int64_t oldest = 0;
     auto take = [&](int64_t newest) {
+        kept.insert(newest);
         const auto got = t.drain();
         for (const auto& s : got) {
-            r.order &= s.a >= oldest && s.b >= s.a && s.b <= newest && (s.a == s.b || (s.t > 0 && s.t < 1));
+            r.order &= kept.contains(s.a) && kept.contains(s.b) && s.a >= oldest && s.b >= s.a && s.b <= newest && (s.a == s.b || (s.t > 0 && s.t < 1));
             if (!r.steps.empty()) r.order &= s.a >= r.steps.back().a;
             r.steps.push_back(s);
         }
-        r.order &= t.oldestNeeded() >= oldest;
-        oldest = t.oldestNeeded();
-        r.held &= newest - oldest <= Timeline::kAhead;
+        const auto need = t.needed();
+        std::erase_if(kept, [&](int64_t i) { return !std::binary_search(need.begin(), need.end(), i); });
+        r.order &= kept.size() == need.size();
+        if (!need.empty()) { r.order &= need.front() >= oldest; oldest = need.front(); }
+        r.held &= need.size() <= size_t(o.even && o.dedupe ? Timeline::kKept : Timeline::kAhead + 1);
     };
     for (size_t i = 0; i < in.size(); ++i) {
         t.push(int64_t(i), in[i].time, in[i].duration, in[i].img);
@@ -62,10 +67,10 @@ static bool ai(const Step& s) { return s.a != s.b; }
 static bool crosses(const Out& r, int64_t cut) {
     return std::any_of(r.steps.begin(), r.steps.end(), [&](const Step& s) { return s.a < cut && s.b >= cut; });
 }
-static void sane(const Out& r, const std::string& name) { check(r.order && r.held, name + ": urutan benar, paling banyak 6 frame ditahan"); }
+static void sane(const Out& r, const std::string& name) { check(r.order && r.held, name + ": urutan benar, gambar yang disimpan terbatas"); }
 
 static void regular() {
-    const auto r = run(at(60, 10, [](int i) { return scene(1, i * 3); }), {k480});
+    const auto r = run(at(60, 10, [](int i) { return scene(1, i * 3); }), old());
     bool ok = r.steps.size() == 80;
     for (size_t k = 0; ok && k < 80; ++k) {
         const auto& s = r.steps[k];
@@ -76,7 +81,7 @@ static void regular() {
     sane(r, "60 -> 480");
 
     const Rational ntsc = outputFps({60000, 1001}, 480);
-    const auto n = run(at(60000 / 1001., 600, [](int i) { return scene(1, i * 3); }), {ntsc});
+    const auto n = run(at(60000 / 1001., 600, [](int i) { return scene(1, i * 3); }), old(ntsc));
     bool eight = n.steps.size() == 4800;
     for (size_t k = 0; eight && k < 4800; k += 8) eight = !ai(n.steps[k]) && n.steps[k].a == int64_t(k / 8);
     check(eight, "59,94 -> 479,52: tepat 8x selama 10 detik");
@@ -98,7 +103,7 @@ static void variable() {
     std::vector<Src> v;
     double t = 0;
     for (int i = 0; const double d : {.010, .030, .020, .020}) { v.push_back({t, d, scene(1, 4 * i++)}); t += d; }
-    const auto r = run(v, {{1000, 1}});
+    const auto r = run(v, old({1000, 1}));
     bool ok = r.steps.size() == 80;
     for (size_t k = 0; ok && k < 60; ++k) {
         const double ms = double(k), want = ms < 10 ? ms / 10 : ms < 40 ? 1 + (ms - 10) / 30 : 2 + (ms - 40) / 20;
@@ -139,7 +144,7 @@ static void duplicates() {
         std::vector<int> pos{0, 1, 2};
         pos.insert(pos.end(), size_t(n - 1), 2);
         for (int i = 3; i < 8; ++i) pos.push_back(i);
-        const auto s = run(images(pos), {k480});
+        const auto s = run(images(pos), old());
         sane(s, std::format("diam {} frame", n));
         return std::count_if(s.steps.begin(), s.steps.end(), [&](const Step& x) { return ai(x) && x.a >= 2 && x.a < 2 + n; });
     };
@@ -155,7 +160,7 @@ static void gentle() {
         for (int y = 100; y < 110; ++y) for (int x = 0; x < 10; ++x) s.px[size_t(y) * 480 + 50 + i * 2 + x] = 200;
         return s;
     });
-    const auto r = run(dot, {k480});
+    const auto r = run(dot, old());
     check(std::count_if(r.steps.begin(), r.steps.end(), ai) == 59 * 7, "titik kecil bergerak di layar diam: tidak ada yang dianggap kembar");
 
     for (const double rate : {.1, .3, .5, .9}) {
@@ -193,7 +198,7 @@ static void contrast() {
 }
 
 static void cuts() {
-    const auto hard = run(at(60, 40, [](int i) { return scene(i < 20 ? 1 : 2, i * 3); }), {k480});
+    const auto hard = run(at(60, 40, [](int i) { return scene(i < 20 ? 1 : 2, i * 3); }), old());
     check(hard.cuts == std::vector<int64_t>{20} && !crosses(hard, 20), "cut tertangkap, tidak ada langkah yang menyeberang");
     bool hold = hard.steps.size() == 320;
     for (size_t k = 152; hold && k < 160; ++k) hold = !ai(hard.steps[k]) && hard.steps[k].a == 19;
@@ -252,6 +257,68 @@ static void edges() {
     check(bad([] { Timeline t({k480}); t.finish(); t.push(0, 0, .1, flat(1)); }), "frame setelah selesai ditolak");
 }
 
+// Langkah yang mengulang gambar sebelumnya persis, dari langkah `from` sampai sebelum `to`.
+static int64_t dead(const Out& r, size_t from = 0, size_t to = SIZE_MAX) {
+    int64_t n = 0;
+    for (size_t k = std::max<size_t>(from, 1); k < std::min(to, r.steps.size()); ++k) n += !ai(r.steps[k]) && !ai(r.steps[k - 1]) && r.steps[k].a == r.steps[k - 1].a;
+    return n;
+}
+
+static void even() {
+    // pos[i] = gambar keberapa yang tampil di frame sumber i; cut sebelum gambar ke-`cut`.
+    auto clip = [](const std::vector<int>& pos, int cut = INT_MAX) { return at(60, int(pos.size()), [&, cut](int i) { const int p = pos[size_t(i)]; return scene(p < cut ? 1 : 2, p * 5); }); };
+    auto rhythm = [](const std::vector<int>& gaps, int frames) { std::vector<int> v; for (int k = 0; int(v.size()) < frames; ++k) v.insert(v.end(), size_t(gaps[size_t(k) % gaps.size()]), k); return v; };
+    auto sampled = [](double fps, int frames) { std::vector<int> v; for (int i = 0; i < frames; ++i) v.push_back(int(i * fps / 60 + 1e-6)); return v; };
+    struct Case { const char* name; std::vector<int> pos; double spread; };
+    for (const auto& c : {Case{"game 45 fps", sampled(45, 360), .06}, Case{"game 47 fps", sampled(47, 360), .06}, Case{"game 53 fps", sampled(53, 360), .06},
+                          Case{"film 24 fps", sampled(24, 360), .04}, Case{"anime 2 frame film", rhythm({5}, 360), .01}, Case{"anime 3 frame film", rhythm({7, 8}, 360), .04},
+                          Case{"anime 4 frame film", rhythm({10}, 360), .01}, Case{"denia-cutscene", rhythm({4, 3, 5, 4, 3, 4, 3, 4}, 360), .07}}) {
+        const auto r = run(clip(c.pos), {k480}), v = run(clip(c.pos), old());
+        sane(r, c.name);
+        sane(v, std::string(c.name) + ", mati");
+        const auto p = path(r, c.pos);
+        double sum = 0, squares = 0;
+        const size_t a = 400, b = 2400;     // tepinya meregang, jadi tidak dihitung
+        for (size_t k = a; k < b; ++k) { const double s = p[k] - p[k - 1]; sum += s; squares += s * s; }
+        const double mean = sum / double(b - a), spread = std::sqrt(std::max(0., squares / double(b - a) - mean * mean)) / mean;
+        check(r.steps.size() == 2880 && v.steps.size() == 2880 && !dead(r) && spread <= c.spread,
+              std::format("{}: {} frame mati (dulu {}), sebaran kecepatan {:.3f}", c.name, dead(r), dead(v), spread));
+    }
+
+    // Jeda sendirian di tengah gerakan: tersendat, diisi. Jeda panjang: memang diam.
+    for (const int n : {5, 8, 10, 11, 30, 200}) {
+        std::vector<int> pos;
+        for (int i = 0; i < 30; ++i) pos.insert(pos.end(), i == 15 ? size_t(n) : 1, i);
+        const auto r = run(clip(pos), {k480});
+        sane(r, std::format("jeda {} frame", n));
+        check(n <= 10 ? !dead(r) : std::abs(dead(r) - (n * 8 - 1)) <= 8, std::format("jeda {} frame: {} frame mati", n, dead(r)));
+    }
+
+    for (const auto& gaps : {std::vector<int>{1}, std::vector<int>{1, 1, 2}, std::vector<int>{5}, std::vector<int>{7, 8}}) {
+        const auto pos = rhythm(gaps, 240);
+        const int cut = pos[120] + (pos[120] == pos[119]);
+        const auto at0 = std::find(pos.begin(), pos.end(), cut) - pos.begin();
+        const auto r = run(clip(pos, cut), {k480});
+        const std::string name = std::format("cut di irama {}", gaps.back());
+        sane(r, name);
+        const size_t k = size_t(at0) * 8;
+        check(r.cuts == std::vector<int64_t>{at0} && !crosses(r, at0) && !ai(r.steps[k]) && r.steps[k].a == at0 && r.steps[k - 1].a < at0, name + ": cut tepat di tempatnya");
+        check(!dead(r) && !ai(r.steps[k - 1]) && !ai(r.steps.back()), std::format("{}: {} frame mati, gambar terakhir tepat sebelum cut dan di akhir klip", name, dead(r)));
+        const auto p = path(r, pos);
+        double slow = 9, fast = 0;
+        const double normal = double(pos[100] - pos[20]) / 640;
+        for (size_t i = 100; i < k; ++i) { slow = std::min(slow, (p[i] - p[i - 1]) / normal); fast = std::max(fast, (p[i] - p[i - 1]) / normal); }
+        check(slow > .7 && fast < 1.25, std::format("{}: kecepatan {:.2f} sampai {:.2f} kali", name, slow, fast));
+    }
+
+    // Klip tanpa kembaran: di luar lima frame sebelum cut dan akhir, sama persis dengan tanpa perataan.
+    const auto plain = at(60, 60, [](int i) { return scene(i < 30 ? 1 : 2, i * 3); });
+    const auto r = run(plain, {k480}), v = run(plain, old());
+    bool same = r.steps.size() == v.steps.size() && r.cuts == v.cuts;
+    for (size_t k = 0; same && k < 480; ++k) if (k / 8 % 30 < 25) same = r.steps[k].a == v.steps[k].a && r.steps[k].b == v.steps[k].b && r.steps[k].t == v.steps[k].t;
+    check(same, "klip tanpa kembaran: hanya menjelang cut yang berubah");
+}
+
 int main() try {
 #ifdef _DEBUG
     for (const int kind : {_CRT_WARN, _CRT_ERROR, _CRT_ASSERT}) {
@@ -261,7 +328,7 @@ int main() try {
     _CrtMemState before, after, diff;
     _CrtMemCheckpoint(&before);
 #endif
-    regular(); rates(); variable(); duplicates(); gentle(); contrast(); cuts(); edges();
+    regular(); rates(); variable(); duplicates(); even(); gentle(); contrast(); cuts(); edges();
 #ifdef _DEBUG
     _CrtMemCheckpoint(&after);
     check(_CrtCheckMemory() && !_CrtMemDifference(&diff, &before, &after), "tidak ada memori yang rusak atau bocor");

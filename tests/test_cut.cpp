@@ -29,7 +29,7 @@ static void clip(const char* name, const char* file, const std::vector<int64_t>&
     std::vector<Step> all;
     auto take = [&] {
         for (const auto& s : line.drain()) { ++total; made += s.a != s.b; all.push_back(s); }
-        held = std::max(held, frames - 1 - line.oldestNeeded());
+        held = std::max(held, int64_t(line.needed().size()));
     };
     while (const auto f = in->next()) { line.push(f->index, f->time, f->duration, engine->small(*f)); ++frames; take(); }
     line.finish();
@@ -42,7 +42,7 @@ static void clip(const char* name, const char* file, const std::vector<int64_t>&
     std::cout << std::format("       {}: {} frame -> {} ({} dari AI), {} titik cut atau flash\n", name, frames, total, made, got.size());
     if (print) { for (const auto c : got) std::cout << ' ' << c; std::cout << std::endl; }
     check(total == std::llround(i.duration * double(outputFps(i.fps, 480).num) / double(outputFps(i.fps, 480).den)), std::string(name) + ": jumlah frame tepat");
-    check(held <= Timeline::kAhead, std::string(name) + ": paling banyak 6 frame ditahan");
+    check(held <= Timeline::kKept, std::format("{}: paling banyak {} gambar disimpan ({})", name, Timeline::kKept, held));
     if (!want.empty()) check(found == int64_t(want.size()) && !mixed, std::format("{}: {} dari {} cut tertangkap, {} frame campuran", name, found, want.size(), mixed));
 }
 

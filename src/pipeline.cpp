@@ -95,7 +95,9 @@ public:
         ++made;
         return out;
     }
-    void release(int64_t oldest) { frames_.erase(frames_.begin(), frames_.lower_bound(oldest)); }
+    void keep(const std::vector<int64_t>& needed) {  // berurutan
+        std::erase_if(frames_, [&](const auto& f) { return !std::binary_search(needed.begin(), needed.end(), f.first); });
+    }
 
     int64_t made = 0;
 
@@ -216,7 +218,7 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
                     if (o.planOnly) r.made += s.a != s.b;
                     else if (!pictures.push(maker.make(s))) return;
                 }
-                maker.release(line.oldestNeeded());
+                maker.keep(line.needed());
             };
             while (auto f = tail && r.frames == total ? std::nullopt : sources.pop()) {
                 times.push_back((*f)->time);

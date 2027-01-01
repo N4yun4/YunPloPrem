@@ -16,6 +16,9 @@ constexpr double kCut = 12, kFlash = 20;    // beda gambar dan beda kecerahan, t
 constexpr double kAlways = 60;          // gambar sebeda ini selalu cut, juga saat adegan berganti tiap frame
 constexpr double kTimes = 3, kPlus = 2;     // harus sekian kali lebih besar daripada tetangganya
 constexpr size_t kBefore = 8, kAfter = 4;   // tetangga yang dilihat
+constexpr double kPause = .17;          // detik; jeda sependek ini di antara dua gambar adalah gerakan (4 frame film)
+constexpr double kCreep = .5;            // beda blok di bawah ini benar-benar diam; di atasnya gerakan atau pudar yang sangat pelan
+constexpr size_t kSide = 4;             // celah di tiap sisi yang dipakai untuk meratakan waktu
 constexpr double kEdge = 1e-4;          // detik; lebih dekat dari ini = waktu yang sama
 
 [[noreturn]] void bad(const std::string& why) { throw std::invalid_argument(why); }
@@ -27,6 +30,19 @@ struct Frame {
     double time;
     bool changed, fresh;                // gambarnya baru; dan dipakai sebagai ujung gerakan
     Change change;
+};
+
+// Gambar unik di mode rata.
+struct Node {
+    int64_t index;
+    double time;
+    int64_t gap;                        // jarak ke gambar unik sebelumnya, dalam frame sumber
+    double shortest, longest;           // selang waktu antar frame sumber di celah itu
+    Change change;
+    bool first = false;                 // awal adegan
+    bool slow = false;                  // berubah sangat pelan; celah sebelumnya selalu diisi
+    bool fill = false;                  // celah sebelumnya diisi gerakan
+    double shown = 0;                   // waktu tampilnya
 };
 
 struct Sums { int64_t diff = 0, a = 0, b = 0; };
@@ -93,6 +109,12 @@ struct Timeline::Impl {
     std::vector<int64_t> cuts;
     double lastTime = 0, end = 0;
     int64_t next = 0, count = 0, same = 0;  // frame hasil berikutnya, frame sumber yang masuk, dan yang kembar
+    // Mode rata: line berisi gambar unik; yang sebelum `judged` sudah diketahui cut atau bukan, yang sebelum `sent` sudah dijadwalkan.
+    std::deque<Node> line;
+    size_t judged = 0, sent = 0;
+    double shortest = 1e9, longest = 0; // selang antar frame sumber sejak gambar unik terakhir
+    int64_t lastIndex = 0;
+    bool even = false;
     bool still = false, done = false;   // still: tampilkan apa adanya sampai frame unik berikutnya
 
     double at(int64_t k) const { return double(k) * double(opt.target.den) / double(opt.target.num); }
@@ -128,18 +150,127 @@ struct Timeline::Impl {
 
     bool isCut(size_t v) const {
         if (opt.cut == CutLevel::Off || !q[v].changed) return false;
-        if (q[v].change.diff > kAlways * scale) return true;
         std::vector<Change> near(history.begin(), history.end());
         for (size_t i = v + 1, n = 0; i < q.size() && n < kAfter; ++i) if (q[i].changed) { near.push_back(q[i].change); ++n; }
+        return isCut(q[v].change, near);
+    }
+
+    bool isCut(const Change& now, const std::vector<Change>& near) const {
+        if (now.diff > kAlways * scale) return true;
         auto jump = [&](double limit, auto get) {
-            const double x = get(q[v].change);
+            const double x = get(now);
             return x > limit * scale && x > (kTimes * median(near, get) + kPlus) * scale;
         };
         return jump(kCut, [](const Change& c) { return c.diff; }) || jump(kFlash, [](const Change& c) { return c.light; });
     }
 
+    bool moving(int64_t gap, double seconds) const { return gap <= opt.maxGap || seconds <= kPause; }
+    bool joined(size_t i) const { return i > 0 && i < line.size() && !line[i].first && moving(line[i].gap, line[i].time - line[i - 1].time); }
+    // Gambar terakhir sudah diam terlalu lama untuk disambung ke gambar berikutnya.
+    bool resting() const { return !line.empty() && !moving(lastIndex - line.back().index + 1, lastTime - line.back().time); }
+
+    void add(int64_t index, double time, const Change& c, bool slow) {
+        line.push_back({index, time, line.empty() ? 0 : index - line.back().index, shortest, longest, c, line.empty(), slow});
+        shortest = 1e9;
+        longest = 0;
+    }
+
+    void judge() {
+        for (; judged < line.size(); ++judged) {
+            Node& f = line[judged];
+            if (f.first) continue;      // frame pertama klip
+            if (opt.cut != CutLevel::Off && (f.change.diff > kCut * scale || f.change.light > kFlash * scale)) {
+                if (!done && !resting() && line.size() - judged - 1 < kAfter) return;
+                std::vector<Change> near(history.begin(), history.end());
+                for (size_t i = judged + 1; i < line.size() && i <= judged + kAfter; ++i) near.push_back(line[i].change);
+                f.first = isCut(f.change, near);
+            }
+            if (f.first) { history.clear(); continue; }
+            history.push_back(f.change);
+            if (history.size() > kBefore) history.pop_front();
+        }
+    }
+
+    // Waktu gambar i setelah iramanya diratakan. Rekaman 47 fps di berkas 60 fps memberi jarak 1 1 1 2 padahal geraknya sama besar.
+    double flat(size_t i) const {
+        if (!joined(i)) return line[i].time;
+        size_t a = i, b = i;
+        int64_t lo = INT64_MAX, hi = 0;
+        double least = 1e9, most = 0;
+        auto fits = [&](size_t k) {     // celah sebelum gambar k
+            if (!joined(k)) return false;
+            const int64_t l = std::min(lo, line[k].gap), h = std::max(hi, line[k].gap);
+            if (h - l > 2 || h > 2 * l) return false;
+            lo = l; hi = h;
+            least = std::min(least, line[k].shortest);
+            most = std::max(most, line[k].longest);
+            return true;
+        };
+        bool left = true, right = true;
+        for (size_t s = 0; s < kSide; ++s) {
+            right = right && fits(b + 1);
+            b += right;
+            left = left && fits(a);
+            a -= left;
+        }
+        if (b - a < 3 || lo == hi || most > 1.3 * least) return line[i].time;  // terakhir: VFR, waktunya sudah benar
+        double x = 0, y = 0, xx = 0, xy = 0;
+        const double many = double(b - a + 1);
+        for (size_t k = a; k <= b; ++k) {
+            const double u = double(k) - double(i), v = double(line[k].index - line[i].index);
+            x += u; y += v; xx += u * u; xy += u * v;
+        }
+        const double off = std::clamp((y * xx - x * xy) / (many * xx - x * x), -1., 1.);
+        return line[i].time + off * (line[b].time - line[a].time) / double(line[b].index - line[a].index);
+    }
+
+    void schedule(size_t i) {
+        Node& f = line[i];
+        f.fill = joined(i) || f.slow;
+        f.shown = f.time;
+        if (!joined(i)) return;
+        const double unit = (f.time - line[i - 1].time) / double(f.gap);
+        f.shown = flat(i);
+        // Gambar terakhir adegan dimundurkan sampai tepat sebelum cut; beberapa celah terakhirnya ikut melambat sedikit.
+        size_t tip = i;
+        while (tip < i + kSide && joined(tip + 1)) ++tip;
+        const bool cut = tip + 1 < line.size() ? line[tip + 1].first : done;
+        const double stop = tip + 1 < line.size() ? line[tip + 1].time : end;
+        if (cut && tip < i + kSide && stop - line[tip].time < kPause + kEdge) {
+            size_t from = i - 1;
+            while (from + kSide > tip && joined(from)) --from;
+            const double to = at(int64_t(std::ceil((stop - kEdge) / at(1))) - 1), a = line[from].shown, b = flat(tip);
+            if (to > b && b > a) f.shown = a + (f.shown - a) * (to - a) / (b - a);
+        } else if (tip > i) f.shown = std::min(f.shown, line[i + 1].time - .25 * unit);
+        f.shown = std::max(f.shown, std::min(line[i - 1].shown + .25 * unit, f.time));
+    }
+
+    void advanceEven() {
+        judge();
+        const bool closed = done || resting();
+        while (sent < judged && (sent + kSide < judged || (closed && judged == line.size()))) {
+            schedule(sent);
+            const Node& f = line[sent];
+            if (sent) {
+                if (f.first) cuts.push_back(f.index);
+                if (f.fill) move({f.index, f.shown, true, true, {}});
+                else show(f.shown);
+                q.pop_front();
+            }
+            q.push_back({f.index, f.shown, true, true, {}});
+            ++sent;
+        }
+        for (; sent > kSide + 2; --sent, --judged) line.pop_front();
+        if (!closed || sent < line.size() || q.empty()) return;
+        if (!done) return show(lastTime);
+        for (const int64_t total = std::llround(end / at(1)); next < total; ++next) out.push_back({q[0].index, q[0].index, 0});
+        q.clear();
+        line.clear();
+    }
+
     // Mengeluarkan semua langkah yang sudah pasti.
     void advance() {
+        if (even) return advanceEven();
         while (!q.empty()) {
             if (still) {
                 if (q.size() == 1) {
@@ -182,6 +313,7 @@ Timeline::Timeline(const TimelineOptions& o) : impl_(std::make_unique<Impl>()) {
     if (o.target.num <= 0 || o.target.den <= 0) bad("Fps hasil harus lebih dari 0.");
     if (o.maxGap < 1 || o.maxGap >= kAhead) bad(std::format("maxGap harus 1 sampai {}.", kAhead - 1));
     impl_->opt = o;
+    impl_->even = o.even && o.dedupe;
     impl_->scale = o.cut == CutLevel::Low ? 1.5 : o.cut == CutLevel::High ? .7 : 1;
 }
 
@@ -192,21 +324,35 @@ void Timeline::push(int64_t index, double time, double duration, const SmallLuma
     if (m.done) bad("Garis waktu sudah selesai.");
     if (img.w <= 0 || img.h <= 0 || img.px.size() != size_t(img.w) * size_t(img.h)) bad("Ukuran gambar kecil salah.");
     if (!std::isfinite(time) || !(duration > 0) || !std::isfinite(duration)) bad("Waktu frame salah.");
+    bool slow = false;
     Frame f{index, time, true, true, {}};
     if (m.count) {
-        if (time <= m.lastTime || index <= m.q.back().index) bad("Frame harus berurutan.");
+        if (time <= m.lastTime || index <= m.lastIndex) bad("Frame harus berurutan.");
         if (img.w != m.last.w || img.h != m.last.h) bad("Ukuran gambar berubah di tengah klip.");
         const auto c = compare(m.last, img);
         f.changed = c.worst > kSame;
+        if (m.even) {
+            // Setelah diam lama, gerakan dimulai dari frame tepat sebelumnya, bukan dari awal diamnya.
+            if (f.changed && m.resting() && m.line.back().index != m.lastIndex) m.add(m.lastIndex, m.lastTime, {}, false);
+            slow = !f.changed && c.worst > kCreep && !m.moving(index - m.line.back().index + 1, 2 * time - m.lastTime - m.line.back().time);
+        }
         m.same += !f.changed;
         f.fresh = f.changed || !m.opt.dedupe;
         f.change = {c.mean, c.light};
     }
-    if (f.changed) m.last = img;
+    if (f.changed || slow) m.last = img;
+    if (m.count) {
+        m.shortest = std::min(m.shortest, time - m.lastTime);
+        m.longest = std::max(m.longest, time - m.lastTime);
+    }
     m.lastTime = time;
+    m.lastIndex = index;
     m.end = time + duration;
     ++m.count;
-    m.q.push_back(f);
+    if (!m.even) m.q.push_back(f);
+    else if (f.changed || slow) {
+        m.add(index, time, f.change, slow);
+    }
     m.advance();
 }
 
@@ -217,10 +363,16 @@ void Timeline::finish() {
 
 std::vector<Step> Timeline::drain() { return std::exchange(impl_->out, {}); }
 
-int64_t Timeline::oldestNeeded() const {
+std::vector<int64_t> Timeline::needed() const {
     const auto& m = *impl_;
-    if (!m.out.empty()) return m.out.front().a;
-    return m.q.empty() ? INT64_MAX : m.q.front().index;
+    std::vector<int64_t> v;
+    for (const auto& s : m.out) v.insert(v.end(), {s.a, s.b});
+    for (const auto& f : m.q) v.push_back(f.index);
+    for (size_t i = m.sent; i < m.line.size(); ++i) v.push_back(m.line[i].index);
+    if (m.even && m.resting()) v.push_back(m.lastIndex);
+    std::sort(v.begin(), v.end());
+    v.erase(std::unique(v.begin(), v.end()), v.end());
+    return v;
 }
 
 int64_t Timeline::duplicates() const { return impl_->same; }

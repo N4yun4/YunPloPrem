@@ -27,6 +27,15 @@ struct GpuBuf {
     GpuBuf& operator=(const GpuBuf&) = delete;
 };
 
+// Memori RAM yang dikunci, supaya bisa disalin GPU dengan laju penuh.
+struct HostBuf {
+    void* p = nullptr;
+    explicit HostBuf(size_t n) { cuda(cudaMallocHost(&p, n), "alokasi memori pinned"); }
+    ~HostBuf() { cudaFreeHost(p); }
+    HostBuf(const HostBuf&) = delete;
+    HostBuf& operator=(const HostBuf&) = delete;
+};
+
 struct Stream {
     cudaStream_t s{};
     Stream() { cuda(cudaStreamCreate(&s), "stream"); }

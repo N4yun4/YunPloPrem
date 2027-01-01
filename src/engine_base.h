@@ -5,14 +5,6 @@
 
 #include <cstring>
 
-struct HostBuf {
-    void* p = nullptr;
-    explicit HostBuf(size_t n) { cuda(cudaMallocHost(&p, n), "alokasi memori pinned"); }
-    ~HostBuf() { cudaFreeHost(p); }
-    HostBuf(const HostBuf&) = delete;
-    HostBuf& operator=(const HostBuf&) = delete;
-};
-
 struct EngineBase {
     Log log;  // harus hidup lebih lama daripada semua jaringan
     int gpu = pickGpu();

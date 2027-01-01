@@ -97,19 +97,15 @@ public:
         ++made;
         return out;
     }
-    // Celah dari gambar asli a (kalau ikut) sampai sebelum b. Frame-nya menunggu di RAM sampai celahnya lengkap. give: lihat Softener.
-    void makeSoft(Softener& soft, std::span<const Step> gap, const std::function<bool()>& stopped, const std::function<bool(Picture)>& give) {
+    // Mengisi peredam dengan satu celah, dari gambar asli a (kalau ikut) sampai sebelum b. false: dihentikan.
+    bool fill(Softener& soft, std::span<const Step> gap, const std::function<bool()>& stopped) {
         for (const Step& s : gap) {
-            if (stopped()) return;  // satu celah 4K bisa makan belasan detik
-            const Picture p = make(s);
-            cuda(cudaMemcpy(soft.add(), p->p, soft.frameBytes(), cudaMemcpyDeviceToHost), "menyalin frame");
+            if (stopped()) return false;  // satu celah 4K bisa lama
+            soft.add(*make(s));
         }
-        soft.finish([&](const uint8_t* nv12) {
-            auto out = pool_->take();
-            cuda(cudaMemcpy(out->p, nv12, soft.frameBytes(), cudaMemcpyHostToDevice), "menyalin frame");
-            return give(std::move(out));
-        });
+        return true;
     }
+    const std::shared_ptr<Pool>& pool() const { return pool_; }
     void keep(const std::vector<int64_t>& needed) {  // berurutan
         std::erase_if(frames_, [&](const auto& f) { return !std::binary_search(needed.begin(), needed.end(), f.first); });
     }
@@ -196,10 +192,13 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
     if (stop.stop_requested()) throw Cancelled();
 
     Queue<std::shared_ptr<GpuFrame>> sources;
+    struct Made { Picture picture; Softener* gap = nullptr; size_t most = 0; };  // satu gambar, atau satu celah yang belum diredam dan paling banyak diambil `most` frame
+    Queue<Made> mades;
+    Queue<Softener*> idle;
     Queue<Picture> pictures;
     std::mutex errorLock;
     std::exception_ptr error;
-    auto halt = [&] { sources.stop(); pictures.stop(); };
+    auto halt = [&] { sources.stop(); mades.stop(); idle.stop(); pictures.stop(); };
     auto guarded = [&](auto work) {  // galat di satu thread menghentikan yang lain
         try { work(); } catch (...) {
             { const std::lock_guard lock(errorLock); if (!error) error = std::current_exception(); }
@@ -211,20 +210,45 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
     const int64_t total = std::llround(v.duration * double(time.target.num) / double(time.target.den));
     Maker maker(*choice.engine, v.bits != 8);
     std::vector<double> times;
-    Softener soft(v.width, v.height, v.color.fullRange);
+    // Dua peredam bergantian: satu celah diredam dan disimpan selama celah berikutnya dibuat. Kalau memorinya sempit, satu saja.
+    // Frame-nya menunggu di memori kartu grafis hanya kalau mesin dan antreannya tetap leluasa.
+    constexpr int64_t kSpare = 300;  // MiB
+    std::vector<std::unique_ptr<Softener>> softeners;
+    if (o.soften && time.even && !o.planOnly) {
+        const size_t room = size_t(std::max<int64_t>(0, available - need - kSpare)) << 20, count = room >= Softener::kMostBytes / 2 ? 2 : 1;
+        for (size_t i = 0; i < count; ++i) idle.push(softeners.emplace_back(std::make_unique<Softener>(v.width, v.height, v.color.fullRange, room / count)).get());
+    }
     // Banyaknya langkah mulai dari k yang diredam bersama; 0: langkah ini dibuat sendiri. Garis waktu selalu mengeluarkan satu celah sekaligus.
     auto softGap = [&](const std::vector<Step>& all, size_t k) -> size_t {
-        if (!o.soften || !time.even) return 0;
+        if (softeners.empty()) return 0;
         size_t to = k + (all[k].a == all[k].b);
         if (to == all.size() || all[to].a != all[k].a || all[to].a == all[to].b) return 0;
         for (const int64_t a = all[to].a, b = all[to].b; to < all.size() && all[to].a == a && all[to].b == b; ++to) {}
         const double seconds = double(to - k) * double(time.target.den) / double(time.target.num);
-        return seconds > .03 && soft.fits(to - k) ? to - k : 0;  // jarak 60 fps sudah rapat
+        return seconds > .03 && softeners[0]->fits(to - k) ? to - k : 0;  // jarak 60 fps sudah rapat
     };
     {
         const std::jthread reader([&] { guarded([&] {
             while (auto f = in->next()) if (!sources.push(std::move(f))) return;
             sources.close();
+        }); });
+        const std::jthread softening([&] { guarded([&] {
+            pickGpu();
+            while (auto m = mades.pop()) {
+                bool open = true;
+                if (m->gap) {
+                    m->gap->finish([&](const auto& fill) {
+                        if (!m->most) return false;
+                        --m->most;
+                        auto p = maker.pool()->take();
+                        fill(*p);
+                        return open = pictures.push(std::move(p));
+                    });
+                    idle.push(m->gap);
+                } else open = pictures.push(std::move(m->picture));
+                if (!open) return;
+            }
+            if (!mades.stopped()) pictures.close();
         }); });
         const std::jthread writer([&] { guarded([&] {
             for (int64_t done = 0; auto p = pictures.pop();) {
@@ -250,12 +274,11 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
                     else if (k < ready) {}
                     else if (const size_t n = softGap(all, k)) {
                         // Celah yang melewati akhir potongan tetap dibuat utuh, supaya isinya sama dengan render penuh.
-                        size_t room = tail ? size_t(total - r.frames + 1) : n;
-                        bool open = true;
-                        maker.makeSoft(soft, {all.data() + k, n}, [&] { return pictures.stopped(); }, [&](Picture p) { return room && (--room, open = pictures.push(std::move(p))); });
-                        if (!open || pictures.stopped()) return;
+                        const auto soft = idle.pop();
+                        if (!soft || !maker.fill(**soft, {all.data() + k, n}, [&] { return pictures.stopped(); })) return;
+                        if (!mades.push({nullptr, *soft, tail ? size_t(total - r.frames + 1) : n})) return;
                         ready = k + n;
-                    } else if (!pictures.push(maker.make(s))) return;
+                    } else if (!mades.push({maker.make(s)})) return;
                 }
                 maker.keep(line.needed());
             };
@@ -270,7 +293,7 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
             if (sources.stopped()) return;
             line.finish();
             emit();
-            pictures.close();
+            mades.close();
             sources.stop();  // ekor yang belum terbaca tidak diperlukan
         });
     }

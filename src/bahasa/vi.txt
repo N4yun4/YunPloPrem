@@ -495,16 +495,10 @@ Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
 = Chưa hỗ trợ video HDR (Dolby Vision). Hãy chuyển sang SDR trước.
 Video interlaced belum didukung. Ubah dulu ke progressive.
 = Chưa hỗ trợ video xen kẽ. Hãy chuyển sang quét liên tục trước.
-Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
-= Chưa hỗ trợ màu 4:4:4 hoặc RGB. Hãy chuyển sang 4:2:0 trước.
-Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
-= Chưa hỗ trợ màu 4:2:2. Hãy chuyển sang 4:2:0 trước.
-Video {} bit belum didukung. Batasnya 10 bit.
-= Chưa hỗ trợ video {} bit. Giới hạn là 10 bit.
-GPU tidak bisa membaca format {}.
-= GPU không đọc được định dạng {}.
-GPU tidak bisa membaca klip ini ({}, {}x{}).
-= GPU không đọc được clip này ({}, {}x{}).
+Format {} tidak bisa dibaca.
+= Không đọc được định dạng {}.
+Klip ini tidak bisa dibaca ({}, {}x{}).
+= Không đọc được clip này ({}, {}x{}).
 Format piksel {} belum didukung.
 = Chưa hỗ trợ định dạng điểm ảnh {}.
 Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
@@ -529,8 +523,8 @@ Titik mulai {} dtk melewati akhir klip ({} dtk).
 = Điểm bắt đầu {} giây vượt quá cuối clip ({} giây).
 Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
 = Không khởi động được bộ đọc video trên GPU. Hãy cập nhật trình điều khiển NVIDIA.
-Klip ini 10 bit. Hasilnya disimpan 8 bit.
-= Clip này là 10 bit. Kết quả được lưu ở 8 bit.
+Klip ini {} bit. Hasilnya disimpan 8 bit.
+= Clip này là {} bit. Kết quả được lưu ở 8 bit.
 
 ## Pesan penyimpanan
 Disk penuh. Kosongkan ruang, lalu ulangi.

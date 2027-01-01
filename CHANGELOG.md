@@ -1,5 +1,11 @@
 # Riwayat versi
 
+## v0.5.1 (1 Januari 2027)
+
+- AVI tanpa kompresi (RGB) dari After Effects dan program lain bisa langsung dipakai. Begitu juga Ut Video, HuffYUV, MagicYUV, Lagarith, QuickTime Animation, PNG, ProRes, DNxHR, MJPEG, dan video 4:2:2, 4:4:4, atau lebih dari 10 bit. Klip seperti ini dibuka prosesor; perubahan warna dan rendernya tetap di GPU.
+- Bagian transparan tidak ikut disimpan, dan hasilnya tetap 8 bit 4:2:0.
+- AVI dan MOV tanpa kompresi yang besar cepat dibuka, karena daftar frame-nya dibaca dari daftar isi berkas.
+
 ## v0.5.0 (1 Januari 2027)
 
 Aplikasi dan setup dalam 12 bahasa.

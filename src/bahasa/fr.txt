@@ -495,16 +495,10 @@ Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
 = La vidéo HDR (Dolby Vision) n’est pas encore prise en charge. Convertissez-la d’abord en SDR.
 Video interlaced belum didukung. Ubah dulu ke progressive.
 = La vidéo entrelacée n’est pas encore prise en charge. Convertissez-la d’abord en progressif.
-Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
-= Les couleurs 4:4:4 ou RGB ne sont pas encore prises en charge. Convertissez d’abord en 4:2:0.
-Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
-= Les couleurs 4:2:2 ne sont pas encore prises en charge. Convertissez d’abord en 4:2:0.
-Video {} bit belum didukung. Batasnya 10 bit.
-= La vidéo {} bits n’est pas encore prise en charge. La limite est de 10 bits.
-GPU tidak bisa membaca format {}.
-= Le GPU ne peut pas lire le format {}.
-GPU tidak bisa membaca klip ini ({}, {}x{}).
-= Le GPU ne peut pas lire ce clip ({}, {}x{}).
+Format {} tidak bisa dibaca.
+= Le format {} ne peut pas être lu.
+Klip ini tidak bisa dibaca ({}, {}x{}).
+= Ce clip ne peut pas être lu ({}, {}x{}).
 Format piksel {} belum didukung.
 = Le format de pixel {} n’est pas encore pris en charge.
 Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
@@ -529,8 +523,8 @@ Titik mulai {} dtk melewati akhir klip ({} dtk).
 = Le début, {} s, dépasse la fin du clip ({} s).
 Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
 = Impossible de lancer le lecteur vidéo du GPU. Mettez à jour le pilote NVIDIA.
-Klip ini 10 bit. Hasilnya disimpan 8 bit.
-= Ce clip est en 10 bits. Le résultat est enregistré en 8 bits.
+Klip ini {} bit. Hasilnya disimpan 8 bit.
+= Ce clip est en {} bits. Le résultat est enregistré en 8 bits.
 
 ## Pesan penyimpanan
 Disk penuh. Kosongkan ruang, lalu ulangi.

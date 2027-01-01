@@ -1,5 +1,5 @@
 // Uji pembaca video. Jalankan dari folder proyek setelah tools/buat_klip_uji.py.
-// test_video.exe [buatan|hsin|amv|jing]; tanpa argumen menjalankan semuanya. Acuannya ffprobe dan ffmpeg.
+// test_video.exe [buatan|prosesor|hsin|amv|jing]; tanpa argumen menjalankan semuanya. Acuannya ffprobe dan ffmpeg.
 // Bagian-bagiannya boleh berjalan bersamaan, tetapi angka kecepatannya baru benar kalau berjalan sendiri.
 #include "ffmpeg_uji.h"
 #include "../src/video_in.h"
@@ -26,12 +26,32 @@ static std::vector<double> probeTimes(const fs::path& f) {
 }
 
 // Isi beberapa frame menurut ffmpeg, berurutan. `hw` kosong = dibaca CPU.
-static Bytes reference(const fs::path& f, const std::vector<size_t>& frames, int bits, bool hw = true) {
+static Bytes reference(const fs::path& f, const std::vector<size_t>& frames, int bits, bool hw = true, const std::string& scale = {}, const std::string& format = {}) {
     std::string pick;
     for (size_t n : frames) pick += (pick.empty() ? "eq(n," : "+eq(n,") + std::to_string(n) + ")";
-    const std::string fmt = bits == 8 ? "nv12" : "p010le";
-    return output("ffmpeg.exe", (hw ? "-hwaccel cuda -hwaccel_output_format cuda " : "") + ("-i \"" + f.string()) + "\" -map 0:v:0 -vf \"select='" + pick + "'," +
-                  (hw ? "hwdownload," : "") + "format=" + fmt + "\" -fps_mode passthrough -f rawvideo -");
+    const std::string fmt = !format.empty() ? format : bits == 8 ? "nv12" : "p010le";
+    return output("ffmpeg.exe", (hw ? "" : "-sws_flags accurate_rnd+full_chroma_int+bilinear ") + std::string(hw ? "-hwaccel cuda -hwaccel_output_format cuda " : "") + ("-i \"" + f.string()) + "\" -map 0:v:0 -vf \"select='" + pick + "'," +
+                  (hw ? "hwdownload," : scale) + "format=" + fmt + "\" -fps_mode passthrough -f rawvideo -");
+}
+
+// 4:4:4 dari ffmpeg menjadi 4:2:0 dengan letak warna baku: di piksel kiri, di tengah antara dua baris.
+template <class T> static Bytes shrink(const Bytes& from, int w, int h, int up) {
+    const size_t luma = size_t(w) * h, frames = from.size() / sizeof(T) / (luma * 3);
+    Bytes to(frames * luma * 3 / 2 * sizeof(T));
+    auto* out = reinterpret_cast<T*>(to.data());
+    for (size_t f = 0; f < frames; ++f) {
+        const T* in = reinterpret_cast<const T*>(from.data()) + f * luma * 3;
+        for (size_t i = 0; i < luma; ++i) *out++ = T(in[i] << up);
+        for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2) for (int c = 1; c < 3; ++c) {
+            int sum = 0;
+            for (int j = 0; j < 2; ++j) {
+                const T* row = in + luma * c + size_t(y + j) * w;
+                sum += row[std::max(0, x - 1)] + 2 * row[x] + row[x + 1];
+            }
+            *out++ = T((sum + 4) / 8 << up);
+        }
+    }
+    return to;
 }
 
 static Bytes download(const GpuFrame& f) { return download(f.nv12); }
@@ -60,14 +80,16 @@ static double worst(const std::vector<Bytes>& got, const Bytes& ref, int w, int 
     return low;
 }
 
-struct Want { int w, h, bits = 8; Rational fps{60, 1}; bool vfr = false, bt601 = false, full = false; int rotation = 0; size_t notices = 0; bool hw = true, bt2020 = false; Rational pixel{1, 1}; };
+struct Want { int w, h, bits = 8; Rational fps{60, 1}; bool vfr = false, bt601 = false, full = false; int rotation = 0; size_t notices = 0; bool hw = true, bt2020 = false; Rational pixel{1, 1}; double least = 60; bool rgb = false, fine = false; };  // fine: warnanya lebih rapat daripada 4:2:0
 
 static void readsLikeFfmpeg(const fs::path& f, const Want& want) {
     const std::string name = f.filename().string();
     try {
         const auto expected = probeTimes(f);
         const std::vector<size_t> picks{0, expected.size() / 2, expected.size() - 1};
-        const Bytes ref = reference(f, picks, want.bits, want.hw);  // selesai dulu, supaya tidak mengganggu ukuran kecepatan
+        Bytes ref = reference(f, picks, want.bits, want.hw, want.rgb ? "scale=out_color_matrix=bt709:out_range=tv," : want.full ? "scale=out_range=pc," : "", !want.fine ? "" : want.bits == 8 ? "yuv444p" : "yuv444p10le");
+        if (want.fine) ref = want.bits == 8 ? shrink<uint8_t>(ref, want.w, want.h, 0) : shrink<uint16_t>(ref, want.w, want.h, 6);
+        // selesai dulu, supaya tidak mengganggu ukuran kecepatan
 
         const auto t0 = std::chrono::steady_clock::now();
         const auto in = VideoIn::open(f);
@@ -98,7 +120,7 @@ static void readsLikeFfmpeg(const fs::path& f, const Want& want) {
         check(worstTime <= tolerance && chained && std::abs(end - v.duration) < 1e-6,
               name + ": waktu frame, meleset paling banyak " + std::to_string(worstTime * 1000) + " ms");
         const double db = worst(got, ref, want.w, want.h, want.bits);
-        check(db >= 60, name + ": isi frame awal, tengah, akhir, PSNR " + std::to_string(db));
+        check(db >= want.least, name + ": isi frame awal, tengah, akhir, PSNR " + std::to_string(db));
         if (n > 500) printf("       %s: %.0f frame/dtk, buka %.0f ms\n", name.c_str(), double(n) / s, openMs);
     } catch (const std::exception& e) {
         check(false, name + ": " + e.what());
@@ -138,6 +160,70 @@ static void range(const fs::path& f, double start, double seconds, size_t first,
     } catch (const std::exception& e) { check(false, name + ": " + e.what()); }
 }
 
+// Warna polos: nilai hasil dihitung tangan, tanpa bergantung pada pengubah warna ffmpeg.
+static void flat(const char* name, const std::string& codec, int r, int g, int b, int bits) {
+    const fs::path f = fs::path("out") / name;
+    const auto hex = [](int v) { char s[3]; snprintf(s, 3, "%02X", v); return std::string(s); };
+    try {
+        output("ffmpeg.exe", "-y -f lavfi -i color=c=0x" + hex(r) + hex(g) + hex(b) + ":s=130x66:r=30:d=0.2,format=" + (bits == 8 ? "gbrp " : "gbrp16le ") + codec + " \"" + f.string() + "\"");
+        const auto in = VideoIn::open(f);
+        const Bytes got = download(*in->next());
+        const double y = .2126 * r + .7152 * g + .0722 * b, unit = bits == 8 ? 1 : 4;
+        const double want[3]{(16 + y * 219 / 255) * unit, (128 + (b - y) / 1.8556 * 224 / 255) * unit, (128 + (r - y) / 1.5748 * 224 / 255) * unit};
+        double off = 0;
+        const size_t n = 130 * 66;
+        for (size_t i = 0; i < n * 3 / 2; ++i) {
+            const double v = bits == 8 ? got[i] : reinterpret_cast<const uint16_t*>(got.data())[i] >> 6;
+            off = std::max(off, std::abs(v - want[i < n ? 0 : 1 + i % 2]));
+        }
+        check(in->info().bits == bits && off <= .51, std::string(name) + ": warna polos meleset paling banyak " + std::to_string(off));
+    } catch (const std::exception& e) { check(false, std::string(name) + ": " + e.what()); }
+    fs::remove(f);
+}
+
+// Dibuka prosesor, warnanya diubah di GPU.
+static void software() {
+    const fs::path d = "data/buatan";
+    const Want rgb{.w = 642, .h = 362, .hw = false, .least = 48, .rgb = true, .fine = true};
+    Want w = rgb;
+    for (const char* f : {"mentah_rgb.avi", "mentah_rgba.avi", "ut_rgb.avi", "huffyuv.avi", "animasi.mov"}) readsLikeFfmpeg(d / f, rgb);
+    w.rgb = w.fine = false;
+    readsLikeFfmpeg(d / "ut_422.avi", w);
+    w.bt601 = true;  // AVI tidak mencatat ruang warna; di bawah 720 baris dianggap BT.601
+    readsLikeFfmpeg(d / "mentah_yuyv.avi", w);
+    w.full = true;
+    readsLikeFfmpeg(d / "abu.avi", w);
+    w.fine = true;
+    readsLikeFfmpeg(d / "mjpeg444.avi", w);
+    w = rgb;
+    w.bits = 10; w.notices = 1;
+    readsLikeFfmpeg(d / "png48.mov", w);
+    w.rgb = false;
+    readsLikeFfmpeg(d / "prores4444.mov", w);
+    w.fine = false;
+    readsLikeFfmpeg(d / "prores.mov", w);
+    w.fine = true;
+    w.bits = 8; w.notices = 0;
+    readsLikeFfmpeg(d / "hevc444.mp4", w);
+    readsLikeFfmpeg(d / "yuv444.mp4", {.w = 1280, .h = 720, .hw = false, .least = 48, .fine = true});
+    readsLikeFfmpeg(d / "av1_kecil.mp4", {.w = 96, .h = 64, .hw = false});
+
+    flat("polos.avi", "-c:v rawvideo -pix_fmt bgr24", 200, 40, 90, 8);
+    flat("polos0.avi", "-c:v rawvideo -pix_fmt bgr24", 0, 0, 0, 8);
+    flat("polos1.avi", "-c:v utvideo", 255, 255, 255, 8);
+    flat("polos.mov", "-c:v png -pix_fmt rgb48be", 20, 180, 250, 10);
+
+    // Lompat bolak-balik seperti di pratinjau: gambarnya sama dengan yang dibaca berurutan.
+    for (const char* f : {"mentah_rgb.avi", "ut_422.avi", "prores.mov", "yuv444.mp4"}) try {
+        std::vector<Bytes> all;
+        { const auto in = VideoIn::open(d / f); while (const auto x = in->next()) all.push_back(download(*x)); }
+        const auto in = VideoIn::open(d / f);
+        bool same = true;
+        for (const int64_t i : {20, 3, 29, 0, 11}) { in->seek(i); const auto x = in->next(); same &= x && x->index == i && download(*x) == all[size_t(i)]; }
+        check(same, std::string(f) + ": lompat ke frame mana pun benar");
+    } catch (const std::exception& e) { check(false, std::string(f) + ": " + e.what()); }
+}
+
 static void synthetic() {
     const fs::path d = "data/buatan";
     readsLikeFfmpeg(d / "h264_5994.mp4", {.w = 1280, .h = 720, .fps = {60000, 1001}});
@@ -164,7 +250,7 @@ static void synthetic() {
     rejects(d / "hevc.mp4", "2.0", 5);
 
     rejects(d / "hdr.mp4", "HDR");
-    rejects(d / "yuv444.mp4", "4:4:4");
+    rejects(d / "terpotong.avi", "terpotong");
     rejects(d / "interlaced.mp4", "interlaced");
     rejects(d / "terpotong.mp4", "terpotong");
     rejects(d / "terpotong.mkv", "terpotong");
@@ -224,6 +310,7 @@ int main(int argc, char** argv) {
         cuda(cudaSetDevice(0), "memilih GPU");
         const auto run = [&](const char* name) { return part.empty() || part == name; };
         if (run("buatan")) synthetic();
+        if (run("prosesor")) software();
         if (run("hsin")) original("h4_131_D_24m50_8s.mp4", 7.3, 438);
         if (run("amv")) original("video_v12.mp4", 19.2, 1152);
         if (run("jing")) original("mines jing.mp4", 15.4, 924);

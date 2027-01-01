@@ -1,6 +1,6 @@
 """Membuat klip uji kecil di data/buatan. Jalankan: python tools/buat_klip_uji.py [nama berkas ...]
 
-Semua dikodekan di GPU (NVENC), kecuali `interlaced`: NVENC di RTX 4050 tidak bisa membuat video interlaced.
+Semua dikodekan di GPU (NVENC), kecuali `interlaced` dan format yang memang hanya ada di prosesor (AVI RGB, ProRes, dan sejenisnya).
 """
 import subprocess
 import sys
@@ -52,6 +52,25 @@ CLIPS = {
        for name, rate, codec in (("pcm.mov", 48000, "-c:a pcm_s16le"), ("opus.mkv", 48000, "-c:a libopus -b:a 128k"),
                                  ("pcm96.mov", 96000, "-c:a pcm_s24le -ac 1"), ("aac.mp4", 44100, "-c:a aac -b:a 128k -ac 2"))},
 }
+# Format yang tidak bisa dibuka NVDEC. Ukurannya tidak habis dibagi 4 supaya baris AVI berisi ganjalan.
+SMALL = pattern(size="642x362", seconds=0.5)
+TO709 = "-vf scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format={} -colorspace bt709 -color_range tv"
+CLIPS |= {
+    "mentah_rgb.avi": f"{SMALL} -f lavfi -i sine=frequency=440:duration=0.5:sample_rate=48000 -c:v rawvideo -pix_fmt bgr24 -c:a pcm_s16le",
+    "mentah_rgba.avi": f"{SMALL} -c:v rawvideo -pix_fmt bgra",
+    "mentah_yuyv.avi": f"{SMALL} {TO709.format('yuyv422')} -c:v rawvideo",
+    "ut_rgb.avi": f"{SMALL} -c:v utvideo -pix_fmt gbrp",
+    "ut_422.avi": f"{SMALL} {TO709.format('yuv422p')} -c:v utvideo",
+    "huffyuv.avi": f"{SMALL} -c:v huffyuv -pix_fmt rgb24",
+    "mjpeg444.avi": f"{SMALL} -vf scale=out_color_matrix=bt601:out_range=pc,format=yuvj444p -c:v mjpeg -q:v 2",
+    "prores.mov": f"{SMALL} {TO709.format('yuv422p10le')} -c:v prores_ks -profile:v 3",
+    "prores4444.mov": f"{SMALL} {TO709.format('yuva444p10le')} -c:v prores_ks -profile:v 4",
+    "animasi.mov": f"{SMALL} -c:v qtrle -pix_fmt argb",
+    "png48.mov": f"{SMALL} -c:v png -pix_fmt rgb48be",
+    "abu.avi": f"{SMALL} -c:v ffv1 -pix_fmt gray",
+    "hevc444.mp4": f"{SMALL} {TO709.format('yuv444p')} -c:v hevc_nvenc -qp 12",
+    "av1_kecil.mp4": f"{pattern(size='96x64', seconds=0.5)} {TO709.format('yuv420p')} -c:v librav1e -qp 40 -speed 10",  # di bawah ukuran terkecil NVDEC
+}
 # Dibuat dari klip di atas tanpa mengodekan ulang.
 COPIES = {
     "putar90.mp4": "-display_rotation 90 -i @h264_5994.mp4 -c copy",
@@ -75,7 +94,7 @@ for name, args in {**CLIPS, **COPIES}.items():
 if only:
     sys.exit()
 
-for source, name in (("faststart.mp4", "terpotong.mp4"), ("h264_60.mkv", "terpotong.mkv")):
+for source, name in (("faststart.mp4", "terpotong.mp4"), ("h264_60.mkv", "terpotong.mkv"), ("mentah_rgb.avi", "terpotong.avi")):
     data = (OUT / source).read_bytes()
     (OUT / name).write_bytes(data[: len(data) * 6 // 10])
     print("dibuat", name)

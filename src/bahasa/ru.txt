@@ -495,16 +495,10 @@ Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
 = HDR-видео (Dolby Vision) пока не поддерживается. Сначала преобразуйте его в SDR.
 Video interlaced belum didukung. Ubah dulu ke progressive.
 = Чересстрочное видео пока не поддерживается. Сначала преобразуйте его в прогрессивное.
-Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
-= Цвет 4:4:4 и RGB пока не поддерживается. Сначала преобразуйте в 4:2:0.
-Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
-= Цвет 4:2:2 пока не поддерживается. Сначала преобразуйте в 4:2:0.
-Video {} bit belum didukung. Batasnya 10 bit.
-= Видео {} бит пока не поддерживается. Предел 10 бит.
-GPU tidak bisa membaca format {}.
-= GPU не может прочитать формат {}.
-GPU tidak bisa membaca klip ini ({}, {}x{}).
-= GPU не может прочитать этот клип ({}, {}x{}).
+Format {} tidak bisa dibaca.
+= Формат {} не удаётся прочитать.
+Klip ini tidak bisa dibaca ({}, {}x{}).
+= Не удаётся прочитать этот клип ({}, {}x{}).
 Format piksel {} belum didukung.
 = Формат пикселей {} пока не поддерживается.
 Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
@@ -529,8 +523,8 @@ Titik mulai {} dtk melewati akhir klip ({} dtk).
 = Начало {} с находится за концом клипа ({} с).
 Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
 = Не удалось запустить чтение видео на GPU. Обновите драйвер NVIDIA.
-Klip ini 10 bit. Hasilnya disimpan 8 bit.
-= Этот клип 10-битный. Результат сохраняется в 8 битах.
+Klip ini {} bit. Hasilnya disimpan 8 bit.
+= Этот клип {}-битный. Результат сохраняется в 8 битах.
 
 ## Pesan penyimpanan
 Disk penuh. Kosongkan ruang, lalu ulangi.

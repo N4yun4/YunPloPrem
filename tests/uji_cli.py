@@ -1,6 +1,6 @@
 """Uji yunploprem-cli.exe dari luar, seperti dipakai pengguna. Acuannya ffprobe dan ffmpeg.
 
-Jalankan dari mana saja: python tests/uji_cli.py [buatan|isi|salah|berkas|suara|batal|aplikasi|intip|fps|khusus|ukuran|besar|vram] [--exe build/yunploprem-cli.exe]
+Jalankan dari mana saja: python tests/uji_cli.py [buatan|isi|salah|berkas|suara|batal|aplikasi|intip|fps|khusus|mentah|ukuran|besar|vram] [--exe build/yunploprem-cli.exe]
 Bagian-bagiannya boleh berjalan bersamaan. Hasil ditulis ke out/uji-cli dan dihapus kalau semua lolos.
 """
 import argparse
@@ -150,7 +150,7 @@ def wrong():
                        ((ok, "--out", DIR / "a.mkv"), ".mp4")):
         r = run(*args) if "--out" in map(str, args) or not args else run(*args, "--out", DIR / "salah.mp4")
         check(r.returncode == 2 and word in r.stderr, f"{' '.join(map(str, args[1:])) or '(tanpa klip)'}: kode {r.returncode}, {last(r)}")
-    for src, word in ((MADE / "terpotong.mp4", "terpotong"), (MADE / "terpotong.mkv", "terpotong"), (MADE / "hdr.mp4", "HDR"), (MADE / "yuv444.mp4", "4:4:4"),
+    for src, word in ((MADE / "terpotong.mp4", "terpotong"), (MADE / "terpotong.mkv", "terpotong"), (MADE / "hdr.mp4", "HDR"),
                       (MADE / "interlaced.mp4", "interlaced"), (MADE / "rusak_tengah.mp4", "rusak"), (DIR / "tidak ada.mp4", "tidak ditemukan"), (Path(__file__), "bukan video")):
         r = run(src, "--out", DIR / "salah.mp4", "--mesin", "medium")
         check(r.returncode == 1 and word in r.stderr, f"{src.name}: kode {r.returncode}, {last(r)}")
@@ -494,7 +494,30 @@ def special():
     shutil.rmtree(long(d), ignore_errors=True)
 
 
-PARTS = {"ukuran": sizes, "besar": large, "vram": vram, "buatan": made, "isi": content, "salah": wrong, "berkas": names, "suara": sound_end, "batal": cancel, "aplikasi": app_mode, "intip": peeks, "fps": rates, "khusus": special}
+def raw():
+    """AVI tanpa kompresi dan format lain yang dibuka prosesor: hasilnya sama dengan render dari klip biasa."""
+    src, got = MADE / "suara_aac.mp4", {}
+    ff = lambda *a: subprocess.run([BIN / "ffmpeg.exe", "-v", "error", "-y", *map(str, a)], check=True)
+    tv = ("-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv422p10le", "-colorspace", "bt709", "-color_range", "tv")
+    for name, how in (("asli.mp4", ("-c", "copy")), ("rgb.avi", ("-vf", "scale=in_color_matrix=bt709:flags=accurate_rnd+full_chroma_int,format=bgr24", "-c:v", "rawvideo", "-c:a", "pcm_s16le")),
+                      ("prores.mov", (*tv, "-c:v", "prores_ks", "-c:a", "pcm_s16le"))):
+        f, out = DIR / name, DIR / f"hasil_{name}.mp4"
+        ff("-i", src, *how, f)
+        r = run(f, "--target", 240, "--mesin", "medium", "--out", out)
+        if not check(r.returncode == 0, f"{name}: {last(r)}"):
+            continue
+        v = probe(out)
+        check(v["video"]["pix_fmt"] == "yuv420p" and v["video"]["color_space"] == "bt709" and "audio" in v, f"{name}: {v['video']['pix_fmt']}, {v['video']['color_space']}, suara ikut")
+        got[name] = luma(out)
+        r = run("--intip", f, DIR / "intip.bmp")
+        check(r.returncode == 0, f"{name}: gambar kecil")
+    for name in ("rgb.avi", "prores.mov"):
+        same = len(got[name]) == len(got["asli.mp4"])
+        low = min(psnr(a, b) for a, b in zip(got[name], got["asli.mp4"]))
+        check(same and low > 35, f"{name}: {len(got[name])} frame, terendah {low:.1f} dB terhadap render klip aslinya")
+
+
+PARTS = {"ukuran": sizes, "besar": large, "vram": vram, "buatan": made, "isi": content, "salah": wrong, "berkas": names, "suara": sound_end, "batal": cancel, "aplikasi": app_mode, "intip": peeks, "fps": rates, "khusus": special, "mentah": raw}
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf8")

@@ -14,8 +14,10 @@ New-Item -ItemType Directory -Force build | Out-Null
 $flags = "/nologo /MP /FS /std:c++20 /O2 /EHsc /W4 /utf-8 /MD /DUNICODE /D_UNICODE /DNOMINMAX /external:W0 /external:I $trt\include /external:I $cudart\include /external:I $crt\include /external:I $ff\include /external:I third_party\vfx-sdk\include"
 $libs = "/link /LIBPATH:$trt\lib /LIBPATH:$cudart\lib\x64 tensorrt_rtx_1_7.lib tensorrt_onnxparser_rtx_1_7.lib cudart.lib"
 $ffLibs = "/LIBPATH:$ff\lib avformat.lib avcodec.lib avutil.lib swresample.lib"
-$made = (Get-FileHash -Algorithm SHA256 -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText("$PSScriptRoot\src\soften.cu").Replace("`r`n", "`n"))))).Hash
-if ((Get-Content src\soften_ptx.h -Raw) -notmatch $made) { Write-Host 'src\soften.cu berubah. Jalankan dulu: python tools\buat_kernel.py'; exit 1 }
+foreach ($kernel in 'soften', 'to420') {
+    $made = (Get-FileHash -Algorithm SHA256 -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText("$PSScriptRoot\src\$kernel.cu").Replace("`r`n", "`n"))))).Hash
+    if ((Get-Content "src\${kernel}_ptx.h" -Raw) -notmatch $made) { Write-Host "src\$kernel.cu berubah. Jalankan dulu: python tools\buat_kernel.py"; exit 1 }
+}
 $jobs = @()
 $engine = 'src\rife_engine.cpp src\color_nets.cpp src\trt_net.cpp'
 # Jendela tidak memuat pustaka NVIDIA maupun FFmpeg; semua itu ada di yunploprem-cli.exe.

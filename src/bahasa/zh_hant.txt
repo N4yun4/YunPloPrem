@@ -495,16 +495,10 @@ Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
 = 尚不支援 HDR 影片（Dolby Vision）。請先轉換為 SDR。
 Video interlaced belum didukung. Ubah dulu ke progressive.
 = 尚不支援交錯式影片。請先轉換為循序掃描。
-Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
-= 尚不支援 4:4:4 或 RGB 色彩。請先轉換為 4:2:0。
-Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
-= 尚不支援 4:2:2 色彩。請先轉換為 4:2:0。
-Video {} bit belum didukung. Batasnya 10 bit.
-= 尚不支援 {} 位元影片。上限為 10 位元。
-GPU tidak bisa membaca format {}.
-= GPU 無法讀取 {} 格式。
-GPU tidak bisa membaca klip ini ({}, {}x{}).
-= GPU 無法讀取此片段（{}，{}x{}）。
+Format {} tidak bisa dibaca.
+= 無法讀取 {} 格式。
+Klip ini tidak bisa dibaca ({}, {}x{}).
+= 無法讀取此片段（{}，{}x{}）。
 Format piksel {} belum didukung.
 = 尚不支援像素格式 {}。
 Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
@@ -529,8 +523,8 @@ Titik mulai {} dtk melewati akhir klip ({} dtk).
 = 起點 {} 秒超出了片段結尾（{} 秒）。
 Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
 = 無法啟動 GPU 影片讀取。請更新 NVIDIA 驅動程式。
-Klip ini 10 bit. Hasilnya disimpan 8 bit.
-= 此片段為 10 位元。結果將以 8 位元儲存。
+Klip ini {} bit. Hasilnya disimpan 8 bit.
+= 此片段為 {} 位元。結果將以 8 位元儲存。
 
 ## Pesan penyimpanan
 Disk penuh. Kosongkan ruang, lalu ulangi.

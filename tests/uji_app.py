@@ -240,6 +240,16 @@ def broken():
     check(states(d) == "FFW", f"Render ulang lewat klik kanan: {states(d)}")
 
 
+def raw():
+    """AVI RGB tanpa kompresi dan ProRes: diseret, dipratinjau, digeser, diuji sedetik, lalu dirender."""
+    d = folder("mentah")
+    a, b = clip(d, "tes1.avi", "mentah_rgb.avi"), clip(d, "b.mov", "prores.mov")
+    v = views(play(d, f"seret {a}\nseret {b}\ntunggu gambar\nklik klip1\nklik mode.cepat\nklik fps.240\nklik waktu.50\ntunggu pratinjau\ncetak\ngambar {d / 'avi.bmp'}\nklik klip2\nklik waktu.50\ntunggu pratinjau\ncetak\n"))
+    check(len(v) == 2 and all(x[3] == 30 and x[5] and not x[7] for x in v), f"pratinjau AVI dan ProRes: {v}")
+    play(d, "tunggu gambar\nklik mulai\ntunggu berhenti\n")
+    check(states(d) == "DD", f"dua-duanya selesai: {states(d)} {[j['message'] for j in queue(d)]}")
+
+
 def views(out):
     """Baris `cetak`: waktu, panjang, frame, jumlah frame, diputar, ada asli, ada hasil, masalah."""
     return [(float(x[1]), float(x[2]), *map(int, x[3:8]), x[8]) for x in (l.split("\t") for l in out.splitlines() if l.startswith("pratinjau\t"))]
@@ -721,7 +731,7 @@ def pictures():
         cv2.imwrite(str(f.with_suffix(".png")), img)
 
 
-parts = {"alur": flow, "kendali": control, "atur": options, "folder": source, "fps": rates, "rusak": broken, "pratinjau": preview, "putar": smooth, "antrean": lists, "jalur": paths, "setelan": prefs, "uji": trial, "ujilain": others, "gambar": pictures}
+parts = {"alur": flow, "kendali": control, "atur": options, "folder": source, "fps": rates, "rusak": broken, "mentah": raw, "pratinjau": preview, "putar": smooth, "antrean": lists, "jalur": paths, "setelan": prefs, "uji": trial, "ujilain": others, "gambar": pictures}
 for name in args.bagian or parts:
     parts[name]()
 print(f"ADA YANG GAGAL: {fails}" if fails else "SEMUA LOLOS")

@@ -1,4 +1,5 @@
-// Membaca klip dengan NVDEC lewat FFmpeg. Frame tetap di memori GPU.
+// Membaca klip lewat FFmpeg. Dekodernya NVDEC; yang tidak bisa dibuka NVDEC (AVI RGB, ProRes, 4:4:4, dan sejenisnya)
+// dibuka prosesor, lalu diubah ke NV12 atau P010 di GPU. Frame selalu diberikan di memori GPU.
 #pragma once
 #include "gpu.h"
 

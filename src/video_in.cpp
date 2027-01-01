@@ -1,12 +1,14 @@
 #include "video_in.h"
 
 #include "ff.h"
+#include "to420_ptx.h"
 
 extern "C" {
 #include <libavutil/display.h>
 #include <libavutil/dovi_meta.h>
 #include <libavutil/hwcontext.h>
 #include <libavutil/hwcontext_cuda.h>
+#include <libavutil/imgutils.h>
 #include <libavutil/pixdesc.h>
 }
 
@@ -35,6 +37,27 @@ const AVCodec* gpuDecoder(AVCodecID id) {
     return nullptr;
 }
 
+struct Unreadable : std::runtime_error { using std::runtime_error::runtime_error; };  // dekoder ini tidak bisa; yang lain mungkin bisa
+
+// Dibaca prosesor, lalu diubah to420.cu. Palet, bit rapat, dan nilai pecahan tidak bisa dibaca kernelnya.
+bool convertible(AVPixelFormat f) {
+    const auto* d = av_pix_fmt_desc_get(f);
+    return d && !(d->flags & (AV_PIX_FMT_FLAG_PAL | AV_PIX_FMT_FLAG_BITSTREAM | AV_PIX_FMT_FLAG_HWACCEL | AV_PIX_FMT_FLAG_FLOAT | AV_PIX_FMT_FLAG_XYZ | AV_PIX_FMT_FLAG_BAYER)) &&
+           d->comp[0].depth <= 16 && d->log2_chroma_w <= 2 && d->log2_chroma_h <= 2 && f != AV_PIX_FMT_UYYVYY411;
+}
+
+[[noreturn]] void rejectFormat(AVPixelFormat f) {
+    const char* name = av_get_pix_fmt_name(f);
+    fail(std::format("Format piksel {} belum didukung.", name ? name : "?"));
+}
+
+bool isRgb(AVPixelFormat f) { const auto* d = av_pix_fmt_desc_get(f); return d && d->flags & AV_PIX_FMT_FLAG_RGB; }
+
+bool isFull(AVPixelFormat f) {  // rentang penuh yang tersirat dari format pikselnya
+    if (const auto* d = av_pix_fmt_desc_get(f); d && !(d->flags & AV_PIX_FMT_FLAG_RGB) && d->nb_components < 3) return true;
+    return f == AV_PIX_FMT_YUVJ420P || f == AV_PIX_FMT_YUVJ422P || f == AV_PIX_FMT_YUVJ444P || f == AV_PIX_FMT_YUVJ440P || f == AV_PIX_FMT_YUVJ411P;
+}
+
 void rejectHdr(AVColorTransferCharacteristic trc) {
     if (trc == AVCOL_TRC_SMPTE2084 || trc == AVCOL_TRC_ARIB_STD_B67)
         fail("Video HDR belum didukung. Ubah dulu ke SDR.");
@@ -42,20 +65,22 @@ void rejectHdr(AVColorTransferCharacteristic trc) {
 
 [[noreturn]] void rejectInterlaced() { fail("Video interlaced belum didukung. Ubah dulu ke progressive."); }
 
-const AVCodec* checkStream(const AVCodecParameters& p) {
+struct Decoders { const AVCodec *gpu, *cpu; };  // yang kosong tidak bisa dipakai untuk klip ini
+
+Decoders checkStream(const AVCodecParameters& p) {
     rejectHdr(p.color_trc);
     if (const auto* sd = av_packet_side_data_get(p.coded_side_data, p.nb_coded_side_data, AV_PKT_DATA_DOVI_CONF);
         sd && reinterpret_cast<const AVDOVIDecoderConfigurationRecord*>(sd->data)->dv_profile == 5)
         fail("Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.");
     if (p.field_order != AV_FIELD_UNKNOWN && p.field_order != AV_FIELD_PROGRESSIVE) rejectInterlaced();
-    if (const auto* d = av_pix_fmt_desc_get(AVPixelFormat(p.format))) {
-        if (d->flags & AV_PIX_FMT_FLAG_RGB || (d->nb_components >= 3 && d->log2_chroma_w == 0))
-            fail("Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.");
-        if (d->nb_components >= 3 && d->log2_chroma_h == 0) fail("Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.");
-        if (d->comp[0].depth > 10) fail(std::format("Video {} bit belum didukung. Batasnya 10 bit.", d->comp[0].depth));
+    Decoders c{gpuDecoder(p.codec_id), avcodec_find_decoder(p.codec_id)};
+    if (c.cpu == c.gpu && p.codec_id == AV_CODEC_ID_AV1) c.cpu = nullptr;  // dekoder AV1 milik FFmpeg hanya jalan di GPU
+    if (const auto f = AVPixelFormat(p.format); const auto* d = av_pix_fmt_desc_get(f)) {
+        const bool plain = !(d->flags & AV_PIX_FMT_FLAG_RGB) && d->nb_components >= 3 && d->log2_chroma_w == 1 && d->log2_chroma_h == 1 && d->comp[0].depth <= 10;
+        if (!plain) c.gpu = nullptr;
+        if (!convertible(f)) { if (!c.gpu) rejectFormat(f); c.cpu = nullptr; }
     }
-    const AVCodec* c = gpuDecoder(p.codec_id);
-    if (!c) fail(std::format("GPU tidak bisa membaca format {}.", avcodec_get_name(p.codec_id)));
+    if (!c.gpu && !c.cpu) fail(std::format("Format {} tidak bisa dibaca.", avcodec_get_name(p.codec_id)));
     return c;
 }
 
@@ -75,23 +100,43 @@ Rational reduced(int64_t n, int64_t d) {
     return {a, b};
 }
 
+// AVI dan MOV tanpa kompresi bisa puluhan GB. Kalau setiap frame berdiri sendiri, daftar isi di berkasnya sudah cukup.
+bool readTable(const AVFormatContext& f, AVStream& s, Index& ix) {
+    const std::string_view kind = f.iformat->name;
+    const auto* d = avcodec_descriptor_get(s.codecpar->codec_id);
+    if ((kind != "avi" && !kind.starts_with("mov")) || !d || !(d->props & AV_CODEC_PROP_INTRA_ONLY)) return false;
+    const int n = avformat_index_get_entries_count(&s);
+    const int64_t size = avio_size(f.pb);
+    if (n < 1 || s.nb_frames != n || size <= 0) return false;  // tidak lengkap
+    for (int i = 0; i < n; ++i) {
+        const AVIndexEntry* e = avformat_index_get_entry(&s, i);
+        if (!e || e->size <= 0 || e->flags & AVINDEX_DISCARD_FRAME || e->timestamp == AV_NOPTS_VALUE || e->pos + e->size > size) return false;
+        ix.pts.push_back(e->timestamp);
+        ix.keys.emplace_back(e->timestamp, e->timestamp);
+    }
+    return true;
+}
+
 Index readIndex(const fs::path& file, int stream) {
     const Format f = openFile(file);
     if (stream >= int(f->nb_streams)) fail("Berkas berubah selagi dibaca.");
-    const AVStream& s = *f->streams[stream];
+    AVStream& s = *f->streams[stream];
     const double tick = av_q2d(s.time_base);
     const Packet pkt(made(av_packet_alloc()));
     Index ix;
     int64_t count = 0, lastPts = INT64_MIN, lastDuration = 0;
     bool untimed = false, damaged = false;
     double lastEnd = 0;
-    int e;
-    while ((e = av_read_frame(f.get(), pkt.get())) >= 0) {
+    int e = AVERROR_EOF;
+    const bool listed = readTable(*f, s, ix);
+    if (listed) count = int64_t(ix.pts.size());
+    else ix = {};
+    while (!listed && (e = av_read_frame(f.get(), pkt.get())) >= 0) {
         const int64_t at = pkt->pts != AV_NOPTS_VALUE ? pkt->pts : pkt->dts;
         if (at != AV_NOPTS_VALUE) lastEnd = std::max(lastEnd, double(at + pkt->duration) * av_q2d(f->streams[pkt->stream_index]->time_base));
         if (pkt->stream_index == stream) {
             damaged |= (pkt->flags & AV_PKT_FLAG_CORRUPT) != 0;
-            if (!(pkt->flags & AV_PKT_FLAG_DISCARD)) {
+            if (pkt->size > 0 && !(pkt->flags & AV_PKT_FLAG_DISCARD)) {  // paket kosong di AVI: frame sebelumnya tampil lebih lama
                 ++count;
                 if (pkt->pts == AV_NOPTS_VALUE) untimed = true;
                 else {
@@ -104,7 +149,7 @@ Index readIndex(const fs::path& file, int stream) {
         av_packet_unref(pkt.get());
     }
     // MKV yang terpotong dilaporkan sebagai habis biasa, jadi panjangnya dibandingkan dengan yang tertulis di kepala berkas.
-    if (std::string_view(f->iformat->name).starts_with("matroska") && f->duration > 0)
+    if (!listed && std::string_view(f->iformat->name).starts_with("matroska") && f->duration > 0)
         damaged |= double(f->duration) / AV_TIME_BASE - lastEnd > 0.25;
     if (e != AVERROR_EOF || damaged) fail("Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.");
     if (!count) fail("Klip tidak berisi gambar.");
@@ -172,8 +217,9 @@ Index readIndex(const fs::path& file, int stream) {
 
 ColorInfo colorOf(const AVCodecParameters& p, int height) {
     ColorInfo c;
-    c.fullRange = p.color_range == AVCOL_RANGE_JPEG;
-    switch (p.color_space) {
+    const auto f = AVPixelFormat(p.format);
+    c.fullRange = !isRgb(f) && (p.color_range == AVCOL_RANGE_JPEG || (p.color_range == AVCOL_RANGE_UNSPECIFIED && isFull(f)));
+    if (!isRgb(f)) switch (p.color_space) {  // RGB diubah ke BT.709 oleh Converter
         case AVCOL_SPC_BT470BG: case AVCOL_SPC_SMPTE170M: case AVCOL_SPC_SMPTE240M: case AVCOL_SPC_FCC: c.bt601 = true; break;
         case AVCOL_SPC_BT2020_NCL: case AVCOL_SPC_BT2020_CL: c.bt2020 = true; break;
         case AVCOL_SPC_UNSPECIFIED: c.bt601 = height < 720; break;
@@ -197,6 +243,89 @@ AVPixelFormat onlyCuda(AVCodecContext*, const AVPixelFormat* list) {
     return AV_PIX_FMT_NONE;  // tidak pernah pindah ke CPU
 }
 
+// Gambar di RAM menjadi NV12 (8 bit) atau P010 di GPU.
+class Converter {
+public:
+    Converter() {
+        cuda(cudaLibraryLoadData(&library_, kTo420Ptx, nullptr, nullptr, 0, nullptr, nullptr, 0), "menyiapkan pengubah warna");
+        if (const auto e = cudaLibraryGetKernel(&kernel_, library_, "to420"); e != cudaSuccess) { cudaLibraryUnload(library_); cuda(e, "menyiapkan pengubah warna"); }
+    }
+    ~Converter() { cudaLibraryUnload(library_); }
+    Converter(const Converter&) = delete;
+    Converter& operator=(const Converter&) = delete;
+
+    static int bitsOf(AVPixelFormat f) { return av_pix_fmt_desc_get(f)->comp[0].depth > 8 ? 10 : 8; }
+
+    // Selesai saat kembali, jadi `f` boleh langsung dilepas.
+    void run(const AVFrame& f, int w, int h, void* out, cudaStream_t s) {
+        const auto format = AVPixelFormat(f.format);
+        const AVPixFmtDescriptor& d = *av_pix_fmt_desc_get(format);
+        const bool rgb = d.flags & AV_PIX_FMT_FLAG_RGB, gray = d.nb_components < 3;
+        int pitch[4]{}, rows[4]{};
+        size_t at[4]{}, total = 0;
+        for (int i = 0; i < av_pix_fmt_count_planes(format); ++i) {
+            const int line = av_image_get_linesize(format, f.width, i);
+            if (line <= 0) rejectFormat(format);
+            pitch[i] = (line + 3) & ~3;
+            rows[i] = i == 1 || i == 2 ? AV_CEIL_RSHIFT(f.height, d.log2_chroma_h) : f.height;
+            at[i] = total;
+            total += size_t(pitch[i]) * size_t(rows[i]);
+        }
+        if (!ram_ || bytes_ < total) {
+            ram_.reset(); gpu_.reset();
+            ram_ = std::make_unique<HostBuf>(total);
+            gpu_ = std::make_unique<GpuBuf>(total);
+            bytes_ = total;
+        }
+        for (int i = 0; i < 4 && rows[i]; ++i)  // AVI menyimpan baris dari bawah: linesize negatif
+            av_image_copy_plane(static_cast<uint8_t*>(ram_->p) + at[i], pitch[i], f.data[i], f.linesize[i], av_image_get_linesize(format, f.width, i), rows[i]);
+        cuda(cudaMemcpyAsync(gpu_->p, ram_->p, total, cudaMemcpyHostToDevice, s), "menyalin frame");
+
+        Picture p{};
+        const int deep = bitsOf(format) == 10, big = (d.flags & AV_PIX_FMT_FLAG_BE) != 0;
+        for (int i = 0; i < 3; ++i) {
+            const AVComponentDescriptor& c = d.comp[gray ? 0 : i];
+            const bool sub = i > 0 && !rgb && !gray, wide = c.shift + c.depth > 8;
+            p.part[i] = {static_cast<const uint8_t*>(gpu_->p) + at[c.plane] + c.offset + (!wide && big && c.step > 1 && d.comp[0].depth < 8 ? 1 : 0), pitch[c.plane], c.step,
+                         c.shift, (1 << c.depth) - 1, wide, big, sub ? d.log2_chroma_w : 0, sub ? d.log2_chroma_h : 0,
+                         sub ? AV_CEIL_RSHIFT(f.width, d.log2_chroma_w) : f.width, sub ? AV_CEIL_RSHIFT(f.height, d.log2_chroma_h) : f.height};
+        }
+        const double most = deep ? 1023 : 255, unit = deep ? 4 : 1;
+        if (rgb) {
+            const LumaWeights k = weightsOf({});
+            const double in[3]{1. / p.part[0].mask, 1. / p.part[1].mask, 1. / p.part[2].mask}, luma[3]{k.r, k.g, k.b};
+            for (int i = 0; i < 3; ++i) {
+                p.to[0][i] = float(luma[i] * in[i] * 219 * unit);
+                p.to[1][i] = float(((i == 2) - luma[i]) / (2 * (1 - k.b)) * in[i] * 224 * unit);
+                p.to[2][i] = float(((i == 0) - luma[i]) / (2 * (1 - k.r)) * in[i] * 224 * unit);
+            }
+            p.to[0][3] = float(16 * unit);
+            p.to[1][3] = p.to[2][3] = float(128 * unit);
+        } else {
+            // Rentang terbatas digeser bitnya, rentang penuh direntangkan; titik tengah warna tetap di tengah.
+            const bool full = f.color_range == AVCOL_RANGE_JPEG || (f.color_range == AVCOL_RANGE_UNSPECIFIED && isFull(format));
+            const double scale = full ? most / p.part[0].mask : (most + 1) / (double(p.part[0].mask) + 1);
+            const double middle = (most + 1) / 2;
+            p.to[0][0] = float(scale);
+            if (!gray) p.to[1][1] = p.to[2][2] = float(scale);
+            p.to[1][3] = p.to[2][3] = float(gray ? middle : middle - scale * (double(p.part[1].mask) + 1) / 2);
+        }
+        p.w = w; p.h = h; p.left = int(f.crop_left); p.top = int(f.crop_top); p.rgb = rgb; p.deep = deep;
+        void* args[] = {&p, &out};
+        cuda(cudaLaunchKernel(static_cast<const void*>(kernel_), dim3(unsigned(w / 2 + 15) / 16, unsigned(h / 2 + 15) / 16), dim3(16, 16), args, 0, s), "mengubah warna");
+        cuda(cudaStreamSynchronize(s), "mengubah warna");
+    }
+
+private:
+    struct Part { const uint8_t* data; int pitch, step, shift, mask, wide, swapped, across, down, w, h; };  // sama dengan to420.cu
+    struct Picture { Part part[3]; float to[3][4]; int w, h, left, top, rgb, deep; };
+    cudaLibrary_t library_{};
+    cudaKernel_t kernel_{};
+    std::unique_ptr<HostBuf> ram_;
+    std::unique_ptr<GpuBuf> gpu_;
+    size_t bytes_ = 0;
+};
+
 }  // namespace
 
 struct VideoIn::Impl {
@@ -210,6 +339,9 @@ struct VideoIn::Impl {
     Format format;
     Ref device;
     CodecCtx decoder;
+    bool soft = false;              // dibuka prosesor
+    std::unique_ptr<Converter> converter;
+    AVPixelFormat softFormat = AV_PIX_FMT_NONE;
     Packet packet{made(av_packet_alloc())};
     Frame frame{made(av_frame_alloc())};
     int64_t counted = 0;            // untuk berkas tanpa catatan waktu
@@ -231,9 +363,12 @@ struct VideoIn::Impl {
         decoder.reset(made(avcodec_alloc_context3(codec)));
         if (avcodec_parameters_to_context(decoder.get(), format->streams[stream]->codecpar) < 0) fail("Keterangan klip rusak.");
         decoder->pkt_timebase = format->streams[stream]->time_base;
-        decoder->hw_device_ctx = made(av_buffer_ref(device.get()));
-        decoder->get_format = onlyCuda;
-        decoder->thread_count = 1;
+        if (soft) decoder->thread_count = 0;  // semua inti
+        else {
+            decoder->hw_device_ctx = made(av_buffer_ref(device.get()));
+            decoder->get_format = onlyCuda;
+            decoder->thread_count = 1;
+        }
         decoder->apply_cropping = 0;  // FFmpeg mengabaikan potongan kiri dan atas di jalur GPU
         if (avcodec_open2(decoder.get(), codec, nullptr) < 0) unreadable();
         if (seek) jump();
@@ -250,7 +385,7 @@ struct VideoIn::Impl {
 
     [[noreturn]] void unreadable() const {
         const auto& p = *format->streams[stream]->codecpar;
-        fail(std::format("GPU tidak bisa membaca klip ini ({}, {}x{}).", avcodec_get_name(p.codec_id), p.width, p.height));
+        throw Unreadable(std::format("Klip ini tidak bisa dibaca ({}, {}x{}).", avcodec_get_name(p.codec_id), p.width, p.height));
     }
 
     [[noreturn]] void broken() const {
@@ -270,7 +405,7 @@ struct VideoIn::Impl {
             }
             if (e != AVERROR(EAGAIN) || flushed) broken();
             int r;
-            while ((r = av_read_frame(format.get(), packet.get())) >= 0 && packet->stream_index != stream) av_packet_unref(packet.get());
+            while ((r = av_read_frame(format.get(), packet.get())) >= 0 && (packet->stream_index != stream || packet->size <= 0)) av_packet_unref(packet.get());
             if (r < 0 && r != AVERROR_EOF) broken();
             flushed = r < 0;
             const int sent = avcodec_send_packet(decoder.get(), flushed ? nullptr : packet.get());
@@ -295,20 +430,26 @@ struct VideoIn::Impl {
     }
 
     std::shared_ptr<GpuFrame> copy(bool picture) {
-        if (frame->format != AV_PIX_FMT_CUDA || !frame->hw_frames_ctx) unreadable();
-        const auto sw = reinterpret_cast<AVHWFramesContext*>(frame->hw_frames_ctx->data)->sw_format;
-        if (sw != AV_PIX_FMT_NV12 && sw != AV_PIX_FMT_P010LE) fail(std::format("Format piksel {} belum didukung.", av_get_pix_fmt_name(sw)));
+        if (!soft && (frame->format != AV_PIX_FMT_CUDA || !frame->hw_frames_ctx)) unreadable();
+        const auto sw = soft ? AVPixelFormat(frame->format) : reinterpret_cast<AVHWFramesContext*>(frame->hw_frames_ctx->data)->sw_format;
+        if (soft ? !convertible(sw) : sw != AV_PIX_FMT_NV12 && sw != AV_PIX_FMT_P010LE) rejectFormat(sw);
+        if (soft && softFormat == AV_PIX_FMT_NONE) softFormat = sw;
         if (frame->flags & AV_FRAME_FLAG_INTERLACED) rejectInterlaced();
         rejectHdr(frame->color_trc);
         const int w = (frame->width - int(frame->crop_left + frame->crop_right)) & ~1;
         const int h = (frame->height - int(frame->crop_top + frame->crop_bottom)) & ~1;
-        const int bits = sw == AV_PIX_FMT_NV12 ? 8 : 10;
+        const int bits = soft ? Converter::bitsOf(sw) : sw == AV_PIX_FMT_NV12 ? 8 : 10;
         if (!info.width) { info.width = w; info.height = h; info.bits = bits; }
-        if (w != info.width || h != info.height || bits != info.bits) fail("Ukuran atau format gambar berubah di tengah klip.");
+        if (w != info.width || h != info.height || bits != info.bits || (soft && sw != softFormat)) fail("Ukuran atau format gambar berubah di tengah klip.");
 
         const size_t unit = bits == 8 ? 1 : 2, row = size_t(w) * unit, left = frame->crop_left * unit;
         std::shared_ptr<GpuFrame> out(new GpuFrame{GpuBuf(picture ? row * h * 3 / 2 : 0), 0, 0, 0});
         if (!picture) return out;
+        if (soft) {
+            if (!converter) converter = std::make_unique<Converter>();
+            converter->run(*frame, w, h, out->nv12.p, copies.s);
+            return out;
+        }
         auto* dst = static_cast<uint8_t*>(out->nv12.p);
         const size_t stride = size_t(frame->linesize[0]), strideC = size_t(frame->linesize[1]);
         cuda(cudaMemcpy2DAsync(dst, row, frame->data[0] + frame->crop_top * stride + left, stride, row, size_t(h),
@@ -346,7 +487,7 @@ std::unique_ptr<VideoIn> VideoIn::open(const fs::path& file, double start, doubl
     m.stream = av_find_best_stream(m.format.get(), AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     if (m.stream < 0 || m.format->streams[m.stream]->disposition & AV_DISPOSITION_ATTACHED_PIC) fail("Berkas ini bukan video.");
     const AVCodecParameters& p = *m.format->streams[m.stream]->codecpar;
-    const AVCodec* codec = checkStream(p);
+    const Decoders codecs = checkStream(p);
     m.ix = readIndex(file, m.stream);
 
     const auto& time = m.ix.time;
@@ -363,12 +504,22 @@ std::unique_ptr<VideoIn> VideoIn::open(const fs::path& file, double start, doubl
     static_cast<AVCUDADeviceContext*>(reinterpret_cast<AVHWDeviceContext*>(device->data)->hwctx)->stream = m.copies.s;
 
     const bool seek = m.from > 0 && !m.ix.pts.empty();
-    m.start(codec, seek);
-    m.advance();
-    if (seek && (!m.ahead || m.ahead->at != m.from)) {  // lompatannya kelewatan: baca dari awal
-        m.reopen();
-        m.start(codec, false);
+    auto begin = [&](const AVCodec* codec) {
+        m.start(codec, seek);
         m.advance();
+        if (seek && (!m.ahead || m.ahead->at != m.from)) {  // lompatannya kelewatan: baca dari awal
+            m.reopen();
+            m.start(codec, false);
+            m.advance();
+        }
+    };
+    bool tried = false;
+    if (codecs.gpu) try { begin(codecs.gpu); tried = true; } catch (const Unreadable&) { if (!codecs.cpu) throw; }
+    if (!tried) {  // misalnya H.264 10 bit: NVDEC tidak mengenalnya
+        m.soft = true;
+        m.info = {};
+        m.reopen();
+        begin(codecs.cpu);
     }
     if (!m.ahead) fail("Tidak ada frame yang bisa dibaca dari potongan ini.");
 
@@ -380,12 +531,14 @@ std::unique_ptr<VideoIn> VideoIn::open(const fs::path& file, double start, doubl
     v.frames = int64_t(m.to - m.ahead->at);
     v.origin = m.ix.first + m.base;
     v.duration = m.endOf(m.to) - m.base;
-    v.color = colorOf(p, v.height);
-    v.rotation = rotationOf(p);
+    const AVCodecParameters& now = *m.format->streams[m.stream]->codecpar;  // berkasnya mungkin sudah dibuka ulang
+    v.color = colorOf(now, v.height);
+    v.rotation = rotationOf(now);
     // Rasio yang tidak masuk akal diabaikan: lebih baik gambar apa adanya daripada gepeng.
     if (const AVRational a = av_guess_sample_aspect_ratio(m.format.get(), m.format->streams[m.stream], nullptr); a.num > 0 && a.den > 0 && av_q2d(a) > .1 && av_q2d(a) < 10)
         v.pixel = reduced(a.num, a.den);
-    if (v.bits == 10) v.notices.push_back("Klip ini 10 bit. Hasilnya disimpan 8 bit.");
+    if (const auto* d = m.soft ? av_pix_fmt_desc_get(m.softFormat) : nullptr; v.bits == 10)
+        v.notices.push_back(std::format("Klip ini {} bit. Hasilnya disimpan 8 bit.", d ? d->comp[0].depth : 10));
     return std::unique_ptr<VideoIn>(new VideoIn(std::move(impl)));
 }
 

@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: v0.5.0.** Jendela dan setup tersedia dalam 12 bahasa. Penjaga teks ditunda.
+**Status: v0.5.1.** AVI tanpa kompresi, ProRes, dan format edit lain bisa langsung dipakai. Jendela dan setup tersedia dalam 12 bahasa. Penjaga teks ditunda.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
@@ -47,13 +47,13 @@ Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli
 | `--irama tidak` | gerakan anime dan jedanya dibiarkan seperti di v0.3.0 |
 | `--start 10 --seconds 2` | hanya sebagian klip |
 
-Klip di bawah 60 fps juga bisa (diuji dari 15 fps). Kalau ada cut yang terlewat, tambahkan `--cut tinggi`.
+Klip di bawah 60 fps juga bisa (diuji dari 15 fps). AVI RGB, Ut Video, ProRes, dan format 4:2:2 atau 4:4:4 dibuka prosesor, lalu dirender di GPU seperti biasa. Kalau ada cut yang terlewat, tambahkan `--cut tinggi`.
 
 Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K, mendatar maupun tegak.
 
 ## Pasang di PC lain
 
-Bagikan `rilis\YunPloPrem-0.5.0-setup.exe` (396 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
+Bagikan `rilis\YunPloPrem-0.5.1-setup.exe` (396 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
 
 - Perlu Windows 64-bit, kartu NVIDIA RTX, dan driver terbaru. Mode Kualitas dan Cepat perlu RTX 40 atau 50; RTX lain memakai RIFE. Baru diuji di satu PC: RTX 4050 Laptop, Windows 11.
 - File setup tidak punya tanda tangan digital, jadi Windows menampilkan peringatan "penerbit tidak dikenal".

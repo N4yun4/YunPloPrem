@@ -22,7 +22,7 @@ REL = ROOT / "rilis/YunPloPrem"
 OUT = ROOT / "out/uji-rilis"
 FF = next((ROOT / "third_party/ffmpeg").glob("*/bin")) / "ffmpeg.exe"
 AMV = ROOT / "data/klip/video_v12.mp4"
-SIZES = ("", "_1088x1920", "_1280x768", "_2560x1472", "_3840x2176")
+SIZES = ("", "_1088x1920", "_1280x768", "_2560x1472", "_3840x2176", "_1472x2560", "_2176x3840")
 FILES = {"YunPloPrem.exe", "yunploprem-cli.exe", "BACA-DULU.txt",
          "tensorrt_rtx_1_7.dll", "tensorrt_onnxparser_rtx_1_7.dll", "avformat-63.dll", "avcodec-63.dll", "avutil-61.dll", "swresample-7.dll",
          "msvcp140.dll", "msvcp140_atomic_wait.dll", "vcruntime140.dll", "vcruntime140_1.dll",

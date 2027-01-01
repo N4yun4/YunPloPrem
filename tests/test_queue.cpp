@@ -94,7 +94,7 @@ void older() {
     fs::create_directories(d / "set");
     std::ofstream(d / "set/antrean.txt", std::ios::binary) << "yunploprem-antrean\t1\nlaju\t0\t60\nklip\t4\t0\tD:\\a.mp4\t0\t480\t0\t0\t0\t1\t4\t2\t0\t\t\t\t\t0\t0\t1920\t1080\t60\t10\t0\n";
     JobQueue q(d / "set", cli);
-    check(q.jobs().size() == 1 && q.jobs()[0].id == 4 && q.jobs()[0].set.audio && q.jobs()[0].length() == 10 && q.notice().empty(), "antrean versi lama tetap terbaca");
+    check(q.jobs().size() == 1 && q.jobs()[0].id == 4 && q.jobs()[0].set.audio && q.jobs()[0].set.even && q.jobs()[0].length() == 10 && q.notice().empty(), "antrean versi lama tetap terbaca");
 }
 
 // Aturan kutip Windows diperiksa dengan pembacanya sendiri.
@@ -110,10 +110,10 @@ void quoting() {
     s.target = 960;
     s.setAmv(false);
     check(s.limitMB == 0 && s.target == 960, "klip mentah mengosongkan batas, pilihan lain tetap");
-    s.engine = EngineKind::VfgMedium; s.slowmo = true; s.codec = Codec::Hevc; s.dedupe = false; s.maxGap = 5; s.cut = CutLevel::High; s.limitMB = 12.5; s.folder = L"D:\\hasil ku";
+    s.engine = EngineKind::VfgMedium; s.slowmo = true; s.codec = Codec::Hevc; s.dedupe = false; s.even = false; s.maxGap = 5; s.cut = CutLevel::High; s.limitMB = 12.5; s.folder = L"D:\\hasil ku";
     std::wstring all;
     for (const auto& x : argumentsOf(L"D:\\k\\a.mp4", s)) all += x + L"|";
-    check(all == L"D:\\k\\a.mp4|--target|960|--simpan|slowmo|--codec|hevc|--mesin|medium|--duplikat|tidak|--diam|5|--cut|tinggi|--suara|ya|--batas-mb|12.5|--out|D:\\hasil ku\\a_slowmo16x.mp4|--untuk-aplikasi|"
+    check(all == L"D:\\k\\a.mp4|--target|960|--simpan|slowmo|--codec|hevc|--mesin|medium|--duplikat|tidak|--irama|tidak|--diam|5|--cut|tinggi|--suara|ya|--batas-mb|12.5|--out|D:\\hasil ku\\a_slowmo16x.mp4|--untuk-aplikasi|"
           , "pengaturan menjadi perintah");
 }
 
@@ -178,7 +178,7 @@ void keep() {
     std::ofstream(other) << "x";
     int b = 0;
     JobSettings s;
-    s.setAmv(true); s.target = 960; s.engine = EngineKind::Rife; s.slowmo = true; s.codec = Codec::Av1; s.dedupe = false; s.maxGap = 2; s.cut = CutLevel::Off; s.limitMB = 33.5; s.folder = d / L"hasil 日本";
+    s.setAmv(true); s.target = 960; s.engine = EngineKind::Rife; s.slowmo = true; s.codec = Codec::Av1; s.dedupe = false; s.even = false; s.maxGap = 2; s.cut = CutLevel::Off; s.limitMB = 33.5; s.folder = d / L"hasil 日本";
     {
         JobQueue q(d / "set", cli);
         b = q.add(clip(d, L"dua"), s);
@@ -270,7 +270,7 @@ void trial() {
     check(t && t->state == JobState::Done && t->from == 4 && t->to == 5 && fs::exists(t->out) && t->out.parent_path() == fs::absolute(temp) && t->done == 480, "hasil uji ada di folder sementara");
     check(t->fps == 480 && t->originals.size() == 2 && t->originals[1].same && t->originals[1].time == .5 && t->steps.size() == 3 && t->steps[1].b == 2 && t->steps[1].t == .5f, "isi tiap frame tercatat");
     check(states(q) == "WWW" && q.find(a)->bytesPerFrame == 25000 && q.find(a)->out.empty(), "klipnya tetap menunggu, ukuran per frame tercatat");
-    check(args().find("--start|4.000000|--seconds|1.000000|") != std::string::npos && args().find("|--langkah|--ekor|0.166667") != std::string::npos && args().find("--batas-mb|0|") != std::string::npos, "perintah: " + args());
+    check(args().find("--start|4.000000|--seconds|1.000000|") != std::string::npos && args().find("|--langkah|--ekor|1.000000") != std::string::npos && args().find("--batas-mb|0|") != std::string::npos, "perintah: " + args());
 
     const auto span = [&](double at) { q.tryOut(a, at); const Trial x = *q.trial(a); return std::pair(x.from, x.to); };
     check(span(9.7) == std::pair(9., 10.), "dekat akhir klip: satu detik terakhir");

@@ -209,9 +209,12 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
             }
         }); });
         guarded([&] {
+            Step shown{-1, -1, 0};
             auto emit = [&] {
                 for (const Step& s : line.drain()) {
                     if (tail && r.frames == total) return;
+                    r.repeated += r.frames && s.a == s.b && shown.a == s.a && shown.b == s.a;
+                    shown = s;
                     ++r.frames;
                     watch.step(s);
                     if (o.vramMiB && need > o.vramMiB && r.frames == 40) GpuBuf(size_t(1) << 45);  // khusus uji: memori habis di tengah jalan

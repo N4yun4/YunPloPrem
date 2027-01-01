@@ -54,8 +54,9 @@ void Ui::preview(ImVec2 a, ImVec2 b) {
         const std::string head = "Seret klip atau folder ke sini", more = "MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.";
         text({c.x - measure(head, 24, bold_).x / 2, c.y - 62 * s_}, head, 24, kText, bold_);
         text({c.x - measure(more, 15).x / 2, c.y - 22 * s_}, more, 15, kDim);
-        const float w = measure("Pilih klip", 15, bold_).x + 40 * s_;
-        if (pill("pilih", "Pilih klip", {c.x + w / 2, c.y + 20 * s_}, true)) host_.chooseClips();
+        const float w = measure("Pilih klip", 15, bold_).x + 40 * s_, v = measure("Pilih folder", 15, bold_).x + 40 * s_, left = c.x - (w + v + 10 * s_) / 2;
+        if (pill("pilih", "Pilih klip", {left + w, c.y + 20 * s_}, true)) host_.chooseClips();
+        if (pill("pilih.folder", "Pilih folder", {left + w + 10 * s_ + v, c.y + 20 * s_}, false)) addFolder();
         return;
     }
     d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255), 18 * s_);

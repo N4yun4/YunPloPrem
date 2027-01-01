@@ -11,6 +11,7 @@ struct JobSettings {
     bool slowmo = false;
     Codec codec = Codec::H264;
     bool dedupe = true;
+    bool even = true;               // ratakan irama; hanya bersama dedupe
     int maxGap = 4;
     CutLevel cut = CutLevel::Medium;
     bool audio = true;

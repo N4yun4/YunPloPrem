@@ -100,7 +100,7 @@ void Ui::pages(ImVec2 a, ImVec2 b) {
     case 3: {
         constexpr std::pair<const char*, const char*> list[] = {
             {"Spasi", "Putar atau jeda pratinjau"}, {"Kiri dan kanan", "Mundur atau maju satu frame hasil"}, {"Shift + kiri dan kanan", "Mundur atau maju sepuluh frame"}, {"Home dan End", "Ke awal atau akhir klip"},
-            {"I dan O", "Pasang awal dan akhir potongan"}, {"U", "Uji 1 detik dari posisi putar, atau batalkan"}, {"F", "Hanya pratinjau"}, {"Ctrl + O", "Pilih klip"}, {"Ctrl + Enter", "Mulai render"}, {"Ctrl + A", "Pilih semua klip"}, {"Ctrl + D", "Gandakan klip"},
+            {"I dan O", "Pasang awal dan akhir potongan"}, {"U", "Uji 1 detik dari posisi putar, atau batalkan"}, {"F", "Hanya pratinjau"}, {"Ctrl + O", "Pilih klip"}, {"Ctrl + Shift + O", "Masukkan satu folder"}, {"Ctrl + Enter", "Mulai render"}, {"Ctrl + A", "Pilih semua klip"}, {"Ctrl + D", "Gandakan klip"},
             {"Ctrl + klik, Shift + klik", "Pilih beberapa klip"}, {"Del", "Hapus dari antrean"}, {"Ctrl + koma", "Buka atau tutup Pengaturan"}, {"Tab", "Pindah antar tombol"}};
         for (const auto& [key, what] : list) {
             text({x, y + 4 * s_}, what, 14, kText);
@@ -250,6 +250,7 @@ void Ui::keys() {
     if (io.WantTextInput || ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup)) return;
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Comma)) page_ = page_ < 0 ? 0 : -1;
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_O)) host_.chooseClips();
+    if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_O)) addFolder();
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_Enter) && !queue_.running() && !queue_.jobs().empty()) begin();
     if (page_ >= 0) { if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) page_ = -1; return; }
     if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A)) all();

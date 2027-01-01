@@ -24,6 +24,7 @@ struct Report {
     std::filesystem::path out;
     std::string engine;
     int64_t sourceFrames = 0, duplicates = 0, frames = 0, made = 0;  // made: frame buatan AI
+    int64_t repeated = 0;                // frame hasil yang mengulang gambar sebelumnya persis
     std::vector<double> cuts;            // detik sejak awal potongan
     double seconds = 0;                  // lama render, tanpa membuka mesin
 };

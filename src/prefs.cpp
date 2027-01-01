@@ -20,12 +20,12 @@ T number(const std::string& s, double lo, double hi) {
 
 std::string write(const JobSettings& s) {
     const auto folder = s.folder.u8string();
-    return std::format("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", int(s.amv), s.target, int(s.engine), int(s.slowmo), int(s.codec), int(s.dedupe), s.maxGap, int(s.cut), int(s.audio), s.limitMB,
-                       std::string(folder.begin(), folder.end()));
+    return std::format("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", int(s.amv), s.target, int(s.engine), int(s.slowmo), int(s.codec), int(s.dedupe), s.maxGap, int(s.cut), int(s.audio), s.limitMB,
+                       std::string(folder.begin(), folder.end()), int(s.even));
 }
 
 JobSettings read(const std::vector<std::string>& f, size_t at) {
-    if (f.size() != at + 11) throw std::runtime_error("kolom");
+    if (f.size() != at + 11 && f.size() != at + 12) throw std::runtime_error("kolom");
     auto whole = [&](int lo, int hi) { return number<int>(f[at++], lo, hi); };
     JobSettings s;
     s.amv = whole(0, 1);
@@ -39,6 +39,7 @@ JobSettings read(const std::vector<std::string>& f, size_t at) {
     s.audio = whole(0, 1);
     s.limitMB = number<double>(f[at++], 0, 1e6);
     s.folder = fs::path(std::u8string(f[at].begin(), f[at].end()));
+    if (++at < f.size()) s.even = whole(0, 1);  // v0.4.0
     return s;
 }
 

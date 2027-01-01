@@ -17,6 +17,7 @@ constexpr double kAlways = 60;          // gambar sebeda ini selalu cut, juga sa
 constexpr double kTimes = 3, kPlus = 2;     // harus sekian kali lebih besar daripada tetangganya
 constexpr size_t kBefore = 8, kAfter = 4;   // tetangga yang dilihat
 constexpr double kPause = .17;          // detik; jeda sependek ini di antara dua gambar adalah gerakan (4 frame film)
+constexpr double kAlone = 45;           // gambar yang diapit dua cut disambung ke tetangga yang bedanya di bawah ini; lebih dari itu kilatan
 constexpr double kCreep = .5;            // beda blok di bawah ini benar-benar diam; di atasnya gerakan atau pudar yang sangat pelan
 constexpr size_t kSide = 4;             // celah di tiap sisi yang dipakai untuk meratakan waktu
 constexpr double kEdge = 1e-4;          // detik; lebih dekat dari ini = waktu yang sama
@@ -185,7 +186,15 @@ struct Timeline::Impl {
                 for (size_t i = judged + 1; i < line.size() && i <= judged + kAfter; ++i) near.push_back(line[i].change);
                 f.first = isCut(f.change, near);
             }
-            if (f.first) { history.clear(); continue; }
+            if (f.first) {
+                history.clear();
+                if (judged < 1 || judged - 1 < sent || !line[judged - 1].first || !line[judged - 1].index || f.time - line[judged - 1].time > kPause) continue;
+                // Satu gambar di antara dua cut akan diam. Biasanya itu efek yang berubah cepat di gerakan yang sama.
+                Node& alone = line[judged - 1];
+                Node& weak = alone.change.diff < f.change.diff ? alone : f;
+                if (weak.change.diff < kAlone * scale) weak.first = false;
+                continue;
+            }
             history.push_back(f.change);
             if (history.size() > kBefore) history.pop_front();
         }
@@ -248,7 +257,7 @@ struct Timeline::Impl {
     void advanceEven() {
         judge();
         const bool closed = done || resting();
-        while (sent < judged && (sent + kSide < judged || (closed && judged == line.size()))) {
+        while (sent < judged && (sent + kSide + 1 < judged || (closed && judged == line.size()))) {
             schedule(sent);
             const Node& f = line[sent];
             if (sent) {

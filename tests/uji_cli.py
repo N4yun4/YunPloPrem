@@ -128,7 +128,7 @@ def wrong():
     """Perintah salah = kode 2, klip atau tempat yang tidak bisa dipakai = kode 1; keduanya dengan pesan dan tanpa berkas."""
     ok = MADE / "h264_60.mkv"
     for args, word in (((), "klip"), ((ok, "--target", 1000), "24"), ((ok, "--target", 10), "24"), ((ok, "--target", "empat"), "--target"), ((ok, "--target", 30), "60"),
-                       ((ok, "--mesin", "gmfss"), "--mesin"), ((ok, "--codec", "vp9"), "--codec"), ((ok, "--diam", 9), "--diam"), ((ok, "--batas-mb", -1), "--batas-mb"),
+                       ((ok, "--mesin", "gmfss"), "--mesin"), ((ok, "--codec", "vp9"), "--codec"), ((ok, "--diam", 9), "--diam"), ((ok, "--irama", "mungkin"), "--irama"), ((ok, "--batas-mb", -1), "--batas-mb"),
                        ((ok, "--tidak-ada"), "--tidak-ada"), ((ok, "--out"), "--out"), ((ok, ok), "satu"), ((ok, "--start", "nan"), "--start"),
                        ((ok, "--out", DIR / "a.mkv"), ".mp4")):
         r = run(*args) if "--out" in map(str, args) or not args else run(*args, "--out", DIR / "salah.mp4")
@@ -261,7 +261,7 @@ def app_mode():
     check(plain.p.returncode == 0 and len(clip) == 1 and clip[0][:3] == ["1920", "1080", "60"] and float(clip[0][5]) == 480 and "VFG Medium" in clip[0][4], f"klip: {clip}")
     check(n == sorted(set(n)) and n[-1] == 1440 and plain.of("maju")[-1][1] == "1440", f"maju: {len(n)} baris, naik sampai {n[-1:]}")
     check(len(steps) == 1440 and steps[0] == ["0", "0", "0"] and all(int(a) <= int(b) for a, b, _ in steps), f"langkah: {len(steps)}, awal {steps[:2]}")
-    tail = Worker(DIR / "ekor.mp4", "--start", 4, "--seconds", 1, "--ekor", 0.166667, "--langkah")
+    tail = Worker(DIR / "ekor.mp4", "--start", 4, "--seconds", 1, "--ekor", 1, "--langkah")
     tail.end()
     s = tail.of("langkah")
     check(tail.p.returncode == 0 and len(tail.of("asli")) == 60 and s[:400] == steps[:400] and len(s) == 480 and s == steps[:480] and len(times(DIR / "ekor.mp4")[0]) == 480 and tail.of("maju")[-1] == ["480", "480"], f"ekor: {len(s)} frame, sama dengan potongan yang lebih panjang, akhir {s[-1:]}")

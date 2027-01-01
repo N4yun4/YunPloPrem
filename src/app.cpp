@@ -437,7 +437,7 @@ private:
 App* app = nullptr;
 
 // Kotak pilih berkas atau folder milik Windows.
-std::vector<fs::path> choose(bool folder) {
+std::vector<fs::path> choose(bool folder, const wchar_t* title) {
     std::vector<fs::path> out;
     ComPtr<IFileOpenDialog> dialog;
     if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&dialog)))) return out;
@@ -446,7 +446,7 @@ std::vector<fs::path> choose(bool folder) {
     dialog->SetOptions(o | FOS_FORCEFILESYSTEM | (folder ? FOS_PICKFOLDERS : FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST));
     const COMDLG_FILTERSPEC types[]{{L"Video", L"*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v;*.ts;*.mts;*.flv;*.wmv"}, {L"Semua berkas", L"*.*"}};
     if (!folder) dialog->SetFileTypes(2, types);
-    dialog->SetTitle(folder ? L"Pilih folder hasil" : L"Pilih klip");
+    dialog->SetTitle(title);
     ComPtr<IShellItemArray> items;
     DWORD n = 0;
     if (FAILED(dialog->Show(app->window)) || FAILED(dialog->GetResults(&items)) || FAILED(items->GetCount(&n))) return out;
@@ -646,8 +646,9 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
     BOOL motion = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &motion, 0);
     a.host.motion = motion;
-    a.host.chooseClips = [&] { if (const auto f = choose(false); !f.empty()) a.ui->add(f); a.frames = 3; };
-    a.host.chooseFolder = [&] { const auto f = choose(true); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
+    a.host.chooseClips = [&] { if (const auto f = choose(false, L"Pilih klip"); !f.empty()) a.ui->add(f); a.frames = 3; };
+    a.host.chooseSource = [&] { const auto f = choose(true, L"Pilih folder berisi video"); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
+    a.host.chooseFolder = [&] { const auto f = choose(true, L"Pilih folder hasil"); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
     a.host.showInFolder = reveal;
     a.host.openFile = launch;
     a.host.finish = finish;
@@ -710,6 +711,7 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
     App a(data, cli);
     ImGuiIO& io = ImGui::GetIO();
     a.host.chooseClips = [] { std::cout << "pilih klip\n"; };
+    a.host.chooseSource = [&] { return data.parent_path() / "sumber"; };
     a.host.chooseFolder = [&] { return data / "hasil pilihan"; };
     a.host.showInFolder = [](const fs::path& p) { std::cout << "buka " << reinterpret_cast<const char*>(p.u8string().c_str()) << "\n"; };
     a.host.minimize = a.host.maximize = [] {};

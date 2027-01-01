@@ -34,7 +34,8 @@ constexpr char kHelp[] = R"(Pakai: yunploprem-cli klip.mp4 [pilihan]
   --codec h264|hevc|av1
   --mesin high|medium|rife    high = mutu terbaik (bawaan), medium = jauh lebih cepat
   --duplikat ya|tidak         bersihkan frame kembar (bawaan: ya)
-  --diam 4                    1-5; diam yang lebih lama dari ini dibiarkan diam
+  --irama ya|tidak            ratakan gerakan yang tersendat, tanpa frame diam di jeda dan cut (bawaan: ya)
+  --diam 4                    1-5, hanya untuk --irama tidak; diam yang lebih lama dari ini dibiarkan diam
   --cut mati|rendah|sedang|tinggi
   --suara ya|tidak            ikutkan suara klip (bawaan: ya; slow-mo selalu tanpa suara)
   --batas-mb N                ukuran berkas paling besar; 0 = tanpa batas
@@ -91,6 +92,7 @@ RenderOptions parse(int argc, wchar_t** argv) {
         else if (name == "--mesin") o.engine = choice<EngineKind>(name, value, {{"high", EngineKind::VfgHigh}, {"medium", EngineKind::VfgMedium}, {"rife", EngineKind::Rife}});
         else if (name == "--suara") o.save.audio = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
         else if (name == "--duplikat") o.time.dedupe = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
+        else if (name == "--irama") o.time.even = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
         else if (name == "--diam") o.time.maxGap = int(number(name, value, 1, 5, true));
         else if (name == "--cut") o.time.cut = choice<CutLevel>(name, value, {{"mati", CutLevel::Off}, {"rendah", CutLevel::Low}, {"sedang", CutLevel::Medium}, {"tinggi", CutLevel::High}});
         else if (name == "--batas-mb") { o.save.maxBytes = std::llround(number(name, value, 0, 1'000'000, false) * 1e6); limited = true; }
@@ -309,8 +311,8 @@ int run(int argc, wchar_t** argv) try {
     if (live && !o.planOnly) std::cout << "\n";
     std::string cuts;
     for (const double c : r.cuts) cuts += std::format("{}{:.2f}", cuts.empty() ? "" : ", ", c);
-    std::cout << std::format("Frame klip: {}, {} di antaranya kembar\nCut: {}{}\nFrame hasil: {}, {} di antaranya buatan AI\n", r.sourceFrames, r.duplicates, r.cuts.size(),
-                             cuts.empty() ? "" : " (detik " + cuts + ")", r.frames, r.made);
+    std::cout << std::format("Frame klip: {}, {} di antaranya kembar\nCut: {}{}\nFrame hasil: {}, {} di antaranya buatan AI, {} mengulang gambar sebelumnya\n", r.sourceFrames, r.duplicates, r.cuts.size(),
+                             cuts.empty() ? "" : " (detik " + cuts + ")", r.frames, r.made, r.repeated);
     if (!o.planOnly)
         std::cout << std::format("Selesai: {}\n{:.1f} MB, {}, {:.1f} frame/dtk\n", utf8(r.out.wstring()), double(fs::file_size(r.out)) / 1e6, span(r.seconds), double(r.frames) / r.seconds);
     std::cout << std::flush;

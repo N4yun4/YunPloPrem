@@ -90,6 +90,7 @@ public:
     GpuUse gpu() const;
     void keepFree(int64_t bytes);              // render dijeda kalau ruang di drive tujuan kurang dari ini
     std::function<void(const Job&, double seconds)> ended;  // satu klip selesai, gagal, atau dibatalkan
+    void say(const std::string&);              // pemberitahuan dari jendela, hilang setelah 8 detik
     const std::string& notice() const;         // misalnya antrean lama yang rusak
 
 private:

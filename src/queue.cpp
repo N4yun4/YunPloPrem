@@ -62,7 +62,7 @@ std::vector<std::wstring> argumentsOf(const fs::path& source, const JobSettings&
     static const wchar_t* const codecs[] = {L"h264", L"hevc", L"av1"};
     static const wchar_t* const cuts[] = {L"mati", L"rendah", L"sedang", L"tinggi"};
     std::vector<std::wstring> a{source.wstring(), L"--target", std::to_wstring(s.target), L"--simpan", s.slowmo ? L"slowmo" : L"asli", L"--codec", codecs[int(s.codec)],
-                                L"--mesin", engines[int(s.engine)], L"--duplikat", s.dedupe ? L"ya" : L"tidak", L"--diam", std::to_wstring(s.maxGap),
+                                L"--mesin", engines[int(s.engine)], L"--duplikat", s.dedupe ? L"ya" : L"tidak", L"--irama", s.even ? L"ya" : L"tidak", L"--diam", std::to_wstring(s.maxGap),
                                 L"--cut", cuts[int(s.cut)], L"--suara", s.audio ? L"ya" : L"tidak", L"--batas-mb", std::format(L"{}", s.limitMB)};
     if (from > 0) a.insert(a.end(), {L"--start", std::format(L"{:.6f}", from)});
     if (to > 0) a.insert(a.end(), {L"--seconds", std::format(L"{:.6f}", to - from)});
@@ -77,7 +77,8 @@ static double shareOf(double limitMB, double part, double all) { return part < a
 struct JobQueue::Impl {
     fs::path folder, cli;
     std::vector<Job> jobs;
-    std::string notice, live;
+    std::string notice, said, live;
+    Clock::time_point saidAt;
     GpuUse gpu;
     int64_t keep = 0;
     bool roomAsked = false;          // sudah dijeda sekali karena ruang; pengguna boleh tetap melanjutkan
@@ -175,7 +176,7 @@ struct JobQueue::Impl {
                     if (engine >= 0 && engine < 3 && v > 0) speed[engine] = v;
                     continue;
                 }
-                if (f[0] != "klip" || (f.size() != 24 && f.size() != 27)) throw std::runtime_error("isi");
+                if (f[0] != "klip" || (f.size() != 24 && f.size() != 27 && f.size() != 28)) throw std::runtime_error("isi");
                 size_t at = 1;
                 auto text = [&] { return f[at++]; };
                 auto whole = [&](int lo, int hi) { const int v = number<int>(f[at++]); if (v < lo || v > hi) throw std::runtime_error("nilai"); return v; };
@@ -204,7 +205,8 @@ struct JobQueue::Impl {
                 j.fps = real();
                 j.seconds = real();
                 j.bytesPerFrame = real();
-                if (f.size() == 27) { j.from = real(); j.to = real(); j.set.audio = whole(0, 1); }  // ditambahkan di Tugas 4
+                if (f.size() >= 27) { j.from = real(); j.to = real(); j.set.audio = whole(0, 1); }  // ditambahkan di v0.3.0
+                if (f.size() == 28) j.set.even = whole(0, 1);  // v0.4.0
                 if (j.to > 0 && j.to <= j.from) throw std::runtime_error("potongan");
                 if (j.source.empty() || find(j.id)) throw std::runtime_error("klip");
                 next = std::max(next, j.id + 1);
@@ -239,9 +241,9 @@ struct JobQueue::Impl {
         for (int i = 0; i < 3; ++i) out << std::format("laju\t{}\t{}\n", i, speed[i]);
         for (const Job& j : jobs) {
             const JobSettings& s = j.set;
-            out << std::format("klip\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n", j.id, int(j.state), utf8(j.source), int(s.amv), s.target, int(s.engine),
+            out << std::format("klip\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n", j.id, int(j.state), utf8(j.source), int(s.amv), s.target, int(s.engine),
                                int(s.slowmo), int(s.codec), int(s.dedupe), s.maxGap, int(s.cut), s.limitMB, utf8(s.folder), clean(j.message), utf8(j.out), utf8(j.part), j.bytes, j.total,
-                               j.width, j.height, j.fps, j.seconds, j.bytesPerFrame, j.from, j.to, int(s.audio));
+                               j.width, j.height, j.fps, j.seconds, j.bytesPerFrame, j.from, j.to, int(s.audio), int(s.even));
         }
         out.close();
         if (out) fs::rename(fresh, file(), e);
@@ -424,6 +426,10 @@ void JobQueue::cancel() {
 }
 
 bool JobQueue::poll() {
+    if (!impl_->said.empty() && Clock::now() - impl_->saidAt > std::chrono::seconds(8)) {
+        if (impl_->notice == impl_->said) impl_->notice.clear();
+        impl_->said.clear();
+    }
     if (!impl_->trash.empty()) impl_->sweep();
     bool changed = impl_->pollTrial();
     if (impl_->testing && !impl_->tester) { const int id = std::exchange(impl_->testing, 0); if (tried) tried(id); }
@@ -562,7 +568,8 @@ bool JobQueue::tryOut(int id, double at) {
     auto arguments = argumentsOf(j->source, s, t.from, t.to);
     arguments.insert(arguments.end(), {L"--out", t.out.wstring(), L"--langkah"});
     // Sepuluh frame sesudahnya cukup untuk tujuan gerak (paling jauh 5) dan untuk mengenali cut (4).
-    if (const double tail = std::min(end - t.to, 10 / std::max(1., j->fps)); tail > 1e-3) arguments.insert(arguments.end(), {L"--ekor", std::format(L"{:.6f}", tail)});
+    // Meratakan irama melihat empat gambar unik ke depan, masing-masing paling jauh 0,17 detik.
+    if (const double tail = std::min(end - t.to, s.dedupe && s.even ? 1. : 10 / std::max(1., j->fps)); tail > 1e-3) arguments.insert(arguments.end(), {L"--ekor", std::format(L"{:.6f}", tail)});
     try {
         impl_->tester = std::make_unique<Worker>(impl_->cli, arguments);
         impl_->testing = id;
@@ -590,4 +597,5 @@ double JobQueue::secondsToTry(const Job& j) const {
     return t.done >= 30 && took > .5 ? left * took / double(t.done) : left * each;
 }
 
+void JobQueue::say(const std::string& s) { impl_->notice = impl_->said = s; impl_->saidAt = Clock::now(); }
 const std::string& JobQueue::notice() const { return impl_->notice; }

@@ -22,6 +22,7 @@ enum class Then { Nothing, Close, Sleep, ShutDown };   // setelah semua klip sel
 
 struct Host {                       // yang hanya bisa dilakukan jendela Windows
     std::function<void()> chooseClips;
+    std::function<std::filesystem::path()> chooseSource;                 // folder berisi video; kosong = tidak jadi
     std::function<std::filesystem::path()> chooseFolder;                 // kosong = tidak jadi
     std::function<void(const std::filesystem::path&)> showInFolder;
     std::function<void(const std::filesystem::path&)> openFile;          // dengan program bawaan Windows
@@ -47,6 +48,7 @@ public:
     Ui(JobQueue&, Host&, Viewer&, Prefs&);
 
     void draw(float scale);                                              // di antara NewFrame dan Render
+    void addFolder();
     void add(const std::vector<std::filesystem::path>&);                 // berkas atau folder
     void askClose();                                                     // render masih berjalan
     int selected() const { return selected_; }                           // id klip; 0 = tidak ada

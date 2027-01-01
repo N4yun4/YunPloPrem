@@ -1,6 +1,6 @@
 """Uji jendela YunPloPrem.exe tanpa menampilkannya: tombol ditekan lewat skrip --uji, hasilnya diperiksa di berkas dan antrean.
 
-python tests/uji_app.py [alur|kendali|atur|fps|rusak|pratinjau|putar|antrean|setelan|uji|ujilain|gambar ...] [--exe build/YunPloPrem.exe]
+python tests/uji_app.py [alur|kendali|atur|folder|fps|rusak|pratinjau|putar|antrean|setelan|uji|ujilain|gambar ...] [--exe build/YunPloPrem.exe]
 """
 import argparse
 import os
@@ -54,7 +54,7 @@ def play(d, script, code=0):
 
 def queue(d):
     """Isi antrean.txt; nama kolomnya mengikuti JobQueue::Impl::save()."""
-    names = "id state source amv target engine slowmo codec dedupe maxGap cut limitMB folder message out part bytes total width height fps seconds perFrame from to audio".split()
+    names = "id state source amv target engine slowmo codec dedupe maxGap cut limitMB folder message out part bytes total width height fps seconds perFrame from to audio even".split()
     rows = [l.split("\t") for l in (d / "set/antrean.txt").read_text(encoding="utf-8").splitlines()]
     return [dict(zip(names, r[1:])) for r in rows if r[0] == "klip"]
 
@@ -165,6 +165,7 @@ klik jenis.amv
 klik lain
 klik cut.tinggi
 klik kembar.biarkan
+klik kembar.rata
 klik kembar.haluskan
 klik diam.2
 klik codec.hevc
@@ -175,12 +176,33 @@ tekan Escape
 tunggu tanpa:codec.h264
 """)
     j = queue(d)[0]
-    want = dict(target="960", amv="1", cut="3", dedupe="1", maxGap="2", codec="1", limitMB="25", folder=str(d / "set/hasil pilihan"))
+    want = dict(target="960", amv="1", cut="3", dedupe="1", even="0", maxGap="2", codec="1", limitMB="25", folder=str(d / "set/hasil pilihan"))
     check(out.count("pilih klip") == 2, "tombol tambah dan pilih membuka kotak pilih klip")
     check(all(j[k] == v for k, v in want.items()), f"pilihan tersimpan: { {k: j[k] for k in want} }")
     play(d, "klik lain\nklik folder.asal\nklik batas\nketik 0\ntekan Escape\nklik jenis.mentah\nklik jenis.amv\n")
     j = queue(d)[0]
     check(j["folder"] == "" and j["limitMB"] == "60", f"folder bawaan dan batas AMV 60 MB: {j['folder']!r}, {j['limitMB']}")
+
+
+def source():
+    """Satu folder dimasukkan lewat tombol: hanya videonya, urut nama, tanpa dobel, dan semuanya terpilih."""
+    d = folder("masuk")
+    (d / "sumber/dalam").mkdir(parents=True)
+    for n in ("klip 10.mkv", "klip 2.mkv", "klip 1.mkv"):
+        clip(d / "sumber", n)
+    clip(d / "sumber/dalam", "lain.mkv")
+    (d / "sumber/catatan.txt").write_text("bukan video")
+    play(d, "klik pilih.folder\nklik fps.240\n")
+    q = queue(d)
+    check([Path(j["source"]).name for j in q] == ["klip 1.mkv", "klip 2.mkv", "klip 10.mkv"], f"isi folder masuk antrean: {[Path(j['source']).name for j in q]}")
+    check([j["target"] for j in q] == ["240"] * 3 and all(j["even"] == "1" for j in q), "semua video dari folder itu terpilih, jadi sekali atur berlaku untuk semuanya")
+    clip(d / "sumber", "baru.mkv")
+    play(d, "klik tambah.folder\nklik tambah.folder\n")
+    check(len(queue(d)) == 4, f"folder yang sama dimasukkan lagi: hanya video barunya ({len(queue(d))})")
+    for f in (d / "sumber").glob("*.mkv"):
+        f.unlink()
+    play(d, "klik tambah.folder\n")
+    check(len(queue(d)) == 4, "folder tanpa video: antrean tidak berubah")
 
 
 def rates():
@@ -678,7 +700,7 @@ def pictures():
         cv2.imwrite(str(f.with_suffix(".png")), img)
 
 
-parts = {"alur": flow, "kendali": control, "atur": options, "fps": rates, "rusak": broken, "pratinjau": preview, "putar": smooth, "antrean": lists, "setelan": prefs, "uji": trial, "ujilain": others, "gambar": pictures}
+parts = {"alur": flow, "kendali": control, "atur": options, "folder": source, "fps": rates, "rusak": broken, "pratinjau": preview, "putar": smooth, "antrean": lists, "setelan": prefs, "uji": trial, "ujilain": others, "gambar": pictures}
 for name in args.bagian or parts:
     parts[name]()
 print(f"ADA YANG GAGAL: {fails}" if fails else "SEMUA LOLOS")

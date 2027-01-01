@@ -311,6 +311,18 @@ static void even() {
         check(slow > .7 && fast < 1.25, std::format("{}: kecepatan {:.2f} sampai {:.2f} kali", name, slow, fast));
     }
 
+    // Satu gambar di antara dua lompatan: efek cepat disambung, kilatan putih tetap sendiri.
+    for (const int jump : {35, 90}) {
+        const auto r = run(at(60, 40, [&](int i) { return scene(1, i * 2, i == 20 ? jump : 0); }), {k480});
+        sane(r, "gambar sendirian");
+        check(jump < 45 ? !dead(r) && r.cuts.size() == 1 : dead(r) == 7 && r.cuts == std::vector<int64_t>{20, 21}, std::format("gambar sendirian, beda {}: {} frame mati, {} cut", jump, dead(r), r.cuts.size()));
+    }
+
+    {   // Gambar diam yang lama di antara dua cut adalah slide, bukan efek.
+        const auto r = run(at(60, 80, [&](int i) { return scene(1, i < 20 ? i : i < 45 ? 20 : i - 24, i >= 20 && i < 45 ? 35 : 0); }), {k480});
+        check(r.cuts == std::vector<int64_t>{20, 45}, std::format("slide diam di antara dua cut: {} cut", r.cuts.size()));
+    }
+
     // Klip tanpa kembaran: di luar lima frame sebelum cut dan akhir, sama persis dengan tanpa perataan.
     const auto plain = at(60, 60, [](int i) { return scene(i < 30 ? 1 : 2, i * 3); });
     const auto r = run(plain, {k480}), v = run(plain, old());

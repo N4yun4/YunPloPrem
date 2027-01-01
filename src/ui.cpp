@@ -288,8 +288,14 @@ void Ui::list(ImVec2 a, ImVec2 b) {
     const float r = 5 * s_;
     d->AddLine(c - ImVec2(r, 0), c + ImVec2(r, 0), kText, 1.5f * s_);
     d->AddLine(c - ImVec2(0, r), c + ImVec2(0, r), kText, 1.5f * s_);
+    const ImVec2 o{c.x - 34 * s_, c.y};
+    if (hit("tambah.folder", o - at(16, 16), o + at(16, 16))) addFolder();
+    if (ImGui::IsItemHovered()) { ImGui::SetMouseCursor(ImGuiMouseCursor_Hand); ImGui::SetTooltip("Masukkan satu folder"); }
+    d->AddCircleFilled(o, 14 * s_, ImGui::IsItemHovered() ? kOn : kFill);
+    for (const ImVec2 p : {ImVec2(-6, 5), ImVec2(-6, -5), ImVec2(-1.5f, -5), ImVec2(.5f, -2.5f), ImVec2(6, -2.5f), ImVec2(6, 5)}) d->PathLineTo(o + p * s_);
+    d->PathStroke(kText, ImDrawFlags_Closed, 1.4f * s_);
     if (!queue_.jobs().empty()) {
-        const ImVec2 k{c.x - 34 * s_, c.y};
+        const ImVec2 k{o.x - 34 * s_, c.y};
         if (hit("urus", k - at(16, 16), k + at(16, 16))) { choresAt_ = {k.x - 15 * s_, k.y + 18 * s_}; ImGui::OpenPopup("urus"); }
         if (ImGui::IsItemHovered()) d->AddCircleFilled(k, 14 * s_, kFill);
         for (int i = -1; i <= 1; ++i) d->AddCircleFilled({k.x + float(i) * 5 * s_, k.y}, 1.6f * s_, kText);
@@ -514,10 +520,10 @@ void Ui::options(ImVec2 corner) {
     if (const int i = choose("cut", x, y, w, {{"mati", "Mati"}, {"rendah", "Rendah"}, {"sedang", "Sedang"}, {"tinggi", "Tinggi"}}, int(s.cut)); i >= 0) edit([&](JobSettings& k) { k.cut = CutLevel(i); });
     y += 48 * s_;
     label("Frame kembar");
-    if (const int i = choose("kembar", x, y, w, {{"haluskan", "Haluskan"}, {"biarkan", "Biarkan"}}, !s.dedupe); i >= 0) edit([&](JobSettings& k) { k.dedupe = i == 0; });
+    if (const int i = choose("kembar", x, y, w, {{"rata", "Ratakan"}, {"haluskan", "Haluskan"}, {"biarkan", "Biarkan"}}, !s.dedupe ? 2 : !s.even); i >= 0) edit([&](JobSettings& k) { k.dedupe = i < 2; k.even = i == 0; });
     y += 48 * s_;
     label("Haluskan gerakan yang berhenti sampai (frame)");
-    if (const int i = choose("diam", x, y, w, {{"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}, {"5", "5"}}, s.maxGap - 1, s.dedupe, true); i >= 0) edit([&](JobSettings& k) { k.maxGap = i + 1; });
+    if (const int i = choose("diam", x, y, w, {{"1", "1"}, {"2", "2"}, {"3", "3"}, {"4", "4"}, {"5", "5"}}, s.maxGap - 1, s.dedupe && !s.even, true); i >= 0) edit([&](JobSettings& k) { k.maxGap = i + 1; });
     y += 48 * s_;
     label("Format");
     if (const int i = choose("codec", x, y, w, {{"h264", "H.264"}, {"hevc", "HEVC"}, {"av1", "AV1"}}, int(s.codec)); i >= 0) edit([&](JobSettings& k) { k.codec = Codec(i); });
@@ -735,8 +741,11 @@ void Ui::remove(std::set<int> ids) {
     if (lost && !queue_.find(selected_)) select(next);
 }
 
+void Ui::addFolder() { if (const fs::path p = host_.chooseSource(); !p.empty()) add({p}); }
+
 void Ui::add(const std::vector<fs::path>& paths) {
     int first = 0;
+    std::set<int> fresh;
     for (const fs::path& p : paths) {
         std::vector<fs::path> files;
         std::error_code e;
@@ -744,10 +753,21 @@ void Ui::add(const std::vector<fs::path>& paths) {
             for (const auto& f : fs::directory_iterator(p, fs::directory_options::skip_permission_denied, e)) if (f.is_regular_file(e) && video(f.path())) files.push_back(f.path());
             std::sort(files.begin(), files.end(), before);
         } else files.push_back(p);
-        for (const fs::path& f : files) { const int id = queue_.add(f, prefs_.fresh); if (!first) first = id; }
+        const bool many = fs::is_directory(p, e);
+        const size_t found = files.size();
+        if (many) std::erase_if(files, [&](const fs::path& f) {  // folder yang sama dimasukkan lagi: hanya video barunya
+            return std::any_of(queue_.jobs().begin(), queue_.jobs().end(), [&](const Job& j) { return j.source == f; });
+        });
+        for (const fs::path& f : files) { const int id = queue_.add(f, prefs_.fresh); if (!first) first = id; fresh.insert(id); }
+        if (!many) continue;
+        const auto u = p.filename().u8string();
+        const std::string name(u.begin(), u.end());
+        queue_.say(!found ? std::format("Tidak ada video di folder {}.", name) : files.empty() ? std::format("Semua video di folder {} sudah ada di antrean.", name)
+                   : std::format("{} video dari folder {} masuk antrean.", files.size(), name));
     }
     if (!first) return;
     select(first);
+    if (fresh.size() > 1) chosen_ = fresh;  // pengaturan berikutnya berlaku untuk semuanya
     page_ = -1;
     if (prefs_.autoStart && !queue_.running()) queue_.start();
 }

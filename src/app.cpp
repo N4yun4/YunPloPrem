@@ -296,6 +296,7 @@ struct App {
         viewer = std::make_unique<Viewer>(gpu.device.Get(), gpu.context.Get(), cli);
         ui = std::make_unique<Ui>(*queue, host, *viewer, prefs);
         queue->ended = [this](const Job& j, double seconds) { note(j, seconds); };
+        queue->tried = [this](int id) { tried_ = id; };
     }
     ~App() {
         ui.reset();
@@ -313,6 +314,10 @@ struct App {
         if (queue->poll()) frames = std::max(frames, 1);
         if (gallery->poll(ui->selected())) frames = std::max(frames, 2);
         look();
+        if (const int id = std::exchange(tried_, 0)) {  // langsung diputar, kalau klipnya masih dilihat
+            if (const Trial* t = queue->trial(id); t && t->state == JobState::Done && id == ui->selected()) viewer->replay();
+            frames = std::max(frames, 3);
+        }
         queue->keepFree(int64_t(prefs.keepGB) * 1'000'000'000);
         const bool running = queue->running();
         const int part = running ? int(queue->progress() * 200) * 2 + queue->paused() : -1;
@@ -350,10 +355,12 @@ struct App {
 
     // Paling lama sekian milidetik sampai update() berikutnya.
     DWORD wait() const {
-        DWORD w = queue->running() || gallery->busy() ? 50 : ImGui::GetIO().WantTextInput ? 300 : INFINITE;
+        DWORD w = working() ? 50 : ImGui::GetIO().WantTextInput ? 300 : INFINITE;
         if (const int v = viewer->wait(); v >= 0) w = std::min(w, DWORD(v));
         return w;
     }
+
+    bool working() const { return queue->running() || queue->testing() || gallery->busy(); }
 
     void leave() {  // sebelum ditutup
         if (prefs.clearDone) queue->clearDone();
@@ -370,6 +377,7 @@ private:
             if (j->state == JobState::Done) w.result = j->out;
             w.from = j->from;
             w.to = j->to;
+            if (const Trial* t = queue->trial(j->id); t && t->state == JobState::Done && j->state != JobState::Done) { w.result = t->out; w.from = t->from; w.to = t->to; }
             if (j->set.slowmo) w.stretch = j->set.target / 60.;
             if (j->state == JobState::Running || j->state == JobState::Paused) w.live = queue->live();
         }
@@ -421,7 +429,7 @@ private:
     }
 
     fs::path log_;
-    int bar_ = -1, done_ = 0, failed_ = 0;
+    int tried_ = 0, bar_ = -1, done_ = 0, failed_ = 0;
     bool ran_ = false, stopped_ = false;
 };
 
@@ -680,7 +688,7 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
         const bool visible = !IsIconic(a.window);
         if (a.frames > 0 && visible) { a.draw(); continue; }
         // Diam: tidak ada yang digambar sampai ada masukan atau kabar dari mesin.
-        const DWORD wait = visible ? a.wait() : a.queue->running() || a.gallery->busy() ? 50 : INFINITE;
+        const DWORD wait = visible ? a.wait() : a.working() ? 50 : INFINITE;
         if (MsgWaitForMultipleObjectsEx(0, nullptr, wait, QS_ALLINPUT, MWMO_INPUTAVAILABLE) == WAIT_TIMEOUT && ImGui::GetIO().WantTextInput) a.frames = std::max(a.frames, 1);
     }
     WINDOWPLACEMENT p{sizeof p};
@@ -767,7 +775,7 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
         else if (verb == "seret") a.ui->add({pathOf(rest)});
         else if (verb == "tekan") {
             static const std::map<std::string, ImGuiKey> keys{{"Delete", ImGuiKey_Delete}, {"Escape", ImGuiKey_Escape}, {"Enter", ImGuiKey_Enter}, {"Tab", ImGuiKey_Tab}, {"Spasi", ImGuiKey_Space}, {"Kiri", ImGuiKey_LeftArrow}, {"Kanan", ImGuiKey_RightArrow},
-                {"Home", ImGuiKey_Home}, {"End", ImGuiKey_End}, {"I", ImGuiKey_I}, {"O", ImGuiKey_O}, {"F", ImGuiKey_F}, {"A", ImGuiKey_A}, {"D", ImGuiKey_D}, {"Koma", ImGuiKey_Comma}};
+                {"Home", ImGuiKey_Home}, {"End", ImGuiKey_End}, {"I", ImGuiKey_I}, {"O", ImGuiKey_O}, {"F", ImGuiKey_F}, {"U", ImGuiKey_U}, {"A", ImGuiKey_A}, {"D", ImGuiKey_D}, {"Koma", ImGuiKey_Comma}};
             const size_t plus = rest.find('+');
             const ImGuiKey mod = plus == rest.npos ? ImGuiKey_None : rest.starts_with("Ctrl") ? ImGuiMod_Ctrl : ImGuiMod_Shift, k = keys.at(plus == rest.npos ? rest : rest.substr(plus + 1));
             steps = {[&io, mod, k] { if (mod) io.AddKeyEvent(mod, true); io.AddKeyEvent(k, true); }, [&io, mod, k] { io.AddKeyEvent(k, false); if (mod) io.AddKeyEvent(mod, false); }, [] {}, [] {}};
@@ -799,6 +807,18 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
             const Viewer& v = *a.viewer;
             std::cout << std::format("pratinjau\t{:.6f}\t{:.6f}\t{}\t{}\t{}\t{}\t{}\t{}\n", v.time(), v.duration(), v.frame(), v.frames(), int(v.playing()), int(v.before() != 0), int(v.after() != 0), v.problem());
         }
+        else if (verb == "cetak-pita") {  // isi pita, lalu nomor dan titik tengah tiap kotak yang tampil
+            const Trial* t = a.queue->trial(a.ui->selected());
+            if (!t) throw std::runtime_error("belum ada hasil uji");
+            const Strip s = stripOf(*t);
+            std::string holds, boxes;
+            for (const auto& h : s.holds) holds += std::format("{} ", h.frames);
+            for (size_t i = 0; i < s.made.size(); ++i)
+                if (const auto p = a.ui->places().find(std::format("pita.{}", i)); p != a.ui->places().end()) boxes += std::format("{},{},{} ", i, (p->second.x + p->second.z) / 2, (p->second.y + p->second.w) / 2);
+            std::cout << std::format("pita\t{:.6f}\t{}\t{}\t{}\n", a.viewer->start(), s.made, holds, boxes);
+        }
+        else if (verb == "cetak-kira") std::cout << std::format("kira\t{:.2f}\t{:.2f}\n", a.queue->secondsToTry(*a.queue->find(a.ui->selected())), std::chrono::duration<double>(Clock::now().time_since_epoch()).count());
+        else if (verb == "salin-uji") fs::copy_file(a.queue->trial(a.ui->selected())->out, pathOf(rest));
         else if (verb == "isi") {  // seperti ketik, tetapi tanpa Enter
             steps = {[&io] { io.AddKeyEvent(ImGuiMod_Ctrl, true); io.AddKeyEvent(ImGuiKey_A, true); }, [&io] { io.AddKeyEvent(ImGuiKey_A, false); io.AddKeyEvent(ImGuiMod_Ctrl, false); },
                      [&io, rest] { io.AddInputCharactersUTF8(rest.c_str()); }, [] {}};
@@ -817,6 +837,7 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
             else if (rest == "langsung") until = [&] { return a.viewer->live() != 0; };
             else if (rest == "gambar") until = [&] { return !a.gallery->busy(); };
             else if (rest == "maju") until = [&, any] { return any(JobState::Running) && a.queue->framesPerSecond() > 0; };
+            else if (rest == "maju-uji") until = [&] { const Trial* t = a.queue->trial(a.queue->testing()); return t && t->done > 0; };
             else if (rest == "berhenti") until = [&] { return !a.queue->running(); };
             else if (rest == "selesai") until = [&, any] { return any(JobState::Done); };
             else if (rest.starts_with("ada:")) until = [&, n = rest.substr(4)] { return a.ui->places().contains(n); };

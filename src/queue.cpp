@@ -71,6 +71,9 @@ std::vector<std::wstring> argumentsOf(const fs::path& source, const JobSettings&
     return a;
 }
 
+// Batas ukuran untuk `part` detik dari `all` detik yang lajunya sama. Encoder menyisihkan penyangga, yang di potongan pendek terasa besar.
+static double shareOf(double limitMB, double part, double all) { return part < all ? limitMB * (part + kRateBuffer) / (all + kRateBuffer) : limitMB; }
+
 struct JobQueue::Impl {
     fs::path folder, cli;
     std::vector<Job> jobs;
@@ -82,10 +85,74 @@ struct JobQueue::Impl {
     double worked = 0;               // perkiraan detik klip yang sudah selesai sejak start()
     std::unique_ptr<Worker> worker;
     int current = 0, next = 1;
+    std::map<int, Trial> trials;
+    std::unique_ptr<Worker> tester;
+    int testing = 0, trialFile = 0;
+    Clock::time_point trialBegun, trialMoving;
+    std::vector<fs::path> trash;     // berkas uji yang belum terhapus karena masih dibuka pratinjau
     bool going = false, paused = false, everPaused = false;
     std::deque<std::pair<Clock::time_point, int64_t>> marks;   // (waktu, frame) 5 detik terakhir
     // Megapiksel hasil per detik menurut mesin: mulai dari tebakan kasar, lalu yang terakhir terjadi di PC ini.
     double speed[3] = {50, 250, 100};
+
+    fs::path temp() const { return fs::absolute(folder) / "uji"; }
+
+    void sweep() { std::erase_if(trash, [](const fs::path& p) { std::error_code e; fs::remove(p, e); return !fs::exists(p, e); }); }
+
+    void dropTrial(int id) {
+        const auto i = trials.find(id);
+        if (i == trials.end()) return;
+        if (id == testing) { tester->kill(); tester.reset(); testing = 0; }
+        fs::path part = i->second.out;
+        trash.push_back(i->second.out);
+        trash.push_back(part += L".part");
+        trials.erase(i);
+        sweep();
+    }
+
+    static double opening(EngineKind k) { return k == EngineKind::VfgHigh ? 2 : 1; }  // detik membuka mesin, perkiraan
+
+    bool pollTrial() {  // true: ada yang berubah
+        if (!tester) return false;
+        Trial& t = trials.at(testing);
+        const auto events = tester->events();
+        for (const Event& e : events) {
+            try {
+                const std::string& kind = e[0];
+                if (kind == "klip" && e.size() == 7) {  // juga saat diulang dengan mesin lain
+                    t.fps = number<double>(e[6]);
+                    t.originals.clear();
+                    t.steps.clear();
+                    t.done = 0;
+                }
+                else if (kind == "catatan" && e.size() == 2) t.notes.push_back(e[1]);
+                else if (kind == "asli" && e.size() == 3) t.originals.push_back({number<double>(e[1]), number<int>(e[2]) != 0});
+                else if (kind == "langkah" && e.size() == 4) t.steps.push_back({number<int64_t>(e[1]), number<int64_t>(e[2]), number<float>(e[3])});
+                else if (kind == "maju" && e.size() == 3) {
+                    if (!t.done) trialMoving = Clock::now();
+                    t.done = number<int64_t>(e[1]);
+                    t.total = number<int64_t>(e[2]);
+                }
+                else if (kind == "hasil" && e.size() == 4) {
+                    t.state = JobState::Done;
+                    t.out = pathOf(e[1]);
+                    t.done = t.total;
+                    Job& j = *find(testing);
+                    if (t.total) j.bytesPerFrame = number<double>(e[2]) / double(t.total);
+                    if (const double took = number<double>(e[3]); took > 1 && t.total >= 480) speed[int(j.set.engine)] = double(t.total) * j.width * j.height / 1e6 / took;
+                    save();
+                }
+                else if (kind == "gagal" && e.size() == 2) { t.state = JobState::Failed; t.message = e[1]; }
+            } catch (const std::exception&) {}  // baris yang tidak dikenal diabaikan
+        }
+        if (!tester->ended()) return !events.empty();
+        if (t.state == JobState::Running) {
+            t.state = JobState::Failed;
+            t.message = std::format("Mesin render berhenti mendadak (kode {:#x}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.", unsigned(tester->exitCode()));
+        }
+        tester.reset();
+        return true;
+    }
 
     fs::path file() const { return folder / "antrean.txt"; }
 
@@ -233,6 +300,7 @@ struct JobQueue::Impl {
             while (marks.size() > 2 && now - marks.front().first > std::chrono::seconds(5)) marks.pop_front();
         }
         else if (kind == "hasil" && e.size() == 4) {
+            dropTrial(j.id);
             j.state = JobState::Done;
             j.out = pathOf(e[1]);
             j.bytes = number<int64_t>(e[2]);
@@ -278,9 +346,13 @@ JobQueue::JobQueue(fs::path folder, fs::path cli) : impl_(std::make_unique<Impl>
     impl_->folder = std::move(folder);
     impl_->cli = std::move(cli);
     impl_->load();
+    std::error_code e;
+    for (const auto& f : fs::directory_iterator(impl_->temp(), e)) if (f.is_regular_file(e)) impl_->trash.push_back(f.path());  // sisa sebelum ini
+    impl_->sweep();
 }
 
 JobQueue::~JobQueue() {
+    while (!impl_->trials.empty()) impl_->dropTrial(impl_->trials.begin()->first);
     if (!impl_->worker) return;
     impl_->worker.reset();  // membatalkan dan menunggu
     if (Job* j = impl_->find(impl_->current)) { Impl::reset(*j); dropPart(j->part); }
@@ -299,6 +371,7 @@ int JobQueue::add(const fs::path& p, const JobSettings& s) {
 
 bool JobQueue::remove(int id) {
     if (id == impl_->current || !impl_->find(id)) return false;
+    impl_->dropTrial(id);
     std::erase_if(impl_->jobs, [&](const Job& j) { return j.id == id; });
     impl_->save();
     return true;
@@ -319,6 +392,7 @@ bool JobQueue::change(int id, const JobSettings& s) {
     Job* j = impl_->find(id);
     if (!j || id == impl_->current) return false;
     if (j->set == s) return true;
+    impl_->dropTrial(id);
     j->set = s;
     j->bytesPerFrame = 0;
     Impl::reset(*j);
@@ -332,7 +406,7 @@ void JobQueue::describe(int id, int width, int height, double fps, double second
 void JobQueue::measured(int id, double b) { if (Job* j = impl_->find(id)) { j->bytesPerFrame = b; impl_->save(); } }
 void JobQueue::retry(int id) { if (Job* j = impl_->find(id); j && id != impl_->current) { Impl::reset(*j); impl_->save(); } }
 
-void JobQueue::start() { if (!impl_->worker) { impl_->going = true; impl_->worked = 0; impl_->notice.clear(); impl_->launch(); } }
+void JobQueue::start() { if (!impl_->worker) { stopTrial(); impl_->going = true; impl_->worked = 0; impl_->notice.clear(); impl_->launch(); } }
 
 void JobQueue::pause() {
     if (impl_->worker && !impl_->paused) impl_->hold();
@@ -350,13 +424,16 @@ void JobQueue::cancel() {
 }
 
 bool JobQueue::poll() {
-    if (!impl_->worker) return false;
+    if (!impl_->trash.empty()) impl_->sweep();
+    bool changed = impl_->pollTrial();
+    if (impl_->testing && !impl_->tester) { const int id = std::exchange(impl_->testing, 0); if (tried) tried(id); }
+    if (!impl_->worker) return changed;
     Job* j = impl_->find(impl_->current);
     const auto events = impl_->worker->events();
     for (const Event& e : events) {
         try { impl_->take(*j, e); } catch (const std::exception&) {}  // baris yang tidak dikenal diabaikan
     }
-    if (!impl_->worker->ended()) { const bool held = impl_->watchRoom(*j); return held || !events.empty(); }
+    if (!impl_->worker->ended()) { const bool held = impl_->watchRoom(*j); return held || changed || !events.empty(); }
     if (j->state == JobState::Running || j->state == JobState::Paused) {
         j->state = JobState::Failed;
         j->message = std::format("Mesin render berhenti mendadak (kode {:#x}). Coba ulangi klip ini; kalau terjadi lagi, perbarui driver NVIDIA.", unsigned(impl_->worker->exitCode()));
@@ -429,6 +506,7 @@ bool JobQueue::trim(int id, double from, double to) {
     from = std::clamp(from, 0., std::max(0., end - least));
     to = to <= 0 || to >= end - .25 / j->fps ? 0 : std::max(to, from + least);
     if (from == j->from && to == j->to) return true;
+    impl_->dropTrial(id);
     j->from = from;
     j->to = to;
     Impl::reset(*j);
@@ -464,6 +542,52 @@ void JobQueue::sort() {
 void JobQueue::clearDone() {
     std::erase_if(impl_->jobs, [](const Job& j) { return j.state == JobState::Done; });
     impl_->save();
+}
+
+bool JobQueue::tryOut(int id, double at) {
+    const Job* j = impl_->find(id);
+    if (!j || impl_->worker || j->state == JobState::Done || !j->width || j->length() <= 0) return false;
+    stopTrial();
+    impl_->dropTrial(id);
+    const double end = j->to > 0 ? j->to : j->seconds;
+    Trial t;
+    t.from = std::clamp(at, j->from, std::max(j->from, end - 1));
+    t.to = std::min(end, t.from + 1);
+    std::error_code e;
+    do t.out = impl_->temp() / std::format("{}.mp4", ++impl_->trialFile); while (fs::exists(t.out, e));
+    JobSettings s = j->set;
+    s.folder.clear();
+    const double stretch = s.slowmo ? s.target / 60. : 1;
+    s.limitMB = shareOf(s.limitMB, (t.to - t.from) * stretch, j->length() * stretch);
+    auto arguments = argumentsOf(j->source, s, t.from, t.to);
+    arguments.insert(arguments.end(), {L"--out", t.out.wstring(), L"--langkah"});
+    // Sepuluh frame sesudahnya cukup untuk tujuan gerak (paling jauh 5) dan untuk mengenali cut (4).
+    if (const double tail = std::min(end - t.to, 10 / std::max(1., j->fps)); tail > 1e-3) arguments.insert(arguments.end(), {L"--ekor", std::format(L"{:.6f}", tail)});
+    try {
+        impl_->tester = std::make_unique<Worker>(impl_->cli, arguments);
+        impl_->testing = id;
+        impl_->trialBegun = Clock::now();
+    } catch (const std::exception& x) {
+        t.state = JobState::Failed;
+        t.message = x.what();
+    }
+    impl_->trials[id] = std::move(t);
+    return true;
+}
+void JobQueue::stopTrial() { if (impl_->testing) impl_->dropTrial(impl_->testing); }
+int JobQueue::testing() const { return impl_->testing; }
+const Trial* JobQueue::trial(int id) const { const auto i = impl_->trials.find(id); return i == impl_->trials.end() ? nullptr : &i->second; }
+
+double JobQueue::secondsToTry(const Job& j) const {
+    if (!j.width || j.length() <= 0) return -1;
+    const double frames = std::min(1., j.length()) * j.set.target, each = j.width * j.height / 1e6 / impl_->speed[int(j.set.engine)];
+    const double open = Impl::opening(j.set.engine);
+    if (j.id != impl_->testing) return open + frames * each;
+    const Trial& t = impl_->trials.at(j.id);
+    const auto since = [](Clock::time_point p) { return std::chrono::duration<double>(Clock::now() - p).count(); };
+    if (!t.done) return std::max(0., open - since(impl_->trialBegun)) + frames * each;
+    const double took = since(impl_->trialMoving), left = double(t.total - t.done);
+    return t.done >= 30 && took > .5 ? left * took / double(t.done) : left * each;
 }
 
 const std::string& JobQueue::notice() const { return impl_->notice; }

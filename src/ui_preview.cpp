@@ -12,6 +12,35 @@ std::string moment(double t) {
 
 }  // namespace
 
+Strip stripOf(const Trial& t) {
+    Strip s;
+    const double end = t.fps > 0 ? double(t.steps.size()) / t.fps : 0;
+    for (const Original& o : t.originals) {
+        if (o.same && !s.holds.empty()) { ++s.holds.back().frames; continue; }
+        if (!s.holds.empty()) s.holds.back().to = o.time;
+        s.holds.push_back({o.time, end, 1});
+    }
+    int64_t last = -1;
+    for (const Step& k : t.steps) {
+        const bool twin = k.a >= 0 && k.a < int64_t(t.originals.size()) && t.originals[size_t(k.a)].same;
+        s.made += k.a != k.b ? 'b' : k.a != last && !twin ? 'a' : 'd';
+        if (k.a == k.b) last = k.a;
+    }
+    return s;
+}
+
+const Trial* Ui::tested() const {
+    const Trial* t = queue_.trial(selected_);
+    const Job* j = queue_.find(selected_);
+    return t && j && t->state == JobState::Done && !t->steps.empty() && t->fps > 0 && j->state != JobState::Done && !queue_.running() ? t : nullptr;
+}
+
+void Ui::tryOut() {
+    if (queue_.testing() == selected_) { queue_.stopTrial(); return; }
+    viewer_.play(false);
+    queue_.tryOut(selected_, viewer_.still());
+}
+
 void Ui::toggle() { viewer_.play(!viewer_.playing()); }
 
 void Ui::preview(ImVec2 a, ImVec2 b) {
@@ -74,7 +103,8 @@ void Ui::preview(ImVec2 a, ImVec2 b) {
     if (live) tag(comma(std::format("Sedang dibuat, {:.1f} dtk", j->from + double(j->done) / j->set.target)), false);
     else if (right) {
         tag("Asli, " + ::rate(j->fps), false);
-        tag(j->set.slowmo ? std::format("Hasil, slow-mo {:.3g}x", j->set.target / 60.) : std::format("Hasil, {} fps", j->set.target), true);
+        const char* what = j->state == JobState::Done ? "Hasil" : "Uji";
+        tag(j->set.slowmo ? comma(std::format("{}, slow-mo {:.3g}x", what, j->set.target / 60.)) : std::format("{}, {} fps", what, j->set.target), true);
     } else if (j->width) tag(std::format("{}x{}, {}", j->width, j->height, ::rate(j->fps)), false);
 
     std::vector<std::pair<std::string, ImU32>> lines;
@@ -82,6 +112,10 @@ void Ui::preview(ImVec2 a, ImVec2 b) {
     if (!j->message.empty()) lines.emplace_back(j->message, kBad);
     if (j->message.empty() && j->fps > j->set.target + .5) lines.emplace_back(std::format("Klip ini sudah {}. Naikkan fps hasil di atasnya.", ::rate(j->fps)), kAccent);
     for (const auto& n : j->notes) lines.emplace_back(n, kText);
+    if (const Trial* t = queue_.trial(j->id); t && !queue_.running()) {
+        if (t->state == JobState::Failed) lines.emplace_back("Uji gagal. " + t->message, kBad);
+        for (const auto& n : t->notes) lines.emplace_back(n, kText);
+    }
     if (picture_.problem.empty() && !viewer_.problem().empty()) lines.emplace_back(viewer_.problem(), kBad);
     float edge = b.x - 14 * s_;
     if (j->state == JobState::Done && !j->out.empty()) {
@@ -109,13 +143,13 @@ void Ui::preview(ImVec2 a, ImVec2 b) {
 void Ui::mark(bool from) {
     const Job* j = queue_.find(selected_);
     if (!j || !j->fps || (j->state != JobState::Waiting && j->state != JobState::Failed && j->state != JobState::Cancelled)) return;
-    const double t = viewer_.time(), end = j->to > 0 ? j->to : j->seconds;
+    const double t = viewer_.still(), end = j->to > 0 ? j->to : j->seconds;
     if (from) queue_.trim(j->id, t, t < end ? j->to : 0);
     else queue_.trim(j->id, t + 1 / j->fps > j->from ? j->from : 0, t + 1 / j->fps);  // frame yang tampil ikut
 }
 
+// Tombol putar dan garis waktu; panelnya digambar draw().
 void Ui::transport(ImVec2 a, ImVec2 b) {
-    panel(a, b, 18);
     const Job* j = queue_.find(selected_);
     if (!j) return;
     ImDrawList* d = ImGui::GetWindowDrawList();
@@ -197,6 +231,7 @@ void Ui::timeline(ImVec2 a, ImVec2 b, const Job& j) {
 
     d->AddRectFilled({a.x, mid - thick}, {b.x, mid + thick}, IM_COL32(0, 0, 0, 90), thick);
     d->AddRectFilled({where(cutFrom_), mid - thick}, {where(cutTo_), mid + thick}, IM_COL32(255, 255, 255, cut ? 90 : 60), cut ? 0 : thick);
+    if (const Trial* t = tested()) d->AddRectFilled({where(t->from), mid + 6 * s_}, {std::max(where(t->to), where(t->from) + 3 * s_), mid + 8 * s_}, kAccent);  // detik yang diuji
     if (j.done && j.state != JobState::Done) d->AddRectFilled({where(j.from), mid - thick}, {where(j.from + j.length() * double(j.done) / double(std::max<int64_t>(1, j.total))), mid + thick}, kAccent);  // yang sudah jadi
 
     if (free && j.fps > 0) for (const int k : {1, 2}) {
@@ -218,4 +253,57 @@ void Ui::timeline(ImVec2 a, ImVec2 b, const Job& j) {
         for (const float y : {-10.f, 8.f}) d->AddRectFilled({std::min(x, x - way * 5 * s_), mid + y * s_}, {std::max(x, x - way * 5 * s_), mid + (y + 2) * s_}, c);
     }
     d->AddCircleFilled({where(viewer_.time()), mid}, (over ? 8 : 7) * s_, viewer_.problem().empty() ? kText : kFaint, 32);
+}
+
+// Pita frame: atas lama tiap gambar klip asli bertahan, bawah isi tiap frame hasil. Satu kotak paling sempit 6 piksel, jadi
+// satu detik dibagi beberapa halaman yang berganti sendiri mengikuti posisi putar.
+void Ui::strip(ImVec2 a, ImVec2 b, const Trial& t) {
+    constexpr ImU32 made = IM_COL32(112, 160, 214, 255), held = IM_COL32(255, 255, 255, 74), plain = IM_COL32(255, 255, 255, 58), stuck = IM_COL32(255, 210, 87, 190);
+    ImDrawList* d = ImGui::GetWindowDrawList();
+    const Strip s = stripOf(t);
+    const int n = int(s.made.size());
+    const float w = b.x - a.x;
+    const int most = std::max(8, int(w / (6 * s_))), sheets = (n + most - 1) / most, each = (n + sheets - 1) / sheets;
+    const int now = std::clamp(viewer_.after() ? int(viewer_.frame()) : int((viewer_.time() - viewer_.start()) * t.fps), 0, n - 1);
+    const int first = now / each * each, last = std::min(n, first + each);
+    auto where = [&](double i) { return std::floor(a.x + w * float((i - first) / each)); };
+
+    float x = a.x;
+    auto key = [&](ImU32 c, const std::string& what) {
+        d->AddRectFilled({x, a.y + 4 * s_}, {x + 9 * s_, a.y + 13 * s_}, c, 2 * s_);
+        text({x + 15 * s_, a.y}, what, 13, kDim);
+        x += measure(what, 13).x + 33 * s_;
+    };
+    const auto count = [&](char c) { return std::count(s.made.begin(), s.made.end(), c); };
+    const auto late = std::count_if(s.holds.begin(), s.holds.end(), [](const Strip::Hold& h) { return h.frames > 1; });
+    key(kText, std::format("{} asli", count('a')));
+    key(made, std::format("{} buatan AI", count('b')));
+    if (count('d')) key(held, std::format("{} ditahan", count('d')));
+    if (late) key(stuck, std::format("klip asli tersendat {} kali", late));
+    const std::string range = sheets > 1 ? std::format("frame {}-{} dari {}", first + 1, last, n) : std::format("{} frame", n);
+    if (const ImVec2 m = measure(range, 12, number_); b.x - m.x > x) text({b.x - m.x, a.y + s_}, range, 12, kDim, number_);
+
+    const float gap = std::max(1.f, std::floor(1.5f * s_)), top = a.y + 24 * s_, mid = top + 12 * s_, low = mid + 4 * s_;
+    hit("pita", {a.x, top}, {b.x, b.y});
+    if (ImGui::IsItemHovered() || ImGui::IsItemActive()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+    if (ImGui::IsItemActive() && (ImGui::IsItemActivated() || ImGui::GetIO().MouseDelta.x != 0)) {
+        const int i = std::clamp(first + int((ImGui::GetIO().MousePos.x - a.x) / w * float(each)), first, last - 1);
+        viewer_.play(false);
+        viewer_.go(viewer_.start() + (i + .5) / t.fps);
+    }
+    for (const Strip::Hold& h : s.holds) {
+        const double from = std::max<double>(h.from * t.fps, first), to = std::min<double>(h.to * t.fps, last);
+        if (to - from > 1e-3) d->AddRectFilled({where(from), top}, {std::max(where(from) + 1, where(to) - gap), mid}, h.frames > 1 ? stuck : plain, 2 * s_);
+    }
+    for (int i = first; i < last; ++i) {
+        const float p = where(i), q = std::max(p + 1, where(i + 1) - gap);
+        const char c = s.made[size_t(i)];
+        const float in = c == 'a' ? 0 : 3 * s_;
+        d->AddRectFilled({p, low + in}, {q, b.y - in}, c == 'a' ? kText : c == 'b' ? made : held, s_);
+        places_[std::format("pita.{}", i)] = {p, low + in, q, b.y - in};
+    }
+    if (viewer_.after()) {  // di sela sebelum kotaknya, supaya warnanya tetap terlihat
+        const float p = std::max(a.x, where(now) - gap);
+        d->AddRectFilled({p - s_, top - 3 * s_}, {p + s_, b.y + 3 * s_}, kAccent, s_);
+    }
 }

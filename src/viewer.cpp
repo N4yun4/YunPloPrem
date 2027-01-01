@@ -40,7 +40,7 @@ struct Viewer::Impl {
     std::string feedName, trouble;
     int64_t feedShown = -1;
 
-    double t = 0, length = 0;
+    double t = 0, length = 0, base = 0;  // base: waktu frame pertama potongan
     std::optional<double> next, queued;  // yang sedang ditunggu gambarnya, dan permintaan sesudahnya
     bool playing = false, wanted = false;
     int64_t count = 0;                   // jumlah frame hasil atau asli
@@ -49,7 +49,7 @@ struct Viewer::Impl {
     Impl(ID3D11Device* d, ID3D11DeviceContext* c, fs::path p) : device(d), context(c), cli(std::move(p)), a(d, c), b(d, c), feedPicture(d, c) {}
 
     double position() const { return queued ? *queued : next ? *next : t; }
-    bool inside(double at) const { return at >= now.from - 1e-6 && (now.to <= 0 || at < now.to - 1e-6); }
+    bool inside(double at) const { return at >= base - 1e-6 && (now.to <= 0 || at < now.to - 1e-6); }
     double end() const { return now.to > 0 && t < now.to ? now.to : length; }
 
     void touch() { used = Clock::now(); wanted = true; }
@@ -69,6 +69,7 @@ void Viewer::show(const Watched& w) {
     Impl& m = *impl_;
     if (w == m.now) return;
     const Watched old = std::exchange(m.now, w);
+    m.base = w.from;
     if (w.live != old.live) { m.feed.close(); m.feedName.clear(); m.feedShown = -1; m.feedPicture.clear(); m.fed = Clock::now(); }
     if (w.id != old.id || w.clip != old.clip) {
         m.a.clear();
@@ -122,6 +123,11 @@ bool Viewer::poll() {
     }
     const bool both = m.b.player != nullptr;
     if (const double all = m.a.player->time(m.a.player->frames()); all != m.length) { m.length = all; changed = true; }
+    {
+        int64_t f = m.a.player->at(m.now.from);
+        if (m.a.player->time(f) < m.now.from - 1e-4) ++f;  // seperti VideoIn::open
+        m.base = m.a.player->time(f);
+    }
     m.count = both ? m.b.player->frames() : m.a.player->frames();
 
     if (!m.next && m.queued) m.next = std::exchange(m.queued, std::nullopt);
@@ -129,14 +135,14 @@ bool Viewer::poll() {
         if (!m.playing) return changed;
         double to = m.t + dt * rate;
         if (to >= m.end()) {
-            if (loop) to = m.now.from;
+            if (loop) to = m.base;
             else { m.playing = false; return true; }
         }
         m.next = to;
     }
 
     // Kedua gambar diganti bersamaan. Kalau salah satunya belum siap, jam putarnya menunggu.
-    const double to = std::clamp(*m.next, 0., std::max(0., m.length - 1e-4));
+    const double to = std::clamp(*m.next > m.now.from - 1e-6 && *m.next < m.base ? m.base : *m.next, 0., std::max(0., m.length - 1e-4));
     auto stride = [&](const Impl::Side& s, double stretch) { return m.playing ? std::max<int64_t>(1, int64_t(rate * stretch * s.fps() / refresh + .01)) : 1; };
     const int64_t sa = stride(m.a, 1), fa = m.a.pick(to, sa);
     m.a.player->want(fa, sa);
@@ -144,7 +150,7 @@ bool Viewer::poll() {
     int64_t fb = -1;
     if (both && m.inside(to)) {
         const int64_t sb = stride(m.b, m.now.stretch);
-        fb = m.b.pick((to - m.now.from) * m.now.stretch, sb);
+        fb = m.b.pick((to - m.base) * m.now.stretch, sb);
         m.b.player->want(fb, sb);
         ok &= fb == m.b.shown || m.b.player->has(fb);
     }
@@ -201,6 +207,8 @@ void Viewer::go(double t) {
     if (m.next) m.queued = t; else m.next = t;
 }
 
+void Viewer::replay() { go(impl_->now.from); play(true); }
+
 void Viewer::step(int n) {
     Impl& m = *impl_;
     if (!m.now.id) return;
@@ -208,7 +216,7 @@ void Viewer::step(int n) {
     const Impl::Side& s = m.b.player ? m.b : m.a;
     if (!s.player || !m.length) return;
     const bool result = m.b.player != nullptr;
-    const double from = result ? m.now.from : 0, stretch = result ? m.now.stretch : 1, at = m.position();
+    const double from = result ? m.base : 0, stretch = result ? m.now.stretch : 1, at = m.position();
     const int64_t f = s.player->at(std::max(0., at - from) * stretch) + n;
     go(from + s.player->time(std::clamp<int64_t>(f, 0, s.player->frames() - 1)) / stretch);
 }
@@ -218,6 +226,11 @@ uint64_t Viewer::after() const { return uint64_t(impl_->b.picture.view()); }
 uint64_t Viewer::live() const { return impl_->now.live.empty() ? 0 : uint64_t(impl_->feedPicture.view()); }
 float Viewer::aspect() const { return before() ? impl_->a.picture.aspect() : impl_->feedPicture.aspect(); }
 double Viewer::time() const { return impl_->position(); }
+double Viewer::start() const { return impl_->base; }
+double Viewer::still() const {
+    const Impl& m = *impl_;
+    return m.a.player && m.length ? m.a.player->time(m.a.player->at(m.position())) : m.position();
+}
 double Viewer::duration() const { return impl_->length; }
 int64_t Viewer::frame() const { return impl_->b.shown >= 0 ? impl_->b.shown : impl_->a.shown; }
 int64_t Viewer::frames() const { return impl_->count; }

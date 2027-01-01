@@ -16,8 +16,11 @@ int wmain(int argc, wchar_t** argv) {
     const std::wstring name = src.stem().wstring();
     if (!fs::exists(src)) { std::cout << "gagal\tBerkas tidak ditemukan.\n" << std::flush; return 1; }
     fs::path part = src; part += L".hasil.mp4.part";
+    bool steps480 = false;
+    for (int i = 2; i < argc; ++i) { if (!wcscmp(argv[i], L"--langkah")) steps480 = true; if (!wcscmp(argv[i], L"--out")) { part = argv[i + 1]; part += L".part"; fs::create_directories(part.parent_path()); } }
     std::ofstream(part) << "x";
     std::cout << "tulis\t" << utf8(part) << "\nklip\t1920\t1080\t60\t1\tPalsu\t480\ncatatan\tsatu catatan\n" << std::flush;
+    if (steps480) std::cout << "asli\t0\t0\nasli\t0.5\t1\nlangkah\t0\t0\t0\nlangkah\t0\t2\t0.5\nlangkah\t1\t1\t0\n" << std::flush;
     std::ofstream log(src.parent_path() / "urutan.log", std::ios::app);
     log << utf8(src.stem()); for (int i = 2; i < argc; ++i) log << '|' << utf8(argv[i]); log << '\n'; log.close();
     const int steps = name.starts_with(L"lama") ? 400 : 8;

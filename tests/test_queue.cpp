@@ -251,6 +251,75 @@ void estimates() {
     check(q.roomProblem().find("Ruang") != std::string::npos, "ruang kurang: " + q.roomProblem());
 }
 
+// "Uji 1 detik": satu detik klip ke berkas sementara, tanpa mengubah antreannya.
+void trial() {
+    const auto d = fresh("uji");
+    const fs::path temp = d / "set/uji";
+    const auto count = [&] { int n = 0; std::error_code e; for (const auto& f : fs::directory_iterator(temp, e)) n += f.is_regular_file(); return n; };
+    const auto args = [&] { std::istringstream s(text(d / "urutan.log")); std::string l, last; while (std::getline(s, l)) last = l; return last; };
+    JobQueue q(d / "set", cli);
+    const int a = q.add(clip(d, L"a")), b = q.add(clip(d, L"lama b")), c = q.add(clip(d, L"gagal c"));
+    check(!q.tryOut(a, 0), "klip yang belum terbaca tidak bisa diuji");
+    for (const int id : {a, b, c}) q.describe(id, 1920, 1080, 60, 10);
+    int told = 0;
+    q.tried = [&](int id) { told = id; };
+    check(q.secondsToTry(*q.find(a)) > 15 && q.secondsToTry(*q.find(a)) < 25, std::format("perkiraan lama uji Kualitas: {:.0f} detik", q.secondsToTry(*q.find(a))));
+    check(q.tryOut(a, 4) && q.testing() == a && !q.running() && q.trial(a)->state == JobState::Running, "uji berjalan, antrean tidak");
+    check(until(q, [&] { return !q.testing(); }) && told == a, "uji selesai dan dikabarkan");
+    const Trial* t = q.trial(a);
+    check(t && t->state == JobState::Done && t->from == 4 && t->to == 5 && fs::exists(t->out) && t->out.parent_path() == fs::absolute(temp) && t->done == 480, "hasil uji ada di folder sementara");
+    check(t->fps == 480 && t->originals.size() == 2 && t->originals[1].same && t->originals[1].time == .5 && t->steps.size() == 3 && t->steps[1].b == 2 && t->steps[1].t == .5f, "isi tiap frame tercatat");
+    check(states(q) == "WWW" && q.find(a)->bytesPerFrame == 25000 && q.find(a)->out.empty(), "klipnya tetap menunggu, ukuran per frame tercatat");
+    check(args().find("--start|4.000000|--seconds|1.000000|") != std::string::npos && args().find("|--langkah|--ekor|0.166667") != std::string::npos && args().find("--batas-mb|0|") != std::string::npos, "perintah: " + args());
+
+    const auto span = [&](double at) { q.tryOut(a, at); const Trial x = *q.trial(a); return std::pair(x.from, x.to); };
+    check(span(9.7) == std::pair(9., 10.), "dekat akhir klip: satu detik terakhir");
+    check(until(q, [&] { return !q.testing(); }) && args().find("--ekor") == std::string::npos, "tidak membaca melewati akhir yang akan dirender");
+    q.trim(a, 2, 2.5);
+    check(!q.trial(a) && !q.testing(), "memotong klip membuang hasil uji");
+    check(span(8) == std::pair(2., 2.5), "di luar potongan: hanya bagian yang akan dirender");
+    q.trim(a, 0, 0);
+    JobSettings s;
+    s.setAmv(true);
+    q.change(a, s);
+    check(!q.trial(a), "mengubah pengaturan membuang hasil uji");
+    q.tryOut(a, 1);
+    until(q, [&] { return !q.testing(); });
+    const std::string l = args();
+    const double limit = std::stod(l.substr(l.find("--batas-mb|") + 11));
+    check(std::abs(limit - 60 * 1.25 / 10.25) < .01, std::format("batas 60 MB untuk 10 detik: {:.2f} MB untuk satu detik", limit));
+    check(q.bytesOf(*q.find(a)) == 60000000, "perkiraan ukuran tetap memakai batasnya");
+    check(count() == 1, std::format("hanya hasil uji terakhir yang disimpan: {} berkas", count()));
+
+    q.tryOut(b, 0);
+    until(q, [&] { return q.trial(b) && q.trial(b)->done > 20; });
+    check(q.trial(a) && q.secondsToTry(*q.find(b)) < 25, "hasil uji klip lain tetap ada selama menguji");
+    q.stopTrial();
+    check(!q.testing() && !q.trial(b) && count() == 1, std::format("uji dibatalkan tanpa sisa: {} berkas", count()));
+    q.tryOut(c, 0);
+    until(q, [&] { return !q.testing(); });
+    check(q.trial(c) && q.trial(c)->state == JobState::Failed && q.trial(c)->message == "Klip rusak di detik 0,5." && states(q) == "WWW", "uji gagal: alasannya ada, klipnya tetap menunggu");
+    q.tryOut(b, 0);
+    q.start();
+    check(!q.testing() && !q.trial(b) && q.running() && !q.tryOut(b, 0), "render membatalkan uji, dan uji ditolak selama merender");
+    until(q, [&] { return q.find(a)->state == JobState::Done; });
+    check(!q.trial(a), "setelah klipnya dirender, hasil ujinya dibuang");
+    check(!q.tryOut(a, 0), "klip yang sudah selesai tidak perlu diuji");
+    q.cancel();
+    until(q, [&] { return !q.running(); });
+    q.tryOut(c, 0);
+    check(q.remove(c) && !q.testing() && !q.trial(c), "menghapus klip menghentikan ujinya");
+    q.tryOut(b, 0);
+    std::ofstream(temp / "77.mp4") << "sisa";
+    {
+        JobQueue again(d / "lain", cli);  // antrean lain tidak menyentuh folder ini
+        check(fs::exists(temp / "77.mp4"), "folder uji milik antrean lain dibiarkan");
+    }
+    q.stopTrial();
+    JobQueue opened(d / "set", cli);
+    check(!count() && !opened.trial(b), "sisa uji dibuang saat aplikasi dibuka");
+}
+
 void real(const fs::path& engine, const fs::path& root) {  // tiga potongan dengan mesin sungguhan, yang kedua rusak
     const auto d = fresh("sungguhan");
     fs::copy(root / "data/buatan/h264_60.mkv", d / "a.mkv");
@@ -283,7 +352,7 @@ int wmain(int argc, wchar_t** argv) {
         TerminateProcess(GetCurrentProcess(), 9);
     }
     here = build.parent_path() / "out/uji-antrean" / fs::path(self).stem();
-    quoting(); order(); tools(); older(); control(); keep(); broken(); estimates(); real(build / "yunploprem-cli.exe", build.parent_path());
+    quoting(); order(); tools(); older(); control(); keep(); broken(); estimates(); trial(); real(build / "yunploprem-cli.exe", build.parent_path());
     std::cout << (fails ? "ADA YANG GAGAL: " + std::to_string(fails) : "SEMUA LOLOS") << "\n";
     if (!fails) fs::remove_all(here);
     return fails != 0;

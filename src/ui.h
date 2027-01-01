@@ -35,6 +35,13 @@ struct Host {                       // yang hanya bisa dilakukan jendela Windows
     bool motion = true;             // false: pengguna mematikan animasi Windows
 };
 
+struct Strip {                      // isi pita frame
+    std::string made;               // satu huruf per frame hasil: a = frame asli, b = buatan AI, d = ditahan
+    struct Hold { double from, to; int frames; };
+    std::vector<Hold> holds;        // lama tiap gambar klip asli bertahan, detik; lebih dari satu frame = tersendat
+};
+Strip stripOf(const Trial&);
+
 class Ui {
 public:
     Ui(JobQueue&, Host&, Viewer&, Prefs&);
@@ -65,6 +72,9 @@ private:
     void preview(ImVec2 a, ImVec2 b);
     void transport(ImVec2 a, ImVec2 b);
     void timeline(ImVec2 a, ImVec2 b, const Job&);
+    void strip(ImVec2 a, ImVec2 b, const Trial&);
+    const Trial* tested() const;                                         // hasil uji klip yang dipilih; nullptr = belum ada
+    void tryOut();
     void presets(ImVec2 corner);
     void pages(ImVec2 a, ImVec2 b);
     void later();

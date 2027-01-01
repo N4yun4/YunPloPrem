@@ -15,6 +15,7 @@ struct RenderOptions {
     EngineKind engine = EngineKind::VfgHigh;
     EnginePaths paths;
     double start = 0, seconds = 0;       // seconds 0 = sampai habis
+    double tail = 0;                     // detik sesudah potongan yang ikut dibaca, supaya frame terakhirnya punya tujuan gerak
     bool planOnly = false;               // hanya menghitung, tanpa membuat atau menyimpan frame
     int64_t vramMiB = 0;                 // khusus uji: mesin yang butuh lebih dari ini gagal di tengah render
 };
@@ -33,6 +34,7 @@ struct Watcher {
     std::function<void(int64_t done, int64_t total)> progress = [](int64_t, int64_t) {};  // dari thread penyimpan; menahannya menjeda render
     std::function<void(const GpuBuf& nv12, const VideoInfo&)> picture = [](const GpuBuf&, const VideoInfo&) {};  // tiap frame yang disimpan, NV12 8 bit
     std::function<void(const std::filesystem::path&)> writing = [](const std::filesystem::path&) {};  // berkas .part yang dibuat
+    std::function<void(double time, bool same)> source = [](double, bool) {};     // tiap frame klip sebelum dipakai step; same: kembar dengan sebelumnya
     std::function<void(const Step&)> step = [](const Step&) {};                  // isi tiap frame hasil, dari thread mesin
 };
 

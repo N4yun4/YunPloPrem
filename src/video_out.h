@@ -6,6 +6,8 @@
 
 enum class Codec { H264, Hevc, Av1 };
 
+constexpr double kRateBuffer = .25;  // detik; penyangga laju encoder kalau ada batas ukuran
+
 struct OutOptions {
     Codec codec = Codec::H264;
     bool slowmo = false;   // frame yang sama ditulis sebagai 60 fps, tanpa suara

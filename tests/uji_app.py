@@ -1,12 +1,13 @@
 """Uji jendela YunPloPrem.exe tanpa menampilkannya: tombol ditekan lewat skrip --uji, hasilnya diperiksa di berkas dan antrean.
 
-python tests/uji_app.py [alur|kendali|atur|fps|rusak|pratinjau|putar|antrean|setelan|gambar ...] [--exe build/YunPloPrem.exe]
+python tests/uji_app.py [alur|kendali|atur|fps|rusak|pratinjau|putar|antrean|setelan|uji|ujilain|gambar ...] [--exe build/YunPloPrem.exe]
 """
 import argparse
 import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -451,6 +452,208 @@ detik 0.3
     check((s["bunyi"], s["ukuran_tampilan"]) == ("0", "100"), "baris rusak diabaikan, yang benar tetap dipakai")
 
 
+def decode(file, first, count):
+    """Kecerahan frame first sampai first + count, dibaca ffmpeg."""
+    tool = next((ROOT / "third_party/ffmpeg").glob("*/bin/ffmpeg.exe"))
+    v = cv2.VideoCapture(str(file))
+    w, h = int(v.get(cv2.CAP_PROP_FRAME_WIDTH)), int(v.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    r = subprocess.run([tool, "-v", "error", "-i", file, "-vf", f"select='between(n,{first},{first + count - 1})'", "-fps_mode", "passthrough", "-pix_fmt", "gray", "-f", "rawvideo", "-"], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.uint8).reshape(-1, h, w)
+
+
+def kinds(rows):
+    """Jenis tiap frame hasil menurut mesin, dihitung ulang di sini: a asli, b buatan AI, d ditahan."""
+    source = [r[2] == "1" for r in rows if r[0] == "asli"]
+    out, last = "", None
+    for a, b in ((int(r[1]), int(r[2])) for r in rows if r[0] == "langkah"):
+        out += "b" if a != b else "a" if a != last and not source[a] else "d"
+        last = a if a == b else last
+    return out
+
+
+def trial():
+    """Uji 1 detik: sama dengan render penuh, pita frame, batal, dan dibuang saat pengaturan berubah."""
+    d = folder("uji")
+    a = d / "a.mp4"
+    os.link(ROOT / "data/klip/video_v12.mp4", a)
+    out = play(d, f"""seret {a}
+tunggu gambar
+klik mode.cepat
+klik waktu.10
+tunggu pratinjau
+tekan I
+klik waktu.30
+tunggu pratinjau
+tekan O
+klik waktu.20
+tunggu pratinjau
+arahkan uji
+gambar {d / 'tawar.bmp'}
+klik uji
+tunggu ada:uji.batal
+tunggu maju-uji
+gambar {d / 'jalan.bmp'}
+tunggu hasil
+detik 0.4
+cetak
+klik putar
+tunggu pratinjau
+cetak-pita
+gambar {d / 'pita.bmp'}
+klik pita
+tunggu pratinjau
+cetak
+ukuran 960 640 1
+gambar {d / 'pita_kecil.bmp'}
+ukuran 1600 900 1
+salin-uji {d / 'uji.mp4'}
+klik mulai
+tunggu berhenti
+tunggu hasil
+cetak
+""")
+    v = views(out)
+    strip = next(l.split("\t")[1:] for l in out.splitlines() if l.startswith("pita\t"))
+    full, short = Path(queue(d)[0]["out"]), d / "uji.mp4"
+    start, first = float(strip[0]), float(queue(d)[0]["from"])
+    check(v[0][4] == 1 and v[0][6] == 1 and v[0][3] == 480 and start <= v[0][0] < start + 1, f"uji selesai: satu detiknya langsung diputar, {v[0]}")
+    at = round((start - first) * 480)
+    check(frames(short) == (480, 480) and abs(at / 480 - (start - first)) < 1e-4, f"uji: {frames(short)}, mulai di frame {at} dari render penuh")
+    # Isinya dibandingkan persis lewat langkah mesin; gambarnya lewat hasil yang sudah dikompres. Dua kompresi dari gambar yang sama
+    # berbeda sekitar 45 dB di adegan yang penuh butiran, jadi mutunya juga dibandingkan dengan frame klip aslinya.
+    plan = lambda *cut: subprocess.Popen([ROOT / "build/yunploprem-cli.exe", a, "--start", *cut, "--rencana", "--untuk-aplikasi", "--langkah"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+    runs = [plan(f"{start:.6f}", "--seconds", "1", "--ekor", "0.166667"), plan(queue(d)[0]["from"], "--seconds", f"{float(queue(d)[0]['to']) - first:.6f}")]
+    rows = [[l.rstrip("\n").split("\t") for l in r.stdout] for r in runs]
+    want = kinds(rows[0])
+    steps = [[(int(r[1]), int(r[2]), round(float(r[3]), 4)) for r in x if r[0] == "langkah"] for x in rows]
+    skip = at // 8
+    check(at % 8 == 0 and steps[0][48:] == [(p - skip, q - skip, t) for p, q, t in steps[1][at + 48:at + 480]], "isi tiap frame persis sama dengan render penuh, setelah 6 frame klip pertama")
+    with ThreadPoolExecutor() as pool:
+        x, y, z = pool.map(lambda w: decode(*w), [(short, 0, 480), (full, at, 480), (a, round(start * 60), 60)])
+    db = [cv2.PSNR(p, q) for p, q in zip(x, y)][48:]
+    both = [(cv2.PSNR(x[i], z[i // 8]), cv2.PSNR(y[i], z[i // 8])) for i in range(48, 480, 8)]
+    (mean, low), (mean2, low2) = ((np.mean(k), min(k)) for k in zip(*both))
+    check(min(db) >= 44.9 and np.mean(db) > 46 and abs(mean - mean2) < .5 and low > low2 - 1, f"gambarnya: paling rendah {min(db):.2f} dB, rata-rata {np.mean(db):.1f}; dibanding klip asli, uji {mean:.1f} (terendah {low:.1f}) dan render penuh {mean2:.1f} ({low2:.1f})")
+    check(strip[1] == want and len(want) == 480, f"pita: {len(strip[1])} kotak, asli {want.count('a')}, AI {want.count('b')}, ditahan {want.count('d')}")
+    img = cv2.imdecode(np.fromfile(d / "pita.bmp", np.uint8), cv2.IMREAD_COLOR).astype(int)
+    drawn = [b.split(",") for b in strip[3].split()]
+    def named(c):  # BGR di layar
+        return "b" if c[0] > c[2] + 25 else "a" if c.min() > 215 else "d"
+    got = "".join(named(img[int(float(y)), int(float(x))]) for _, x, y in drawn)
+    n0 = int(drawn[0][0])
+    check(len(drawn) > 50 and got == want[n0:n0 + len(drawn)], f"warna di layar sesuai untuk {len(drawn)} kotak yang tampil")
+    check(abs(v[1][0] - start - .5 * len(drawn) / 480 - n0 / 480) < 3 / 480, f"klik di tengah pita memindah posisi putar: {v[1][0]:.4f}")
+    check(v[2][6] == 1 and v[2][3] == frames(full)[0] and not list((d / "set/uji").glob("*")), "setelah dirender: hasil penuh yang tampil, hasil uji dibuang")
+
+    b = clip(d, "b.mkv")
+    out = play(d, f"""seret {b}
+tunggu gambar
+klik klip2
+klik mode.cepat
+tekan U
+tunggu maju-uji
+klik uji.batal
+tunggu tanpa:uji.batal
+detik 0.3
+cetak
+klik uji
+tunggu hasil
+klik fps.240
+tunggu tanpa:pita
+""")
+    check(views(out)[0][6] == 0, "uji dibatalkan: tidak ada hasil")
+    play(d, "klik klip2\nklik uji\ntunggu ada:uji.batal\ntunggu maju-uji\nmati\n", code=9)
+    play(d, "detik 0.1\n")
+    check(states(d) == "DW" and not list((d / "set/uji").glob("*")), "mati paksa saat menguji: sisanya dibuang saat dibuka lagi")
+    out = play(d, f"""seret {b}
+seret {a}
+tunggu gambar
+klik klip3
+klik mode.cepat
+klik fps.120
+klik waktu.70
+tunggu pratinjau
+klik uji
+tunggu hasil
+klik klip4
+klik klip3
+tunggu hasil
+cetak
+cetak-pita
+klik mulai
+tunggu tanpa:uji
+klik batalkan
+tunggu berhenti
+""")
+    check(views(out)[0][6] == 1 and views(out)[0][3] == 120, "pindah klip lalu kembali: hasil uji masih ada")
+    for f in sorted(d.glob("*.bmp")):
+        cv2.imwrite(str(f.with_suffix(".png")), cv2.imdecode(np.fromfile(f, np.uint8), cv2.IMREAD_COLOR))
+
+
+def others():
+    """Uji 1 detik untuk klip tersendat, slow-mo, 59,94 fps, batas ukuran, dan perkiraan waktu Kualitas."""
+    d = folder("ujilain")
+    tool = next((ROOT / "third_party/ffmpeg").glob("*/bin/ffmpeg.exe"))
+    a, b = d / "sendat.mp4", clip(d, "b.mp4", "h264_5994.mp4")
+    # Gerakan 30 fps di berkas 60 fps: tiap gambar muncul dua kali.
+    subprocess.run([tool, "-v", "error", "-ss", "5.5", "-t", "3", "-i", ROOT / "data/klip/video_v12.mp4", "-vf", "fps=30,fps=60", "-an", "-c:v", "h264_nvenc", "-cq", "18", a], check=True)
+    out = play(d, f"""seret {a}
+tunggu gambar
+klik mode.cepat
+klik simpan.slowmo
+klik waktu.40
+tunggu pratinjau
+klik uji
+tunggu hasil
+klik putar
+tunggu pratinjau
+cetak
+cetak-pita
+gambar {d / 'sendat.bmp'}
+salin-uji {d / 'slowmo.mp4'}
+ukuran 1920 1080 1
+gambar {d / 'besar.bmp'}
+ukuran 1440 960 1.5
+gambar {d / 'skala150.bmp'}
+ukuran 1600 900 1
+tekan Kanan
+tunggu pratinjau
+cetak
+""")
+    v, strip = views(out), out.split("pita\t")[1].split("\n")[0].split("\t")
+    holds = strip[2].split()
+    check(frames(d / "slowmo.mp4") == (480, 60) and v[0][3] == 480 and v[1][2] == v[0][2] + 1 and abs(v[1][0] - v[0][0]) < 2 / 480, f"slow-mo: {frames(d / 'slowmo.mp4')}, satu panah satu frame hasil")
+    check(holds.count("2") >= 28 and len(holds) <= 32 and strip[1].count("d") < 30, f"klip 30 fps di berkas 60 fps: {holds.count('2')} gambar bertahan dua frame, {strip[1].count('d')} ditahan (awal potongan dan satu cut)")
+    img = cv2.imdecode(np.fromfile(d / "sendat.bmp", np.uint8), cv2.IMREAD_COLOR).astype(int)
+    _, x, y = strip[3].split()[12].split(",")  # delapan kotak pertama: uji bisa mulai di tengah gambar kembar
+    c = img[int(float(y)) - 26, int(float(x))]
+    check(c[2] > c[0] + 60, f"kotak atasnya kuning: {c}")
+    out = play(d, f"""seret {b}
+tunggu gambar
+klik klip2
+klik mode.cepat
+klik jenis.amv
+klik uji
+tunggu hasil
+cetak
+salin-uji {d / 'ntsc.mp4'}
+""")
+    v, n = views(out)[0], frames(d / "ntsc.mp4")
+    length = float(queue(d)[1]["seconds"])
+    most = 60e6 * 1.25 / (length + .25) if length > 1 else 60e6
+    size = (d / "ntsc.mp4").stat().st_size
+    check(v[6] == 1 and n[1] in (479, 480) and abs(n[0] - min(1, length) * 479.52) <= 8 and size <= most, f"59,94 fps dengan batas ukuran: {n}, {size / 1e6:.1f} MB dari paling banyak {most / 1e6:.1f}")
+    os.link(ROOT / "data/klip/video_v12.mp4", d / "c.mp4")
+    script = f"seret {d / 'c.mp4'}\ntunggu gambar\nklik klip3\nklik jenis.amv\nklik waktu.50\ntunggu pratinjau\ncetak-kira\nklik uji\ntunggu hasil\ncetak-kira\nsalin-uji {d / 'amv.mp4'}\n"
+    t = [tuple(map(float, l.split("\t")[1:])) for l in play(d, script).splitlines() if l.startswith("kira\t")]
+    took = t[1][1] - t[0][1]
+    check(.6 < t[0][0] / took < 1.6, f"Kualitas: diperkirakan {t[0][0]:.1f} detik, sebenarnya {took:.1f}")
+    size, most = (d / "amv.mp4").stat().st_size, 60e6 * 1.25 / (float(queue(d)[2]["seconds"]) + .25)
+    check(.6 * most < size <= most, f"batas 60 MB dibagi menurut lama klip: satu detik {size / 1e6:.2f} MB dari paling banyak {most / 1e6:.2f}")
+    for f in d.glob("*.bmp"):
+        cv2.imwrite(str(f.with_suffix(".png")), cv2.imdecode(np.fromfile(f, np.uint8), cv2.IMREAD_COLOR))
+
+
 def pictures():
     """Gambar jendela untuk dilihat, dan tidak ada tombol yang keluar layar atau bertumpuk pada ukuran kecil."""
     d = folder("gambar")
@@ -475,7 +678,7 @@ def pictures():
         cv2.imwrite(str(f.with_suffix(".png")), img)
 
 
-parts = {"alur": flow, "kendali": control, "atur": options, "fps": rates, "rusak": broken, "pratinjau": preview, "putar": smooth, "antrean": lists, "setelan": prefs, "gambar": pictures}
+parts = {"alur": flow, "kendali": control, "atur": options, "fps": rates, "rusak": broken, "pratinjau": preview, "putar": smooth, "antrean": lists, "setelan": prefs, "uji": trial, "ujilain": others, "gambar": pictures}
 for name in args.bagian or parts:
     parts[name]()
 print(f"ADA YANG GAGAL: {fails}" if fails else "SEMUA LOLOS")

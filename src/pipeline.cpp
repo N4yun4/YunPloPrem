@@ -142,8 +142,15 @@ int64_t needMiB(EngineKind kind, bool half, const VideoInfo& v) {
 
 Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, std::stop_token stop, const Watcher& watch) {
     Report r;
-    const auto in = VideoIn::open(o.source, o.start, o.seconds);
-    const VideoInfo& v = in->info();
+    const bool tail = o.tail > 0 && o.seconds > 0;
+    const auto in = VideoIn::open(o.source, o.start, tail ? o.seconds + o.tail : o.seconds);
+    VideoInfo v = in->info();
+    if (tail) {  // akhir potongannya sendiri, seperti yang dihitung VideoIn tanpa ekor
+        const auto at = in->times();
+        const auto end = std::lower_bound(at.begin() + 1, at.end() - 1, at[0] + o.seconds - 1e-4);
+        v.frames = end - at.begin();
+        v.duration = *end;
+    }
     TimelineOptions time = o.time;
     time.target = outputFps(v.fps, o.target);
     Timeline line(time);
@@ -202,6 +209,7 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
         guarded([&] {
             auto emit = [&] {
                 for (const Step& s : line.drain()) {
+                    if (tail && r.frames == total) return;
                     ++r.frames;
                     watch.step(s);
                     if (o.vramMiB && need > o.vramMiB && r.frames == 40) GpuBuf(size_t(1) << 45);  // khusus uji: memori habis di tengah jalan
@@ -210,9 +218,11 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
                 }
                 maker.release(line.oldestNeeded());
             };
-            while (auto f = sources.pop()) {
+            while (auto f = tail && r.frames == total ? std::nullopt : sources.pop()) {
                 times.push_back((*f)->time);
+                const int64_t same = line.duplicates();
                 line.push((*f)->index, (*f)->time, (*f)->duration, choice.engine->small(**f));
+                if ((*f)->time < v.duration - 1e-6) watch.source((*f)->time, line.duplicates() != same);
                 if (!o.planOnly) maker.add(std::move(*f));
                 emit();
             }
@@ -220,6 +230,7 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
             line.finish();
             emit();
             pictures.close();
+            sources.stop();  // ekor yang belum terbaca tidak diperlukan
         });
     }
     if (error) std::rethrow_exception(error);

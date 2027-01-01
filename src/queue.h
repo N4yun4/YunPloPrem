@@ -25,6 +25,20 @@ struct Job {
     double length() const { return std::max(0., (to > 0 ? to : seconds) - from); }
 };
 
+struct Original { double time; bool same; };   // satu frame klip, detik sejak awal uji; same: kembar dengan sebelumnya
+
+struct Trial {                            // "Uji 1 detik" satu klip
+    JobState state = JobState::Running;   // Running, Done, atau Failed
+    double from = 0, to = 0;              // detik klip asli
+    double fps = 0;                       // frame hasil per detik klip asli
+    int64_t done = 0, total = 0;
+    std::string message;
+    std::vector<std::string> notes;
+    std::filesystem::path out;
+    std::vector<Original> originals;
+    std::vector<Step> steps;              // isi tiap frame hasil; a dan b menunjuk originals
+};
+
 struct GpuUse { int load = 0, usedMiB = 0, totalMiB = 0, celsius = 0; };  // totalMiB 0 = belum diketahui
 
 // Dipakai dari satu thread. Panggil poll() secara berkala.
@@ -53,6 +67,15 @@ public:
     void cancel();                             // klip yang berjalan dibatalkan, sisanya tetap menunggu
     bool poll();                               // true: ada yang berubah
     bool running() const, paused() const;
+
+    // "Uji 1 detik" mulai dari detik ke-`at`, di dalam potongan yang akan dirender. Hasilnya di folder/uji dan dibuang
+    // begitu pengaturan klip berubah, klipnya selesai dirender, atau aplikasi dibuka lagi. false: tidak bisa sekarang.
+    bool tryOut(int id, double at);
+    void stopTrial();                          // seketika; yang sudah selesai tetap ada
+    int testing() const;                       // id klip yang sedang diuji; 0 = tidak ada
+    const Trial* trial(int id) const;
+    double secondsToTry(const Job&) const;     // perkiraan sisa, atau lama seluruhnya kalau belum berjalan; -1 = belum diketahui
+    std::function<void(int id)> tried;         // uji selesai atau gagal
 
     const std::vector<Job>& jobs() const;
     const Job* find(int id) const;

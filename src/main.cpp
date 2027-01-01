@@ -97,6 +97,7 @@ RenderOptions parse(int argc, wchar_t** argv) {
         else if (name == "--out") o.out = rawValue;
         else if (name == "--start") o.start = number(name, value, 0, 1e6, false);
         else if (name == "--seconds") o.seconds = number(name, value, 0.001, 1e6, false);
+        else if (name == "--ekor") o.tail = number(name, value, 0, 10, false);  // dipakai "Uji 1 detik"
         else if (name == "--uji-disk") o.save.fullAfter = int64_t(number(name, value, 1, 1e15, true));   // dua pilihan ini hanya untuk tests/uji_cli.py
         else if (name == "--uji-vram") o.vramMiB = int64_t(number(name, value, 1, 1e6, true));
         else wrong(name + " tidak dikenal.");
@@ -240,7 +241,10 @@ int runForApp(int argc, wchar_t** argv, bool steps) try {
         if (now - shown >= std::chrono::milliseconds(100) || done == total) { shown = now; line("maju", done, total); }
         gate.pass(stopper.get_token());
     };
-    if (steps) w.step = [](const Step& s) { line("langkah", s.a, s.b, s.t); };
+    if (steps) {
+        w.source = [](double t, bool same) { line("asli", t, int(same)); };
+        w.step = [](const Step& s) { line("langkah", s.a, s.b, s.t); };
+    }
     // Dua kali per detik: frame yang baru jadi untuk ditampilkan, dan keadaan GPU.
     std::unique_ptr<ShareOut> live;
     std::chrono::steady_clock::time_point pictured, asked;

@@ -4,6 +4,8 @@
 
 - Jendela `YunPloPrem.exe` bergaya kaca: antrean, pengaturan per klip, jeda, lanjut, dan batal. Antrean kembali setelah aplikasi ditutup atau mati.
 - Pratinjau: asli dan hasil dibandingkan dengan garis geser di waktu yang sama, laju 1x sampai 1/16, dan maju satu frame hasil.
+- "Uji 1 detik" (tombol U): satu detik dari posisi putar dirender ke berkas sementara lalu diputar, tanpa mengubah antrean.
+- Pita frame di hasil uji: isi tiap frame hasil, dan bagian klip asli yang tersendat.
 - Potong awal dan akhir klip, preset, pilih beberapa klip, gandakan, urutkan, ulangi yang gagal, dan hapus yang selesai.
 - Selama render: frame yang baru jadi, kemajuan seluruh antrean, beban GPU, suhu, dan VRAM. Kemajuan juga tampil di taskbar.
 - Halaman Pengaturan: bawaan klip baru, tindakan setelah selesai, jeda saat disk hampir habis, pemberitahuan, bunyi, ukuran tampilan, pintasan, dan keterangan versi.
@@ -11,6 +13,7 @@
 - Ikon aplikasi, letak jendela yang diingat, dan catatan render.
 - Fps hasil bisa digeser dari 120 sampai 960 per 60, atau diketik dari 24 sampai 960.
 - Program baris perintah berganti nama menjadi `yunploprem-cli.exe`.
+- Perbaikan: garis banding bisa meleset sampai satu frame klip kalau potongannya tidak mulai tepat di sebuah frame.
 - Perbaikan: suara potongan klip bisa 17 ms lebih panjang daripada gambarnya.
 
 ## v0.2.0 (1 Januari 2027)

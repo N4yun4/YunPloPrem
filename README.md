@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: menuju v0.3.0.** Mengantre, merender, membandingkan asli dan hasil, dan halaman Pengaturan sudah bisa dipakai. "Uji 1 detik" dan folder siap pakai belum ada.
+**Status: menuju v0.3.0.** Mengantre, merender, membandingkan asli dan hasil, "Uji 1 detik", dan halaman Pengaturan sudah bisa dipakai. Folder siap pakai belum ada.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
@@ -15,14 +15,14 @@ Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terut
 | Program baris perintah | `src/main.cpp`, `src/pipeline.*` | selesai |
 | Antrean | `src/queue.*`, `src/worker.*` | selesai |
 | Pratinjau | `src/serve.*`, `src/player.*`, `src/picture.*`, `src/viewer.*` | selesai |
-| Jendela dan Pengaturan | `src/app.cpp`, `src/ui*.cpp`, `src/prefs.*` | selesai, "Uji 1 detik" belum |
+| Jendela dan Pengaturan | `src/app.cpp`, `src/ui*.cpp`, `src/prefs.*` | selesai |
 
 - Riset fitur jendela dan Pengaturan: [docs/riset-fitur-aplikasi.md](docs/riset-fitur-aplikasi.md)
 - Riwayat versi: [CHANGELOG.md](CHANGELOG.md)
 
 ## Pakai
 
-Buka `build\YunPloPrem.exe`, seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Setelah selesai, geser garis di gambar untuk membandingkan asli dan hasil; Spasi memutar, panah memindah satu frame. Semua pintasan ada di Pengaturan (roda gigi di kanan atas).
+Buka `build\YunPloPrem.exe`, seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Untuk melihat hasilnya dulu, tekan "Uji 1 detik": satu detik dari posisi putar dirender lalu langsung diputar, dan pita frame di bawahnya menunjukkan frame mana yang asli (putih), buatan AI (biru), atau ditahan (abu-abu). Setelah selesai, geser garis di gambar untuk membandingkan asli dan hasil; Spasi memutar, panah memindah satu frame. Semua pintasan ada di Pengaturan (roda gigi di kanan atas).
 
 Tanpa jendela:
 

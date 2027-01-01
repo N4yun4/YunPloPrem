@@ -21,7 +21,7 @@ public:
     bool ended();                  // proses sudah selesai dan semua kejadiannya sudah diambil
     int exitCode() const;
     void send(const char* word);   // jeda, lanjut, batal
-    void kill();                   // berhenti seketika; hanya untuk proses yang tidak menulis berkas
+    void kill();                   // berhenti seketika; hanya untuk proses yang tidak menulis berkas pengguna
 
 private:
     struct Impl;

@@ -33,12 +33,15 @@ public:
     void play(bool);
     bool playing() const;
     void go(double t);
+    void replay();                       // putar potongannya dari awal
     void step(int frames);               // per frame hasil, atau per frame asli kalau belum ada hasil
     double rate = 1. / 8;
 
     uint64_t before() const, after() const, live() const;   // ID3D11ShaderResourceView*; 0 = belum ada
     float aspect() const;
     double time() const, duration() const;                  // duration 0 = belum diketahui
+    double start() const;                // waktu frame pertama potongan: klipnya tidak selalu punya frame tepat di `from`
+    double still() const;                // awal frame klip asli yang tampil pada posisi sekarang
     int64_t frame() const, frames() const;                  // frame hasil (atau asli) yang tampil, dari 0
     bool watching() const;               // sedang atau baru saja diputar atau digeser
     bool opening() const;

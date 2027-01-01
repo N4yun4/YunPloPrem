@@ -216,9 +216,13 @@ void Ui::draw(float scale) {
         pages({left, top}, {right, barTop - gap});
         bar({left, barTop}, {right, bottom});
     } else {
-        const float x = wide_ ? left : side + gap, tools = selected_ ? barTop - gap - 56 * s_ : barTop;
+        const float x = wide_ ? left : side + gap, tools = selected_ ? barTop - gap - (tested() ? 142 : 56) * s_ : barTop;
         preview({x, top}, {right, tools - gap});
-        if (selected_) transport({x, tools}, {right, barTop - gap});
+        if (selected_) {
+            panel({x, tools}, {right, barTop - gap}, 18);
+            transport({x, tools}, {right, tools + 56 * s_});
+            if (const Trial* t = tested()) strip({x + 18 * s_, tools + 56 * s_}, {right - 18 * s_, barTop - gap - 14 * s_}, *t);
+        }
         if (!wide_) {
             list({left, top}, {side, set - gap});
             settings({left, set}, {side, bottom});
@@ -570,6 +574,12 @@ void Ui::bar(ImVec2 a, ImVec2 b) {
     float right = b.x - 16 * s_, w = 0;
     std::string head, more;
     ImU32 color = kDim;
+    auto progress = [&](double part) {
+        const ImVec2 l{a.x + 18 * s_, b.y - 7 * s_}, m{b.x - 18 * s_, b.y - 4 * s_};
+        ImDrawList* d = ImGui::GetWindowDrawList();
+        d->AddRectFilled(l, m, IM_COL32(255, 255, 255, 30), 1.5f * s_);
+        if (part > 0) d->AddRectFilled(l, {l.x + (m.x - l.x) * float(part), m.y}, kAccent, 1.5f * s_);
+    };
     if (queue_.running()) {
         const auto now = std::find_if(jobs.begin(), jobs.end(), [](const Job& j) { return j.state == JobState::Running || j.state == JobState::Paused; });
         if (pill("batalkan", "Batalkan", {right, top}, false, true, &w)) queue_.cancel();
@@ -589,24 +599,39 @@ void Ui::bar(ImVec2 a, ImVec2 b) {
             }
             const char* after[] = {"", ", lalu aplikasi ditutup", ", lalu PC tidur", ", lalu PC dimatikan"};
             head += after[int(then)];
-            const double part = queue_.progress();
-            const ImVec2 l{a.x + 18 * s_, b.y - 7 * s_}, m{b.x - 18 * s_, b.y - 4 * s_};
-            ImDrawList* d = ImGui::GetWindowDrawList();
-            d->AddRectFilled(l, m, IM_COL32(255, 255, 255, 30), 1.5f * s_);
-            if (part > 0) d->AddRectFilled(l, {l.x + (m.x - l.x) * float(part), m.y}, kAccent, 1.5f * s_);
+            progress(queue_.progress());
         }
     } else {
-        if (pill("mulai", !waiting && again ? "Ulangi render" : "Mulai render", {right, top}, true, waiting + again > 0, &w)) begin();
+        if (pill("mulai", !waiting && again ? "Ulangi render" : "Mulai render", {right, top}, true, waiting + again > 0, &w)) { begin(); return; }
         right -= w;
+        const int busy = queue_.testing();
+        const Job* j = queue_.find(busy ? busy : selected_);
+        bool over = false;
+        if (busy) {
+            if (pill("uji.batal", "Batalkan uji", {right - 10 * s_, top}, false, true, &w)) { queue_.stopTrial(); return; }
+            right -= w + 10 * s_;
+        } else if (j && j->state != JobState::Done && page_ < 0) {
+            const bool ok = j->width && picture_.problem.empty();
+            if (pill("uji", "Uji 1 detik", {right - 10 * s_, top}, false, ok, &w)) { tryOut(); return; }
+            over = ok && ImGui::IsItemHovered();
+            right -= w + 10 * s_;
+        }
         if (waiting) {
             head = std::format("{} klip menunggu", waiting);
             const double left = queue_.secondsLeft();
             double bytes = 0;
-            for (const Job& j : jobs) if (j.state == JobState::Waiting) bytes += double(std::max<int64_t>(0, queue_.bytesOf(j)));
+            for (const Job& k : jobs) if (k.state == JobState::Waiting) bytes += double(std::max<int64_t>(0, queue_.bytesOf(k)));
             if (left > 0) more = "Sekitar " + clock(left) + (bytes > 0 ? " dan " + size(bytes) : "");
         } else if (done) head = again ? std::format("{} selesai, {} belum", done, again) : std::format("{} klip selesai", done);
         else head = again ? std::format("{} klip belum selesai", again) : "";
-        if (const std::string p = queue_.roomProblem(); !p.empty()) { more = p; color = kAccent; }
+        if (busy) {
+            const Trial& t = *queue_.trial(busy);
+            const double left = queue_.secondsToTry(*j);
+            head = jobs.size() > 1 ? "Menguji 1 detik " + utf8(j->source.filename()) : "Menguji 1 detik";
+            more = (t.done ? "Sisa " : "Menyiapkan, sekitar ") + clock(left);
+            progress(t.total ? double(t.done) / double(t.total) : 0);
+        } else if (over) more = "Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar " + clock(queue_.secondsToTry(*j)) + ".";
+        else if (const std::string p = queue_.roomProblem(); !p.empty()) { more = p; color = kAccent; }
         else if (!queue_.notice().empty()) { more = queue_.notice(); color = kAccent; }
         else if (!broken_.empty()) { more = broken_; color = kAccent; }
     }

@@ -29,7 +29,6 @@ constexpr int kGop = 60;
 constexpr int64_t kAudioRate = 320'000;
 constexpr double kForever = std::numeric_limits<double>::infinity();
 constexpr double kAhead = 0.5;             // suara ditulis paling jauh setengah detik di depan gambar
-constexpr double kBuffer = 0.25;           // detik; penyangga laju encoder
 constexpr int64_t kPacketCost = 16;        // catatan MP4 per paket, dibulatkan ke atas
 constexpr int64_t kH264Blocks = 16'711'680;  // batas H.264 level 6.2: blok 16x16 per detik
 
@@ -310,9 +309,9 @@ struct VideoOut::Impl {
     void setRate() {
         const double left = std::max<double>(double(budget - used), double(budget) * .005);
         // Encoder boleh melebihi lajunya sebanyak isi penyangga, jadi penyangga itu ikut dihitung.
-        const double rate = left * 8 / (double(std::max<int64_t>(1, expected - received)) / av_q2d(fps) + kBuffer);
+        const double rate = left * 8 / (double(std::max<int64_t>(1, expected - received)) / av_q2d(fps) + kRateBuffer);
         encoder->rc_max_rate = int64_t(std::clamp(rate, 50'000., 400e6));
-        encoder->rc_buffer_size = int(double(encoder->rc_max_rate) * kBuffer);
+        encoder->rc_buffer_size = int(double(encoder->rc_max_rate) * kRateBuffer);
     }
 
     void openEncoder() {

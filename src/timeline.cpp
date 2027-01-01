@@ -27,7 +27,7 @@ constexpr double kEdge = 1e-4;          // detik; lebih dekat dari ini = waktu y
 
 [[noreturn]] void bad(const std::string& why) { throw std::invalid_argument(why); }
 
-struct Change { double diff = 0, light = 0, calm = 0; };  // terhadap frame unik sebelumnya
+struct Change { double diff = 0, light = 0, calm = 0, worst = 0; };  // terhadap frame unik sebelumnya
 
 struct Frame {
     int64_t index;
@@ -221,7 +221,7 @@ struct Timeline::Impl {
             const Node& f = line[sifted];
             if (!sifted || f.first || f.slow) { ++sifted; continue; }
             const Node& before = line[sifted - 1];
-            auto small = [&](const Node& big) { return f.change.diff <= kHeld * big.change.diff; };
+            auto small = [&](const Node& big) { return f.change.diff <= kHeld * big.change.diff || (f.change.worst <= kHeld * big.change.worst && f.change.diff <= .6 * big.change.diff); };
             bool held = before.first || small(before);
             for (size_t i = sifted + 1; held; ++i) {
                 if (i >= judged && !(closed && judged == line.size())) return;  // belum tahu gambar berikutnya
@@ -392,7 +392,7 @@ void Timeline::push(int64_t index, double time, double duration, const SmallLuma
         }
         m.same += !f.changed;
         f.fresh = f.changed || !m.opt.dedupe;
-        f.change = {c.mean, c.light, c.calm};
+        f.change = {c.mean, c.light, c.calm, c.worst};
     }
     if (f.changed || slow) m.last = img;
     if (m.count) {

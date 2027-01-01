@@ -312,10 +312,10 @@ static void even() {
     }
 
     // Anime: kamera bergeser tiap frame, tokohnya digambar tiap 2 sampai 4 frame. Atau gambar yang ditahan berisi derau kompresi.
-    struct Held { const char* name; double fps; int cels; bool pan; std::vector<int> film; };  // film[i]: frame film di frame sumber i
+    struct Held { const char* name; double fps; int cels; bool pan; std::vector<int> film; int wide = 200; };  // film[i]: frame film di frame sumber i
     for (const auto& c : {Held{"kamera bergeser, tokoh tiap 2", 24, 2, true, sampled(60, 200)}, Held{"kamera bergeser, tokoh tiap 3", 24, 3, true, sampled(60, 200)},
                           Held{"kamera bergeser, tokoh tiap 4", 24, 4, true, sampled(60, 200)}, Held{"kamera bergeser, film di 30 fps", 30, 2, true, sampled(48, 200)},
-                          Held{"kamera bergeser, film di 60 fps", 60, 2, true, sampled(24, 400)}, Held{"ditahan 4 frame, berderau", 60, 4, false, sampled(60, 400)},
+                          Held{"kamera bergeser, film di 60 fps", 60, 2, true, sampled(24, 400)}, Held{"kamera bergeser, tokohnya kecil", 24, 2, true, sampled(60, 200), 60}, Held{"ditahan 4 frame, berderau", 60, 4, false, sampled(60, 400)},
                           Held{"ditahan 8 frame, berderau", 60, 8, false, sampled(60, 400)}}) {
         std::vector<int> pos;
         for (const int f : c.film) pos.push_back(f / c.cels);
@@ -323,7 +323,7 @@ static void even() {
             const int film = c.film[size_t(i)];
             SmallLuma s = scene(1, c.pan ? film : 0);
             const SmallLuma who = scene(3, pos[size_t(i)] * 20);
-            for (int y = 0; y < 270; ++y) std::copy_n(who.px.begin() + y * 480 + 140, 200, s.px.begin() + y * 480 + 140);
+            for (int y = 0; y < 270; ++y) std::copy_n(who.px.begin() + y * 480 + 140, c.wide, s.px.begin() + y * 480 + 140);
             if (!c.pan) for (size_t k = 0; k < s.px.size() / 10; ++k) s.px[k] = uint8_t(s.px[k] + (uint32_t(k * 31 + size_t(i) * 7919) * 2654435761u >> 29) % 6);
             return s;
         }), {k480});

@@ -1,5 +1,9 @@
 # Riwayat versi
 
+## Belum dirilis
+
+- File setup `YunPloPrem-0.3.0-setup.exe` (`.\build.ps1 setup`): pemasangan tanpa hak admin, pintasan, pencopot, perjanjian pengguna, dan peringatan kalau kartu grafisnya tidak cocok. Isi aplikasinya tidak berubah.
+
 ## v0.3.0 (1 Januari 2027)
 
 Versi pertama dengan jendela, dan folder siap pakai pertama.

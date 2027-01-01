@@ -1,0 +1,32 @@
+PERJANJIAN PENGGUNA YUNPLOPREM
+
+Dengan memasang YunPloPrem, kamu menyetujui hal berikut.
+
+1. Pemakaian
+Kamu boleh memasang dan memakai YunPloPrem di komputer dengan kartu grafis NVIDIA. Video yang kamu buat tetap milikmu. Pastikan kamu berhak memakai klip yang kamu olah.
+
+2. Pustaka NVIDIA
+YunPloPrem berisi pustaka milik NVIDIA Corporation dan pemberi lisensinya: TensorRT for RTX, CUDA runtime, dan NVIDIA Video Effects SDK beserta modelnya. Hak atas pustaka itu tetap milik NVIDIA. Untuk bagian itu, kamu tidak boleh:
+- memakainya di luar YunPloPrem, atau memisahkan dan membagikannya sendiri;
+- menjual, menyewakan, atau melisensikannya lagi;
+- membongkar, mendekompilasi, atau mengubahnya, kecuali diizinkan hukum;
+- melewati pembatasan teknis di dalamnya, atau menghapus keterangan hak ciptanya;
+- mengumumkan hasil ukur kinerjanya tanpa izin tertulis NVIDIA.
+Pemakaiannya juga harus mengikuti ketentuan AI NVIDIA:
+https://www.nvidia.com/en-us/agreements/trustworthy-ai/terms/
+
+NVIDIA tidak mensponsori atau mendukung YunPloPrem.
+
+3. Perangkat lunak sumber terbuka
+FFmpeg (LGPL 3.0), RIFE dari vs-rife (MIT), dan Dear ImGui (MIT) memakai lisensinya masing-masing. Batasan di bagian 2 tidak berlaku untuk ketiganya. Kamu boleh mengganti DLL FFmpeg dengan versi buatanmu sendiri, dan membongkar YunPloPrem sejauh diperlukan untuk memperbaiki penggantian itu.
+
+Semua lisensi lengkapnya ada di folder "lisensi" setelah pemasangan.
+
+4. Tanpa jaminan
+YunPloPrem diberikan apa adanya, tanpa jaminan apa pun. Pembuatnya, NVIDIA, dan pemilik pustaka lain tidak bertanggung jawab atas kerugian yang timbul dari pemakaiannya, sejauh diizinkan hukum. YunPloPrem tidak mengubah klip aslimu, tetapi tetap simpan cadangannya.
+
+5. Privasi
+Kode YunPloPrem tidak mengirim klip, pengaturan, atau data lain ke internet.
+
+6. Berakhirnya
+Kalau kamu melanggar perjanjian ini, hak memakai YunPloPrem berakhir dan kamu harus mencopotnya.

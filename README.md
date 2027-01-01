@@ -45,15 +45,24 @@ Klip di bawah 60 fps juga bisa (diuji dari 15 fps). Kalau ada cut yang terlewat,
 
 Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K; RIFE tidak menerima video tegak di atas 1080x1920.
 
+## Pasang di PC lain
+
+Bagikan `rilis\YunPloPrem-0.3.0-setup.exe` (363 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
+
+- Perlu Windows 64-bit, kartu NVIDIA RTX, dan driver terbaru. Mode Kualitas dan Cepat perlu RTX 40 atau 50; RTX lain memakai RIFE. Baru diuji di satu PC: RTX 4050 Laptop, Windows 11.
+- File setup tidak punya tanda tangan digital, jadi Windows menampilkan peringatan "penerbit tidak dikenal".
+- Memasang versi baru mempertahankan pengaturan. Saat dicopot, pengaturan hanya dihapus kalau diizinkan.
+
 ## Kompilasi
 
 ```powershell
 .\build.ps1 all
 .\build.ps1 rilis
+.\build.ps1 setup
 ```
 
-Perintah kedua membuat folder siap pakai `rilis\YunPloPrem` (671 MB). Folder itu boleh dipindah ke mana saja. Membuatnya lagi tidak menyentuh pengaturan dan antrean di dalamnya.
+Perintah kedua membuat folder siap pakai `rilis\YunPloPrem` (671 MB). Folder itu boleh dipindah ke mana saja. Membuatnya lagi tidak menyentuh pengaturan dan antrean di dalamnya. Perintah ketiga juga membuat file setup, dengan Inno Setup 7.1.1 di `third_party\innosetup`.
 
-Uji: `build\test_*.exe`, `tests\uji_cli.py`, `tests\uji_app.py`, `tests\uji_rilis.py`, dan `tests\uji_akhir.py`.
+Uji: `build\test_*.exe`, `tests\uji_cli.py`, `tests\uji_app.py`, `tests\uji_rilis.py`, `tests\uji_setup.py`, dan `tests\uji_akhir.py`.
 
 Repo ini tidak cukup untuk kompilasi di PC lain. Pustaka (TensorRT, CUDA runtime, FFmpeg, NVIDIA VFX SDK), model AI, dan klip uji tidak disertakan karena besar atau lisensinya belum pasti boleh dibagikan. Asal dan SHA-256 sebagian unduhan ada di `docs/unduhan.sha256`. Letak Visual Studio ditulis di `build.ps1`.

@@ -3,11 +3,11 @@ YunPloPrem
 Buka YunPloPrem.exe, seret klip atau folder ke jendelanya, lalu tekan "Mulai render".
 Hasilnya ada di folder "480fps" di samping klip. Klip asli tidak diubah.
 
-- Perlu Windows 11 dan kartu NVIDIA RTX dengan driver terbaru. Hanya diuji di RTX 4050 Laptop 6 GB.
-- Folder ini boleh dipindah ke mana saja, asalkan seluruh isinya ikut.
+- Perlu Windows 11 dan kartu NVIDIA RTX dengan driver terbaru. Mode Kualitas dan Cepat perlu RTX 40 atau 50; kartu RTX lain memakai RIFE. Hanya diuji di RTX 4050 Laptop 6 GB.
+- Folder ini boleh dipindah ke mana saja, asalkan seluruh isinya ikut. Kalau dipasang lewat file setup, jangan dipindah.
 - Pengaturan, antrean, dan catatan render ada di folder "pengaturan", yang dibuat saat pertama dipakai. Menghapusnya mengembalikan semua ke awal.
 - Folder "models\cache" dibuat otomatis supaya render berikutnya lebih cepat mulai. Boleh dihapus.
 - Render pertama untuk tiap jenis klip mulai lebih lambat.
 - Tanpa jendela: yunploprem-cli.exe --help
 
-Folder ini untuk dipakai sendiri. Lisensi pustaka di dalamnya ada di folder "lisensi"; izin membagikan pustaka NVIDIA belum dipastikan.
+Dengan memakainya kamu menyetujui "lisensi\Perjanjian pengguna.txt". Lisensi semua pustaka ada di folder yang sama.

@@ -1,6 +1,7 @@
-# Kompilasi: .\build.ps1 [app|jendela|test|all|rilis]. Hasil di build\. app = YunPloPrem.exe dan yunploprem-cli.exe, jendela = YunPloPrem.exe dan yang memakai pemeriksa memori, test = semua program uji.
+# Kompilasi: .\build.ps1 [app|jendela|test|all|rilis|setup]. Hasil di build\. app = YunPloPrem.exe dan yunploprem-cli.exe, jendela = YunPloPrem.exe dan yang memakai pemeriksa memori, test = semua program uji.
 # rilis = app, lalu folder siap pakai rilis\YunPloPrem. Pengaturan dan mesin yang sudah dibangun di folder itu tidak disentuh.
-param([ValidateSet('app', 'jendela', 'test', 'all', 'rilis')][string]$Target = 'all', [string]$Only = '')
+# setup = rilis, lalu file setup rilis\YunPloPrem-<versi>-setup.exe.
+param([ValidateSet('app', 'jendela', 'test', 'all', 'rilis', 'setup')][string]$Target = 'all', [string]$Only = '')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $vc = 'D:\KasirBangunan-alat\vs\VC\Auxiliary\Build\vcvars64.bat'
@@ -20,7 +21,7 @@ $imgui = 'third_party\imgui\imgui.cpp third_party\imgui\imgui_draw.cpp third_par
 $window = "/external:I third_party\imgui /DIMGUI_USE_WCHAR32 /DIMGUI_DEFINE_MATH_OPERATORS /DIMGUI_DISABLE_DEMO_WINDOWS /DIMGUI_DISABLE_DEBUG_TOOLS src\app.cpp src\ui.cpp src\ui_preview.cpp src\ui_pages.cpp src\viewer.cpp src\player.cpp src\picture.cpp src\prefs.cpp src\queue.cpp src\worker.cpp $imgui build\app.res /link /SUBSYSTEM:WINDOWS d3d11.lib dxgi.lib d3dcompiler.lib user32.lib gdi32.lib shell32.lib ole32.lib dwmapi.lib shlwapi.lib advapi32.lib powrprof.lib"
 $app = "src\main.cpp src\serve.cpp src\pipeline.cpp src\nvml.cpp src\timeline.cpp src\video_in.cpp src\video_out.cpp src\engine.cpp src\vfg_engine.cpp $engine $libs $ffLibs"
 $debug = $flags -replace '/O2', '/Od /Zi /RTC1' -replace '/MD ', '/MDd '
-if ($Target -in 'app', 'all', 'rilis') { $jobs += "cl $flags /Fobuild\app\ /Febuild\yunploprem-cli.exe $app" }
+if ($Target -in 'app', 'all', 'rilis', 'setup') { $jobs += "cl $flags /Fobuild\app\ /Febuild\yunploprem-cli.exe $app" }
 if ($Target -ne 'test') {
     $jobs += "cl $flags /Fobuild\jendela\ /Febuild\YunPloPrem.exe $window"
 }
@@ -78,7 +79,7 @@ foreach ($dll in 'cudart64_12.dll', 'NVCVImage.dll', 'NVVideoEffects.dll', 'nvVF
 }
 Write-Host 'KOMPILASI BERHASIL'
 
-if ($Target -eq 'rilis') {
+if ($Target -in 'rilis', 'setup') {
     $to = Join-Path $PSScriptRoot 'rilis\YunPloPrem'
     New-Item -ItemType Directory -Force "$to\vfg", "$to\models\onnx-campur-garis", "$to\lisensi" | Out-Null
     foreach ($exe in "$to\YunPloPrem.exe", "$to\yunploprem-cli.exe") {  # diperiksa dulu, supaya folder tidak tertinggal setengah baru
@@ -91,8 +92,16 @@ if ($Target -eq 'rilis') {
     Copy-Item build\vfg\*.dll "$to\vfg" -Force
     Copy-Item models\onnx-campur-garis\4.22.lite_*.onnx "$to\models\onnx-campur-garis" -Force
     $nv = 'third_party\nvidia-vfx\nvidia_vfx-0.2.1.0.dist-info\licenses\packaging'
-    $licenses = @{ 'FFmpeg.txt' = "$ff\LICENSE.txt"; 'CUDA runtime.txt' = "$cudart\LICENSE"; 'Dear ImGui.txt' = 'third_party\imgui\LICENSE.txt'; 'RIFE (vs-rife).txt' = 'third_party\vsrife\LICENSE'
+    $licenses = @{ 'FFmpeg.txt' = "$ff\LICENSE.txt"; 'FFmpeg, kode sumber.txt' = 'setup\SUMBER-FFMPEG.txt'; 'GPL-3.txt' = 'setup\GPL-3.txt'; 'Perjanjian pengguna.txt' = 'setup\PERJANJIAN.txt'; 'CUDA runtime.txt' = "$cudart\LICENSE"; 'Dear ImGui.txt' = 'third_party\imgui\LICENSE.txt'; 'RIFE (vs-rife).txt' = 'third_party\vsrife\LICENSE'
         'TensorRT for RTX.txt' = "$trt\doc\Acknowledgements.txt"; 'NVIDIA VFX SDK.pdf' = "$nv\NVIDIA-Software-License-Agreement-2025.05.05.pdf"; 'NVIDIA VFX SDK, model.pdf' = "$nv\NVIDIA-Open-Model-License-Agreements-24-10-2025.pdf"; 'NVIDIA VFX SDK, pihak ketiga.txt' = "$nv\ThirdPartyLicenses_VFX_SDK.txt" }
     foreach ($name in $licenses.Keys) { Copy-Item $licenses[$name] "$to\lisensi\$name" -Force }
     Write-Host ("FOLDER SIAP PAKAI: {0} ({1:N0} MB)" -f $to, ((Get-ChildItem $to -Recurse -File | Where-Object FullName -notmatch '\\(pengaturan|models\\cache)\\' | Measure-Object Length -Sum).Sum / 1e6))
+}
+
+if ($Target -eq 'setup') {
+    $version = [regex]::Match((Get-Content src\version.h -Raw), 'APP_VERSION "([^"]+)"').Groups[1].Value
+    & third_party\innosetup\ISCC.exe /Qp "/DVersi=$version" setup\yunploprem.iss
+    if ($LASTEXITCODE) { Write-Host 'FILE SETUP GAGAL DIBUAT'; exit 1 }
+    $file = Get-Item "rilis\YunPloPrem-$version-setup.exe"
+    Write-Host ("FILE SETUP: {0} ({1:N0} MB)" -f $file.FullName, ($file.Length / 1e6))
 }

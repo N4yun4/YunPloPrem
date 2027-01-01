@@ -1,0 +1,6 @@
+YunPloPrem memakai pustaka FFmpeg dengan lisensi LGPL versi 3 (lihat "FFmpeg.txt" dan "GPL-3.txt" di folder ini).
+Pustakanya tidak diubah dan dimuat sebagai DLL terpisah, jadi bisa diganti dengan versi lain yang cocok.
+
+Versi        : n9.1-69-g8cae55430e-20261230, lgpl-shared, win64
+Kode sumber  : https://github.com/FFmpeg/FFmpeg/commit/8cae55430e
+Pembuat biner: https://github.com/BtbN/FFmpeg-Builds (berisi skrip dan daftar sumber semua pustaka di dalamnya)

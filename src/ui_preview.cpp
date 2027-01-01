@@ -7,7 +7,7 @@ constexpr double kRates[] = {1, .5, .25, .125, .0625};
 
 std::string moment(double t) {
     const int64_t ms = std::llround(std::max(0., t) * 1000);
-    return std::format("{}:{:02},{:03}", ms / 60000, ms / 1000 % 60, ms % 1000);
+    return std::format("{}:{:02}{}{:03}", ms / 60000, ms / 1000 % 60, language().comma ? ',' : '.', ms % 1000);
 }
 
 }  // namespace
@@ -51,12 +51,12 @@ void Ui::preview(ImVec2 a, ImVec2 b) {
     if (!j) {
         panel(a, b, 18);
         const ImVec2 c = (a + b) / 2;
-        const std::string head = "Seret klip atau folder ke sini", more = "MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.";
+        const std::string head = tr("Seret klip atau folder ke sini"), more = tr("MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.");
         text({c.x - measure(head, 24, bold_).x / 2, c.y - 62 * s_}, head, 24, kText, bold_);
         text({c.x - measure(more, 15).x / 2, c.y - 22 * s_}, more, 15, kDim);
-        const float w = measure("Pilih klip", 15, bold_).x + 40 * s_, v = measure("Pilih folder", 15, bold_).x + 40 * s_, left = c.x - (w + v + 10 * s_) / 2;
-        if (pill("pilih", "Pilih klip", {left + w, c.y + 20 * s_}, true)) host_.chooseClips();
-        if (pill("pilih.folder", "Pilih folder", {left + w + 10 * s_ + v, c.y + 20 * s_}, false)) addFolder();
+        const float w = measure(tr("Pilih klip"), 15, bold_).x + 40 * s_, v = measure(tr("Pilih folder"), 15, bold_).x + 40 * s_, left = c.x - (w + v + 10 * s_) / 2;
+        if (pill("pilih", tr("Pilih klip"), {left + w, c.y + 20 * s_}, true)) host_.chooseClips();
+        if (pill("pilih.folder", tr("Pilih folder"), {left + w + 10 * s_ + v, c.y + 20 * s_}, false)) addFolder();
         return;
     }
     d->AddRectFilled(a, b, IM_COL32(0, 0, 0, 255), 18 * s_);
@@ -93,7 +93,7 @@ void Ui::preview(ImVec2 a, ImVec2 b) {
             }
         }
     } else if (picture_.problem.empty()) {
-        const std::string t = "Membaca klip…";
+        const std::string t = tr("Membaca klip…");
         text((a + b) / 2 - measure(t, 15) / 2, t, 15, kDim);
     }
     auto tag = [&](const std::string& t, bool toRight) {
@@ -101,27 +101,27 @@ void Ui::preview(ImVec2 a, ImVec2 b) {
         panel(p, p + box, 14, true);
         text(p + at(12, 5.5f), t, 13, kText, number_);
     };
-    if (live) tag(comma(std::format("Sedang dibuat, {:.1f} dtk", j->from + double(j->done) / j->set.target)), false);
+    if (live) tag(trf("Sedang dibuat, {} dtk", comma(std::format("{:.1f}", j->from + double(j->done) / j->set.target))), false);
     else if (right) {
-        tag("Asli, " + ::rate(j->fps), false);
-        const char* what = j->state == JobState::Done ? "Hasil" : "Uji";
-        tag(j->set.slowmo ? comma(std::format("{}, slow-mo {:.3g}x", what, j->set.target / 60.)) : std::format("{}, {} fps", what, j->set.target), true);
+        tag(trf("Asli, {}", ::rate(j->fps)), false);
+        const char* what = j->state == JobState::Done ? tr("Hasil") : tr("Uji");
+        tag(j->set.slowmo ? std::format("{}, {} {}x", what, tr("Slow-mo"), comma(std::format("{:.3g}", j->set.target / 60.))) : std::format("{}, {} fps", what, j->set.target), true);
     } else if (j->width) tag(std::format("{}x{}, {}", j->width, j->height, ::rate(j->fps)), false);
 
     std::vector<std::pair<std::string, ImU32>> lines;
-    if (!picture_.problem.empty() && j->message.empty()) lines.emplace_back(picture_.problem, kBad);
-    if (!j->message.empty()) lines.emplace_back(j->message, kBad);
-    if (j->message.empty() && j->fps > j->set.target + .5) lines.emplace_back(std::format("Klip ini sudah {}. Naikkan fps hasil di atasnya.", ::rate(j->fps)), kAccent);
-    for (const auto& n : j->notes) lines.emplace_back(n, kText);
+    if (!picture_.problem.empty() && j->message.empty()) lines.emplace_back(trMessage(picture_.problem), kBad);
+    if (!j->message.empty()) lines.emplace_back(trMessage(j->message), kBad);
+    if (j->message.empty() && j->fps > j->set.target + .5) lines.emplace_back(trf("Klip ini sudah {}. Naikkan fps hasil di atasnya.", ::rate(j->fps)), kAccent);
+    for (const auto& n : j->notes) lines.emplace_back(trMessage(n), kText);
     if (const Trial* t = queue_.trial(j->id); t && !queue_.running()) {
-        if (t->state == JobState::Failed) lines.emplace_back("Uji gagal. " + t->message, kBad);
-        for (const auto& n : t->notes) lines.emplace_back(n, kText);
+        if (t->state == JobState::Failed) lines.emplace_back(trf("Uji gagal. {}", trMessage(t->message)), kBad);
+        for (const auto& n : t->notes) lines.emplace_back(trMessage(n), kText);
     }
-    if (picture_.problem.empty() && !viewer_.problem().empty()) lines.emplace_back(viewer_.problem(), kBad);
+    if (picture_.problem.empty() && !viewer_.problem().empty()) lines.emplace_back(trMessage(viewer_.problem()), kBad);
     float edge = b.x - 14 * s_;
     if (j->state == JobState::Done && !j->out.empty()) {
         float w = 0;
-        if (pill("lihat", "Buka folder hasil", {edge, b.y - 52 * s_}, true, true, &w)) host_.showInFolder(j->out);
+        if (pill("lihat", tr("Buka folder hasil"), {edge, b.y - 52 * s_}, true, true, &w)) host_.showInFolder(j->out);
         edge -= w + 14 * s_;
     }
     if (!lines.empty()) {
@@ -180,8 +180,9 @@ void Ui::transport(ImVec2 a, ImVec2 b) {
 
     text({x, mid - 17 * s_}, moment(viewer_.time()), 15, tone, number_);
     const int64_t all = viewer_.frames();
-    text({x, mid + 3 * s_}, all && viewer_.frame() >= 0 ? std::format("frame {}", viewer_.frame() + 1) : j->seconds > 0 ? "dari " + moment(j->seconds) : "", 12, kDim, number_);
-    x += 88 * s_;
+    const std::string where = all && viewer_.frame() >= 0 ? trf("frame {}", viewer_.frame() + 1) : j->seconds > 0 ? trf("dari {}", moment(j->seconds)) : "";
+    text({x, mid + 3 * s_}, where, 12, kDim, number_);
+    x += std::max(88 * s_, measure(where, 12, number_).x + 12 * s_);
 
     float right = b.x - 14 * s_;
     {   // hanya pratinjau
@@ -277,11 +278,11 @@ void Ui::strip(ImVec2 a, ImVec2 b, const Trial& t) {
     };
     const auto count = [&](char c) { return std::count(s.made.begin(), s.made.end(), c); };
     const auto late = std::count_if(s.holds.begin(), s.holds.end(), [](const Strip::Hold& h) { return h.frames > 1; });
-    key(kText, std::format("{} asli", count('a')));
-    key(made, std::format("{} buatan AI", count('b')));
-    if (count('d')) key(held, std::format("{} ditahan", count('d')));
-    if (late) key(stuck, std::format("klip asli tersendat {} kali", late));
-    const std::string range = sheets > 1 ? std::format("frame {}-{} dari {}", first + 1, last, n) : std::format("{} frame", n);
+    key(kText, trf("{} asli", count('a')));
+    key(made, trf("{} buatan AI", count('b')));
+    if (count('d')) key(held, trf("{} ditahan", count('d')));
+    if (late) key(stuck, trf("klip asli tersendat {} kali", late));
+    const std::string range = sheets > 1 ? trf("frame {}-{} dari {}", first + 1, last, n) : trf("{} frame", n);
     if (const ImVec2 m = measure(range, 12, number_); b.x - m.x > x) text({b.x - m.x, a.y + s_}, range, 12, kDim, number_);
 
     const float gap = std::max(1.f, std::floor(1.5f * s_)), top = a.y + 24 * s_, mid = top + 12 * s_, low = mid + 4 * s_;

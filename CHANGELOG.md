@@ -1,5 +1,14 @@
 # Riwayat versi
 
+## v0.5.0 (1 Januari 2027)
+
+Aplikasi dan setup dalam 12 bahasa.
+
+- Bahasa Indonesia, Inggris, Jepang, Mandarin (sederhana dan tradisional), Korea, Spanyol, Portugis (Brasil), Prancis, Jerman, Rusia, dan Vietnam. Jendela, pemberitahuan, dan pesan kesalahan ikut diterjemahkan.
+- Pilih di Pengaturan, Tampilan, Bahasa; langsung berganti tanpa membuka ulang. Pemasangan baru memakai bahasa yang dipilih di setup; pengguna lama tetap melihat bahasa yang dipilih terakhir.
+- Menekan Escape di daftar yang terbuka tidak lagi ikut menutup Pengaturan.
+- Bantuan `yunploprem-cli.exe --help` masih dalam bahasa Indonesia.
+
 ## v0.4.1 (1 Januari 2027)
 
 Perbaikan semua temuan audit v0.4.0.

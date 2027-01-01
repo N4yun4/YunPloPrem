@@ -20,7 +20,7 @@ $jobs = @()
 $engine = 'src\rife_engine.cpp src\color_nets.cpp src\trt_net.cpp'
 # Jendela tidak memuat pustaka NVIDIA maupun FFmpeg; semua itu ada di yunploprem-cli.exe.
 $imgui = 'third_party\imgui\imgui.cpp third_party\imgui\imgui_draw.cpp third_party\imgui\imgui_tables.cpp third_party\imgui\imgui_widgets.cpp third_party\imgui\backends\imgui_impl_dx11.cpp third_party\imgui\backends\imgui_impl_win32.cpp'
-$window = "/external:I third_party\imgui /DIMGUI_USE_WCHAR32 /DIMGUI_DEFINE_MATH_OPERATORS /DIMGUI_DISABLE_DEMO_WINDOWS /DIMGUI_DISABLE_DEBUG_TOOLS src\app.cpp src\ui.cpp src\ui_preview.cpp src\ui_pages.cpp src\viewer.cpp src\player.cpp src\picture.cpp src\prefs.cpp src\queue.cpp src\worker.cpp $imgui build\app.res /link /SUBSYSTEM:WINDOWS d3d11.lib dxgi.lib d3dcompiler.lib user32.lib gdi32.lib shell32.lib ole32.lib dwmapi.lib shlwapi.lib advapi32.lib powrprof.lib"
+$window = "/external:I third_party\imgui /DIMGUI_USE_WCHAR32 /DIMGUI_DEFINE_MATH_OPERATORS /DIMGUI_DISABLE_DEMO_WINDOWS /DIMGUI_DISABLE_DEBUG_TOOLS src\app.cpp src\ui.cpp src\ui_preview.cpp src\ui_pages.cpp src\viewer.cpp src\player.cpp src\picture.cpp src\prefs.cpp src\bahasa.cpp src\queue.cpp src\worker.cpp $imgui build\app.res /link /SUBSYSTEM:WINDOWS d3d11.lib dxgi.lib d3dcompiler.lib user32.lib gdi32.lib shell32.lib ole32.lib dwmapi.lib shlwapi.lib advapi32.lib powrprof.lib"
 $app = "src\main.cpp src\serve.cpp src\pipeline.cpp src\soften.cpp src\nvml.cpp src\timeline.cpp src\video_in.cpp src\video_out.cpp src\engine.cpp src\vfg_engine.cpp $engine $libs $ffLibs"
 $debug = $flags -replace '/O2', '/Od /Zi /RTC1' -replace '/MD ', '/MDd '
 if ($Target -in 'app', 'all', 'rilis', 'setup') { $jobs += "cl $flags /Fobuild\app\ /Febuild\yunploprem-cli.exe $app" }
@@ -90,13 +90,13 @@ if ($Target -in 'rilis', 'setup') {
         if (Test-Path $exe) { try { [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None').Close() } catch { Write-Host "GAGAL: $exe sedang dipakai. Tutup YunPloPrem dulu."; exit 1 } }
     }
     $redist = (Get-Item 'D:\KasirBangunan-alat\vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT')[-1].FullName
-    Copy-Item build\YunPloPrem.exe, build\yunploprem-cli.exe, docs\BACA-DULU.txt, "$trt\bin\tensorrt_rtx_1_7.dll", "$trt\bin\tensorrt_onnxparser_rtx_1_7.dll",
+    Copy-Item build\YunPloPrem.exe, build\yunploprem-cli.exe, docs\BACA-DULU.txt, docs\READ-ME-FIRST.txt, "$trt\bin\tensorrt_rtx_1_7.dll", "$trt\bin\tensorrt_onnxparser_rtx_1_7.dll",
         "$ff\bin\avformat-63.dll", "$ff\bin\avcodec-63.dll", "$ff\bin\avutil-61.dll", "$ff\bin\swresample-7.dll",
         "$redist\msvcp140.dll", "$redist\msvcp140_atomic_wait.dll", "$redist\vcruntime140.dll", "$redist\vcruntime140_1.dll" $to -Force
     Copy-Item build\vfg\*.dll "$to\vfg" -Force
     Copy-Item models\onnx-campur-garis\4.22.lite_*.onnx "$to\models\onnx-campur-garis" -Force
     $nv = 'third_party\nvidia-vfx\nvidia_vfx-0.2.1.0.dist-info\licenses\packaging'
-    $licenses = @{ 'FFmpeg.txt' = "$ff\LICENSE.txt"; 'FFmpeg, kode sumber.txt' = 'setup\SUMBER-FFMPEG.txt'; 'GPL-3.txt' = 'setup\GPL-3.txt'; 'Perjanjian pengguna.txt' = 'setup\PERJANJIAN.txt'; 'CUDA runtime.txt' = "$cudart\LICENSE"; 'Dear ImGui.txt' = 'third_party\imgui\LICENSE.txt'; 'RIFE (vs-rife).txt' = 'third_party\vsrife\LICENSE'
+    $licenses = @{ 'FFmpeg.txt' = "$ff\LICENSE.txt"; 'FFmpeg, kode sumber.txt' = 'setup\SUMBER-FFMPEG.txt'; 'GPL-3.txt' = 'setup\GPL-3.txt'; 'Perjanjian pengguna.txt' = 'setup\PERJANJIAN.txt'; 'User agreement.txt' = 'setup\PERJANJIAN.en.txt'; 'CUDA runtime.txt' = "$cudart\LICENSE"; 'Dear ImGui.txt' = 'third_party\imgui\LICENSE.txt'; 'RIFE (vs-rife).txt' = 'third_party\vsrife\LICENSE'
         'TensorRT for RTX, pihak ketiga.txt' = "$trt\doc\Acknowledgements.txt"; 'NVIDIA VFX SDK.pdf' = "$nv\NVIDIA-Software-License-Agreement-2025.05.05.pdf"; 'NVIDIA VFX SDK, model.pdf' = "$nv\NVIDIA-Open-Model-License-Agreements-24-10-2025.pdf"; 'NVIDIA VFX SDK, ketentuan produk AI.pdf' = "$nv\product-specific-terms-for-nvidia-ai-products-2025.05.05.pdf"; 'Notice.txt' = 'setup\Notice.txt'; 'TensorRT for RTX, perjanjian.txt' = 'setup\TENSORRT-RTX.txt'; 'NVIDIA VFX SDK, pihak ketiga.txt' = "$nv\ThirdPartyLicenses_VFX_SDK.txt" }
     Remove-Item "$to\lisensi\TensorRT for RTX.txt" -ErrorAction SilentlyContinue  # nama lama di v0.4.0
     foreach ($name in $licenses.Keys) { Copy-Item $licenses[$name] "$to\lisensi\$name" -Force }

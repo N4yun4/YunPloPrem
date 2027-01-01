@@ -428,7 +428,7 @@ klik preset.音 cepat
     play(d, "klik klip2\nklik mode.cepat\nklik-kanan klip2\nklik menu.dulu\nklik mulai\ntunggu berhenti\nklik preset\nklik preset.hapus.音 cepat\ntekan Escape\n")
     check(name() == ["klip 1", "klip 3"] and "preset" not in (d / "set/pilihan.txt").read_text("utf-8"), "Render berikutnya memindah ke depan; preset dihapus")
     log = (d / "set/catatan.txt").read_text("utf-8").splitlines()
-    check(len(log) == 2 and all("selesai" in l for l in log) and "klip 1" in log[0], f"catatan render: {log[:1]}")
+    check(len(log) == 2 and all("selesai" in l.lower() for l in log) and "klip 1" in log[0], f"catatan render: {log[:1]}")
     play(d, "klik urus\nklik urus.selesai\n")
     check(name() == [], "Hapus yang selesai")
 

@@ -1,0 +1,577 @@
+# Terjemahan zh_hant. Baris teks Indonesia, lalu "= " dan terjemahannya. Setelah mengubah, jalankan: python tests/uji_bahasa.py
+
+# jendela
+
+## Antrean
+Antrean
+= 佇列
+{} dari {} dipilih
+= 已選 {}/{}
+Masukkan satu folder
+= 加入資料夾
+Tidak bisa dibaca
+= 無法讀取
+Membaca klip…
+= 正在讀取片段…
+{}, {} dipotong
+= {}，已剪裁為 {}
+Dijeda di {}%
+= 已暫停於 {}%
+Menyiapkan…
+= 正在準備…
+{}%, sisa {}
+= {}%，剩餘 {}
+Selesai, {}
+= 已完成，{}
+Gagal
+= 失敗
+Dibatalkan
+= 已取消
+Belum ada klip.
+= 還沒有片段。
+Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan.
+= 無法儲存選項。請檢查磁碟空間和設定資料夾的權限。
+
+## Pengaturan klip
+Fps hasil
+= 輸出幀率
+{}x lebih lambat
+= 慢 {} 倍
+{}x dari {} fps
+= {1} fps 的 {0} 倍
+Preset
+= 預設組合
+Jenis klip
+= 片段類型
+Klip mentah
+= 原始素材
+AMV jadi
+= 成品 AMV
+Mode
+= 模式
+Kualitas
+= 高品質
+Cepat
+= 快速
+Simpan sebagai
+= 儲存為
+Kecepatan asli
+= 原速
+Slow-mo
+= 慢動作
+Pilihan lain
+= 更多選項
+Terapkan ke semua
+= 套用到全部
+
+## Pilihan lain
+Jaga pergantian adegan
+= 轉場保護
+Mati
+= 關閉
+Rendah
+= 低
+Sedang
+= 中
+Tinggi
+= 高
+Frame kembar
+= 重複影格
+Ratakan
+= 均勻化
+Haluskan
+= 平滑
+Biarkan
+= 保留
+Haluskan gerakan yang berhenti sampai (frame)
+= 平滑停頓動作的上限（影格）
+Format
+= 格式
+Suara klip asli
+= 原片聲音
+Ikutkan
+= 包含
+Tanpa suara
+= 無聲音
+Batas ukuran (MB, 0 = tanpa batas)
+= 大小上限（MB，0 = 不限）
+Folder hasil
+= 輸出資料夾
+Pilih
+= 選擇
+Bawaan
+= 預設
+{}fps, di samping klip
+= {}fps，在片段旁邊
+
+## Tombol render
+Batalkan
+= 取消
+Lanjutkan
+= 繼續
+Jeda
+= 暫停
+Klip {} dari {}
+= 片段 {}/{}
+Merender
+= 正在算圖
+Dijeda. GPU bebas dipakai program lain.
+= 已暫停。GPU 可供其他程式使用。
+Sisa {}
+= 剩餘 {}
+Menghitung waktu…
+= 正在估算時間…
+{} frame/dtk
+= {} 影格/秒
+VRAM {} dari {} GB
+= VRAM {}/{} GB
+{}, lalu aplikasi ditutup
+= {}，完成後關閉應用程式
+{}, lalu PC tidur
+= {}，完成後電腦睡眠
+{}, lalu PC dimatikan
+= {}，完成後關機
+Ulangi render
+= 重新算圖
+Mulai render
+= 開始算圖
+Batalkan uji
+= 取消測試
+Uji 1 detik
+= 測試 1 秒
+{} klip menunggu
+= {} 個片段等待中
+Sekitar {}
+= 約 {}
+Sekitar {} dan {}
+= 約 {}，{}
+{} selesai, {} belum
+= {} 個完成，{} 個未完成
+{} klip selesai
+= {} 個片段已完成
+{} klip belum selesai
+= {} 個片段未完成
+Menguji 1 detik
+= 正在測試 1 秒
+Menguji 1 detik {}
+= 正在測試 1 秒：{}
+Menyiapkan, sekitar {}
+= 正在準備，約 {}
+Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar {}.
+= 從播放位置算圖一秒，先看看效果，約 {}。
+
+## Menu
+Putar hasil
+= 播放結果
+Buka folder hasil
+= 開啟輸出資料夾
+Buka folder klip
+= 開啟片段資料夾
+Render berikutnya
+= 下一個算圖
+Render ulang
+= 重新算圖
+Pakai seluruh klip
+= 使用整個片段
+Gandakan
+= 複製一份
+Hapus yang dipilih
+= 移除所選
+Hapus dari antrean
+= 從佇列移除
+Pilih semua
+= 全選
+Urutkan menurut nama
+= 依名稱排序
+Ulangi yang belum berhasil
+= 重試未成功的片段
+Hapus yang selesai
+= 移除已完成的片段
+Render masih berjalan
+= 仍在算圖
+Kalau ditutup, klip ini diulang dari awal nanti.
+= 現在關閉的話，這個片段下次會從頭開始。
+Tetap render
+= 繼續算圖
+Tutup
+= 關閉
+Tidak ada video di folder {}.
+= 資料夾 {} 中沒有影片。
+Semua video di folder {} sudah ada di antrean.
+= 資料夾 {} 中的影片都已在佇列中。
+{} video dari folder {} masuk antrean.
+= 已從資料夾 {1} 加入 {0} 部影片。
+
+## Pratinjau
+Seret klip atau folder ke sini
+= 將片段或資料夾拖到這裡
+MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.
+= MP4、MOV、MKV、AVI 或 WebM。15 fps 到 240 fps。
+Pilih klip
+= 選擇片段
+Pilih folder
+= 選擇資料夾
+Sedang dibuat, {} dtk
+= 正在產生，{} 秒
+Asli, {}
+= 原片，{}
+Hasil
+= 結果
+Uji
+= 測試
+Klip ini sudah {}. Naikkan fps hasil di atasnya.
+= 這個片段已經是 {}。請把輸出幀率調得更高。
+Uji gagal. {}
+= 測試失敗。{}
+frame {}
+= 第 {} 格
+dari {}
+= 共 {}
+{} asli
+= 原始影格 {}
+{} buatan AI
+= AI 產生 {}
+{} ditahan
+= 停留 {}
+klip asli tersendat {} kali
+= 原片卡頓 {} 次
+frame {}-{} dari {}
+= 第 {}-{} 格，共 {} 格
+{} frame
+= {} 格
+{} dtk
+= {} 秒
+{} mnt {} dtk
+= {} 分 {} 秒
+{} mnt
+= {} 分
+{} jam {} mnt
+= {} 小時 {} 分
+{} jam
+= {} 小時
+
+## Pengaturan
+Klip baru
+= 新片段
+Render
+= 算圖
+Tampilan
+= 顯示
+Pintasan
+= 快速鍵
+Tentang
+= 關於
+Pengaturan
+= 設定
+Selesai
+= 完成
+Dipakai untuk klip yang ditambahkan nanti. Klip yang sudah di antrean tidak berubah.
+= 用於之後加入的片段。佇列中已有的片段不會改變。
+AMV jadi membatasi ukuran berkas 60 MB
+= 成品 AMV 會把檔案大小限制在 60 MB
+Digeser per 60, atau ketik angka 24 sampai 960
+= 以 60 為單位滑動，或輸入 24 到 960 的數字
+Cepat jauh lebih singkat, gerakan rumit sedikit kurang rapi
+= 快速模式用時短得多，複雜動作會稍微粗糙一些
+Slow-mo: semua frame diputar 60 fps, tanpa suara
+= 慢動作：所有影格以 60 fps 播放，無聲音
+H.264 paling mudah dibuka di program edit
+= H.264 在剪輯軟體中最容易開啟
+Ikutkan suara klip asli
+= 包含原片聲音
+Tidak berlaku untuk slow-mo
+= 不適用於慢動作
+Folder fps di samping klip
+= 片段旁邊的 fps 資料夾
+Mulai begitu klip ditambahkan
+= 加入片段後立即開始
+Tanpa menekan Mulai render
+= 不需按「開始算圖」
+Setelah semua selesai
+= 全部完成後
+Hanya untuk sekali ini, dan bisa dibatalkan selama 30 detik
+= 僅此一次，30 秒內可以取消
+Diam
+= 不動作
+Tidurkan PC
+= 電腦睡眠
+Matikan PC
+= 關機
+Jeda kalau ruang disk hampir habis
+= 磁碟快滿時暫停
+Sisa ruang di drive tujuan, dalam GB
+= 輸出磁碟的剩餘空間（GB）
+Pemberitahuan Windows saat selesai
+= 完成時傳送 Windows 通知
+Muncul kalau jendelanya sedang tidak dipakai
+= 視窗未在使用時顯示
+Bunyi saat selesai
+= 完成時播放提示音
+Hapus klip yang selesai saat ditutup
+= 關閉時移除已完成的片段
+Hanya dari antrean; berkas hasilnya tetap ada
+= 僅從佇列移除，輸出檔案會保留
+Bahasa
+= 語言
+Ikuti Windows
+= 跟隨 Windows
+Ukuran tampilan
+= 顯示大小
+Ditambahkan ke skala layar Windows
+= 在 Windows 螢幕縮放比例上再疊加
+Latar dari gambar klip
+= 用片段畫面作背景
+Kalau mati, latarnya warna polos
+= 關閉後背景為純色
+Animasi
+= 動畫
+Sedang dimatikan oleh Windows
+= 目前已被 Windows 關閉
+Putar pratinjau berulang
+= 循環播放預覽
+Kembali ke awal potongan setelah sampai akhir
+= 播放到結尾後回到剪裁起點
+
+## Pintasan, Tentang, dan pemberitahuan
+Spasi
+= 空白鍵
+Ctrl + klik, Shift + klik
+= Ctrl + 按一下，Shift + 按一下
+Putar atau jeda pratinjau
+= 播放或暫停預覽
+Mundur atau maju satu frame hasil
+= 後退或前進一個輸出影格
+Mundur atau maju sepuluh frame
+= 後退或前進十個影格
+Ke awal atau akhir klip
+= 跳到片段開頭或結尾
+Pasang awal dan akhir potongan
+= 設定剪裁的起點和終點
+Uji 1 detik dari posisi putar, atau batalkan
+= 從播放位置測試 1 秒，或取消
+Hanya pratinjau
+= 僅顯示預覽
+Pilih semua klip
+= 選取所有片段
+Gandakan klip
+= 複製片段
+Pilih beberapa klip
+= 選取多個片段
+Buka atau tutup Pengaturan
+= 開啟或關閉設定
+Pindah antar tombol
+= 在按鈕之間切換
+Salin keterangan
+= 複製詳細資訊
+Catatan render
+= 算圖記錄
+Folder pengaturan
+= 設定資料夾
+Kembalikan ke bawaan
+= 還原預設值
+Semua pilihan di Pengaturan. Antrean dan preset tetap ada.
+= 設定中的所有選項。佇列和預設組合會保留。
+Yakin? Tekan lagi
+= 確定？再按一次
+Kembalikan
+= 還原
+Dibuat dengan NVIDIA Video Effects dan TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), dan RIFE (MIT). Semua klip diproses di PC ini; tidak ada yang dikirim ke internet.
+= 使用 NVIDIA Video Effects 和 TensorRT、Dear ImGui（MIT）、FFmpeg（LGPL）以及 RIFE（MIT）製作。所有片段都在這台電腦上處理，不會向網際網路傳送任何內容。
+Simpan
+= 儲存
+Simpan pilihan ini sebagai…
+= 將目前選項儲存為…
+Aplikasi akan ditutup
+= 應用程式即將關閉
+PC akan ditidurkan
+= 電腦即將睡眠
+PC akan dimatikan
+= 電腦即將關機
+Semua klip sudah selesai. Berjalan dalam {} detik.
+= 所有片段已完成。{} 秒後執行。
+Sekarang
+= 立即執行
+GPU untuk render
+= 用於算圖的 GPU
+GPU lain
+= 其他 GPU
+Render selesai, ada yang gagal
+= 算圖結束，有片段失敗
+Semua klip selesai
+= 所有片段已完成
+{} klip selesai, {} gagal. Alasannya ada di antrean.
+= {} 個片段完成，{} 個失敗。原因請見佇列。
+{} klip selesai dirender.
+= 已算圖 {} 個片段。
+Pilih folder berisi video
+= 選擇包含影片的資料夾
+Pilih folder hasil
+= 選擇輸出資料夾
+Semua berkas
+= 所有檔案
+
+# pesan
+
+## Pesan mesin dan kartu grafis
+{} Tutup game atau program edit yang sedang terbuka, lalu ulangi.
+= {} 請先關閉執行中的遊戲或剪輯軟體，然後再試一次。
+{} Diulang dengan {}.
+= {} 改用 {} 重試。
+{} RIFE sebagai cadangan juga gagal: {}
+= {} 備用的 RIFE 也失敗了：{}
+Memakai {} karena VFG tidak bisa dipakai. {}
+= VFG 無法使用，改用 {}。{}
+RIFE dengan gerakan setengah ukuran
+= RIFE（半尺寸運動）
+Memori kartu grafis yang bebas hanya {} MB, sebaiknya {} MB. Render bisa jauh lebih lambat; tutup game atau program edit dulu.
+= 顯示卡記憶體僅剩 {} MB，建議至少 {} MB。算圖可能會慢很多，請先關閉遊戲或剪輯軟體。
+Memori kartu grafis tidak cukup saat {}.
+= 顯示卡記憶體不足。
+CUDA {}: {}
+= CUDA 錯誤：{1}
+TensorRT gagal {}: {}
+= TensorRT 錯誤：{1}
+NVIDIA VFG gagal saat {}: {} (kode {}).
+= NVIDIA VFG 失敗：{1}（代碼 {2}）。
+kartu grafis ini tidak didukung (perlu RTX 40 atau 50)
+= 不支援這張顯示卡（需要 RTX 40 或 50）
+driver NVIDIA terlalu lama
+= NVIDIA 驅動程式太舊
+ukuran video ini tidak didukung
+= 不支援這個影片尺寸
+NVIDIA VFG: {} tidak bisa dimuat (kode Windows {}).
+= NVIDIA VFG：無法載入 {}（Windows 代碼 {}）。
+Model tidak bisa dibaca: {}
+= 無法讀取模型：{}
+RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.
+= RIFE 尚不支援 {}x{}。上限為 3840x2160，直式影片為 2160x3840。
+Jendela tidak bisa dibuat.
+= 無法建立視窗。
+Tidak ada GPU NVIDIA yang bisa dipakai.
+= 沒有可用的 NVIDIA GPU。
+{} gagal (kode {}). Perbarui driver kartu grafis lalu coba lagi.
+= 顯示卡錯誤（代碼 {1}）。請更新顯示卡驅動程式後再試一次。
+Mesin render tidak bisa dijalankan (galat Windows {}). Periksa apakah yunploprem-cli.exe masih ada di folder aplikasi.
+= 無法啟動算圖引擎（Windows 錯誤 {}）。請檢查 yunploprem-cli.exe 是否仍在應用程式資料夾中。
+Mesin render berhenti mendadak (kode {}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.
+= 算圖引擎意外停止（代碼 {}）。請再試一次；如果再次發生，請更新 NVIDIA 驅動程式。
+Klip tidak bisa dibaca.
+= 無法讀取片段。
+Gambar klip tidak bisa dibuka.
+= 無法開啟片段畫面。
+Pratinjau tidak bisa dibuka.
+= 無法開啟預覽。
+Pembaca pratinjau berhenti mendadak.
+= 預覽讀取程式意外停止。
+Gambar pratinjau tidak bisa dibuat (kode {}).
+= 無法建立預覽畫面（代碼 {}）。
+Memori untuk pratinjau tidak cukup.
+= 預覽所需記憶體不足。
+Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai {}.
+= 無法讀取之前的佇列。原檔案已儲存為 {}。
+Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder {}.
+= 無法儲存佇列。請檢查磁碟空間和資料夾 {} 的權限。
+Dijeda: ruang di {} tinggal {} GB. Kosongkan ruang, lalu lanjutkan.
+= 已暫停：{} 僅剩 {} GB。請清出空間後繼續。
+Ruang di {} mungkin kurang: perlu sekitar {} GB, tersisa {} GB.
+= {} 的空間可能不足：約需 {} GB，剩餘 {} GB。
+
+## Pesan klip
+Berkas tidak ditemukan.
+= 找不到檔案。
+Berkas tidak boleh dibaca. Mungkin sedang dipakai program lain.
+= 無法讀取檔案，可能正由其他程式使用。
+Berkas ini bukan video, atau kepalanya rusak.
+= 此檔案不是影片，或檔頭已損壞。
+Berkas ini bukan video, atau isinya rusak.
+= 此檔案不是影片，或內容已損壞。
+Berkas ini bukan video.
+= 此檔案不是影片。
+Berkas berubah selagi dibaca.
+= 檔案在讀取過程中發生了變化。
+Video HDR belum didukung. Ubah dulu ke SDR.
+= 尚不支援 HDR 影片。請先轉換為 SDR。
+Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
+= 尚不支援 HDR 影片（Dolby Vision）。請先轉換為 SDR。
+Video interlaced belum didukung. Ubah dulu ke progressive.
+= 尚不支援交錯式影片。請先轉換為循序掃描。
+Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
+= 尚不支援 4:4:4 或 RGB 色彩。請先轉換為 4:2:0。
+Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
+= 尚不支援 4:2:2 色彩。請先轉換為 4:2:0。
+Video {} bit belum didukung. Batasnya 10 bit.
+= 尚不支援 {} 位元影片。上限為 10 位元。
+GPU tidak bisa membaca format {}.
+= GPU 無法讀取 {} 格式。
+GPU tidak bisa membaca klip ini ({}, {}x{}).
+= GPU 無法讀取此片段（{}，{}x{}）。
+Format piksel {} belum didukung.
+= 尚不支援像素格式 {}。
+Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
+= 片段不完整，或無法讀取到結尾。請重新複製或匯出片段。
+Klip rusak di sekitar detik {}.
+= 片段在第 {} 秒附近損壞。
+Keterangan klip rusak.
+= 片段資訊已損壞。
+Klip tidak berisi gambar.
+= 片段中沒有畫面。
+Klip tidak mencatat fps.
+= 片段沒有記錄幀率。
+Klip tidak mencatat waktu frame maupun fps.
+= 片段既沒有記錄影格時間，也沒有記錄幀率。
+Ukuran atau format gambar berubah di tengah klip.
+= 畫面尺寸或格式在片段中途發生變化。
+Potongan yang diminta tidak berisi frame.
+= 所選區間中沒有影格。
+Tidak ada frame yang bisa dibaca dari potongan ini.
+= 無法從這個區間讀取任何影格。
+Titik mulai {} dtk melewati akhir klip ({} dtk).
+= 起點 {} 秒超出了片段結尾（{} 秒）。
+Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= 無法啟動 GPU 影片讀取。請更新 NVIDIA 驅動程式。
+Klip ini 10 bit. Hasilnya disimpan 8 bit.
+= 此片段為 10 位元。結果將以 8 位元儲存。
+
+## Pesan penyimpanan
+Disk penuh. Kosongkan ruang, lalu ulangi.
+= 磁碟已滿。請清出空間後再試一次。
+Gagal {}: {}.
+= 儲存失敗：{1}。
+Suara {} tidak bisa dibaca.
+= 無法讀取 {} 聲音。
+Format suara berubah di tengah klip.
+= 聲音格式在片段中途發生變化。
+Satu jalur suara tambahan dilewati: {}
+= 略過了一條額外音軌：{}
+Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.
+= 此片段有 {} 條音軌。全部都會儲存，但一般播放器只播放第一條。
+Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.
+= {} 聲音已轉換為 AAC 320 kbps，以便剪輯軟體開啟。
+Batas {} terlalu kecil untuk klip ini. Naikkan batasnya.
+= 上限 {} 對這個片段來說太小。請提高上限。
+Batas {} berarti hanya {} Mbps untuk {} fps, jadi gambar bisa pecah. Naikkan batasnya, turunkan fps, atau potong klipnya.
+= 上限 {0} 表示 {2} fps 只有 {1} Mbps，畫面可能破碎。請提高上限、降低幀率，或剪裁片段。
+H.264 untuk {}x{} paling tinggi {} fps. Turunkan fps, pakai HEVC, atau simpan sebagai slow-mo.
+= H.264 在 {}x{} 下最高為 {} fps。請降低幀率、使用 HEVC，或儲存為慢動作。
+GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.
+= GPU 拒絕儲存 {}。請降低幀率、使用其他編碼，或儲存為慢動作。
+Penyimpan video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= 無法啟動 GPU 影片儲存。請更新 NVIDIA 驅動程式。
+Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.
+= 輸出檔名對 Windows 來說太長。請縮短片段名稱，或選擇其他輸出名稱。
+Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.
+= 無法建立輸出資料夾。請檢查磁碟是否存在且可寫入，或選擇其他資料夾。
+Folder hasil tidak bisa ditulis.
+= 輸出資料夾無法寫入。
+Ruang disk kurang: perlu sekitar {} GB, tersisa {} GB.
+= 磁碟空間不足：約需 {} GB，剩餘 {} GB。
+Berkas hasil ini sedang ditulis oleh proses lain.
+= 此輸出檔案正由其他處理程序寫入。
+Hasilnya lengkap, tetapi tidak bisa diganti namanya. Hapus akhiran .part dari {}.
+= 結果已完成，但無法重新命名。請刪除 {} 末尾的 .part。
+Hasilnya {} MB, melewati batas {} MB.
+= 結果為 {} MB，超過了 {} MB 的上限。
+Tidak ada frame untuk disimpan.
+= 沒有可儲存的影格。
+{} pada {} fps
+= {}，{} fps

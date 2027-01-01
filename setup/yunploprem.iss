@@ -18,6 +18,7 @@ VersionInfoDescription=Setup YunPloPrem
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\YunPloPrem
 DisableDirPage=no
+ShowLanguageDialog=yes
 DisableProgramGroupPage=yes
 SetupArchitecture=x64
 ArchitecturesAllowed=x64os
@@ -37,10 +38,24 @@ LZMANumBlockThreads=4
 CloseApplications=no
 
 [Languages]
+; Yang pertama dipakai kalau bahasa Windows tidak ada di sini.
+Name: "en"; MessagesFile: "compiler:Default.isl"; LicenseFile: "PERJANJIAN.en.txt"
 Name: "id"; MessagesFile: "compiler:Default.isl,Indonesia.isl"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "zh_hans"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "zh_hant"; MessagesFile: "compiler:Languages\ChineseTraditional.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "pt"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "de"; MessagesFile: "compiler:Languages\German.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"; LicenseFile: "PERJANJIAN.en.txt"
+Name: "vi"; MessagesFile: "compiler:Default.isl,Vietnam.isl"; LicenseFile: "PERJANJIAN.en.txt"
+
+#include "pesan.iss"
 
 [Tasks]
-Name: "desktop"; Description: "Buat pintasan di desktop"
+Name: "desktop"; Description: "{cm:Pintasan}"
 
 [Files]
 ; Pengaturan dan mesin yang sudah dibangun di PC pembuat tidak boleh ikut.
@@ -55,9 +70,10 @@ Name: "{autodesktop}\YunPloPrem"; Filename: "{app}\YunPloPrem.exe"; Tasks: deskt
 Type: filesandordirs; Name: "{app}\models\cache"
 
 [Run]
-Filename: "{app}\YunPloPrem.exe"; Description: "Buka YunPloPrem"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\YunPloPrem.exe"; Description: "{cm:Buka}"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
+Type: files; Name: "{app}\bahasa.txt"
 Type: filesandordirs; Name: "{app}\models\cache"
 Type: dirifempty; Name: "{app}\models"
 Type: dirifempty; Name: "{app}"
@@ -88,14 +104,14 @@ begin
   Result := '';
   Cards := KartuNvidia;
   if Pos('RTX', Cards) = 0 then
-    Result := 'Kartu NVIDIA RTX tidak ditemukan di komputer ini. YunPloPrem bisa dipasang, tetapi tidak akan bisa merender.'
+    Result := CustomMessage('TanpaRtx')
   else if (Pos('QUADRO', Uppercase(Cards)) > 0) or ((Pos('RTX 40', Cards) = 0) and (Pos('RTX 50', Cards) = 0)) then
-    Result := 'Mode Kualitas dan Cepat memerlukan kartu RTX 40 atau 50. Di kartu ini YunPloPrem memakai mesin cadangan, RIFE. Kartu ini belum pernah diuji:' + #13#10 + Trim(Cards);
+    Result := CustomMessage('KartuLain') + #13#10 + Trim(Cards);
   GetWindowsVersionEx(V);
   if V.Build < 22000 then
   begin
     if Result <> '' then Result := Result + #13#10#13#10;
-    Result := Result + 'YunPloPrem belum pernah diuji di Windows 10.';
+    Result := Result + CustomMessage('Windows10');
   end;
 end;
 
@@ -105,7 +121,7 @@ var
 begin
   S := Peringatan;
   Log('Kartu NVIDIA: ' + KartuNvidia + 'Peringatan: ' + S);
-  Result := (S = '') or (SuppressibleMsgBox(S + #13#10#13#10 + 'Tetap lanjutkan pemasangan?', mbConfirmation, MB_YESNO, IDYES) = IDYES);
+  Result := (S = '') or (SuppressibleMsgBox(S + #13#10#13#10 + CustomMessage('Lanjutkan'), mbConfirmation, MB_YESNO, IDYES) = IDYES);
 end;
 
 // Program yang sedang berjalan tidak bisa dibuka untuk ditulisi.
@@ -132,14 +148,14 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if Dipakai(ExpandConstant('{app}')) then
-    Result := 'YunPloPrem sedang terbuka atau sedang merender. Tutup dulu, lalu jalankan Setup lagi.';
+    Result := CustomMessage('TutupPasang');
 end;
 
 function InitializeUninstall: Boolean;
 begin
   Result := not Dipakai(ExpandConstant('{app}'));
   if not Result then
-    SuppressibleMsgBox('YunPloPrem sedang terbuka atau sedang merender. Tutup dulu, lalu coba lagi.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('TutupCopot'), mbError, MB_OK, IDOK);
 end;
 
 procedure CurUninstallStepChanged(Step: TUninstallStep);
@@ -148,6 +164,13 @@ var
 begin
   Dir := ExpandConstant('{app}\pengaturan');
   if (Step = usUninstall) and DirExists(Dir) then
-    if SuppressibleMsgBox('Hapus juga pengaturan, antrean, dan catatan render? Video hasil render tidak ikut dihapus.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
+    if SuppressibleMsgBox(CustomMessage('HapusPengaturan'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
       DelTree(Dir, True, True, True);
+end;
+
+// Bahasa yang dipilih di sini menjadi bahasa aplikasi, selama belum diganti di Pengaturan.
+procedure CurStepChanged(Step: TSetupStep);
+begin
+  if Step = ssPostInstall then
+    SaveStringToFile(ExpandConstant('{app}\bahasa.txt'), ActiveLanguage, False);
 end;

@@ -1,0 +1,577 @@
+# Terjemahan vi. Baris teks Indonesia, lalu "= " dan terjemahannya. Setelah mengubah, jalankan: python tests/uji_bahasa.py
+
+# jendela
+
+## Antrean
+Antrean
+= Hàng đợi
+{} dari {} dipilih
+= Đã chọn {} trên {}
+Masukkan satu folder
+= Thêm một thư mục
+Tidak bisa dibaca
+= Không đọc được
+Membaca klip…
+= Đang đọc clip…
+{}, {} dipotong
+= {}, đã cắt còn {}
+Dijeda di {}%
+= Tạm dừng ở {}%
+Menyiapkan…
+= Đang chuẩn bị…
+{}%, sisa {}
+= {}%, còn {}
+Selesai, {}
+= Xong, {}
+Gagal
+= Lỗi
+Dibatalkan
+= Đã hủy
+Belum ada klip.
+= Chưa có clip nào.
+Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan.
+= Không lưu được tùy chọn. Hãy kiểm tra dung lượng đĩa và quyền của thư mục cài đặt.
+
+## Pengaturan klip
+Fps hasil
+= Fps đầu ra
+{}x lebih lambat
+= Chậm hơn {}x
+{}x dari {} fps
+= {}x so với {} fps
+Preset
+= Mẫu sẵn
+Jenis klip
+= Loại clip
+Klip mentah
+= Clip gốc
+AMV jadi
+= AMV hoàn chỉnh
+Mode
+= Chế độ
+Kualitas
+= Chất lượng
+Cepat
+= Nhanh
+Simpan sebagai
+= Lưu dạng
+Kecepatan asli
+= Tốc độ gốc
+Slow-mo
+= Quay chậm
+Pilihan lain
+= Tùy chọn khác
+Terapkan ke semua
+= Áp dụng cho tất cả
+
+## Pilihan lain
+Jaga pergantian adegan
+= Bảo vệ chỗ chuyển cảnh
+Mati
+= Tắt
+Rendah
+= Thấp
+Sedang
+= Vừa
+Tinggi
+= Cao
+Frame kembar
+= Khung hình trùng
+Ratakan
+= Làm đều
+Haluskan
+= Làm mượt
+Biarkan
+= Giữ nguyên
+Haluskan gerakan yang berhenti sampai (frame)
+= Làm mượt chuyển động dừng tối đa (khung hình)
+Format
+= Định dạng
+Suara klip asli
+= Âm thanh gốc
+Ikutkan
+= Giữ lại
+Tanpa suara
+= Không âm thanh
+Batas ukuran (MB, 0 = tanpa batas)
+= Giới hạn dung lượng (MB, 0 = không giới hạn)
+Folder hasil
+= Thư mục đầu ra
+Pilih
+= Chọn
+Bawaan
+= Mặc định
+{}fps, di samping klip
+= {}fps, cạnh clip
+
+## Tombol render
+Batalkan
+= Hủy
+Lanjutkan
+= Tiếp tục
+Jeda
+= Tạm dừng
+Klip {} dari {}
+= Clip {} trên {}
+Merender
+= Đang render
+Dijeda. GPU bebas dipakai program lain.
+= Đã tạm dừng. Chương trình khác có thể dùng GPU.
+Sisa {}
+= Còn {}
+Menghitung waktu…
+= Đang tính thời gian…
+{} frame/dtk
+= {} khung hình/giây
+VRAM {} dari {} GB
+= VRAM {} trên {} GB
+{}, lalu aplikasi ditutup
+= {}, sau đó đóng ứng dụng
+{}, lalu PC tidur
+= {}, sau đó PC ngủ
+{}, lalu PC dimatikan
+= {}, sau đó tắt PC
+Ulangi render
+= Render lại
+Mulai render
+= Bắt đầu render
+Batalkan uji
+= Hủy thử
+Uji 1 detik
+= Thử 1 giây
+{} klip menunggu
+= {} clip đang chờ
+Sekitar {}
+= Khoảng {}
+Sekitar {} dan {}
+= Khoảng {} và {}
+{} selesai, {} belum
+= {} xong, {} chưa xong
+{} klip selesai
+= {} clip đã xong
+{} klip belum selesai
+= {} clip chưa xong
+Menguji 1 detik
+= Đang thử 1 giây
+Menguji 1 detik {}
+= Đang thử 1 giây: {}
+Menyiapkan, sekitar {}
+= Đang chuẩn bị, khoảng {}
+Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar {}.
+= Render một giây từ vị trí đang phát để xem trước, khoảng {}.
+
+## Menu
+Putar hasil
+= Phát kết quả
+Buka folder hasil
+= Mở thư mục đầu ra
+Buka folder klip
+= Mở thư mục clip
+Render berikutnya
+= Render tiếp theo
+Render ulang
+= Render lại
+Pakai seluruh klip
+= Dùng toàn bộ clip
+Gandakan
+= Nhân đôi
+Hapus yang dipilih
+= Xóa mục đã chọn
+Hapus dari antrean
+= Xóa khỏi hàng đợi
+Pilih semua
+= Chọn tất cả
+Urutkan menurut nama
+= Sắp xếp theo tên
+Ulangi yang belum berhasil
+= Thử lại các clip chưa thành công
+Hapus yang selesai
+= Xóa các clip đã xong
+Render masih berjalan
+= Vẫn đang render
+Kalau ditutup, klip ini diulang dari awal nanti.
+= Nếu đóng bây giờ, lần sau clip này sẽ làm lại từ đầu.
+Tetap render
+= Tiếp tục render
+Tutup
+= Đóng
+Tidak ada video di folder {}.
+= Không có video trong thư mục {}.
+Semua video di folder {} sudah ada di antrean.
+= Mọi video trong thư mục {} đã có trong hàng đợi.
+{} video dari folder {} masuk antrean.
+= Đã thêm {} video từ thư mục {}.
+
+## Pratinjau
+Seret klip atau folder ke sini
+= Kéo clip hoặc thư mục vào đây
+MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.
+= MP4, MOV, MKV, AVI hoặc WebM. Từ 15 fps đến 240 fps.
+Pilih klip
+= Chọn clip
+Pilih folder
+= Chọn thư mục
+Sedang dibuat, {} dtk
+= Đang tạo, {} giây
+Asli, {}
+= Gốc, {}
+Hasil
+= Kết quả
+Uji
+= Thử
+Klip ini sudah {}. Naikkan fps hasil di atasnya.
+= Clip này đã là {}. Hãy chọn fps đầu ra cao hơn.
+Uji gagal. {}
+= Thử không thành công. {}
+frame {}
+= khung hình {}
+dari {}
+= trên {}
+{} asli
+= {} gốc
+{} buatan AI
+= {} do AI tạo
+{} ditahan
+= {} giữ lại
+klip asli tersendat {} kali
+= clip gốc khựng {} lần
+frame {}-{} dari {}
+= khung hình {}-{} trên {}
+{} frame
+= {} khung hình
+{} dtk
+= {} giây
+{} mnt {} dtk
+= {} phút {} giây
+{} mnt
+= {} phút
+{} jam {} mnt
+= {} giờ {} phút
+{} jam
+= {} giờ
+
+## Pengaturan
+Klip baru
+= Clip mới
+Render
+= Render
+Tampilan
+= Hiển thị
+Pintasan
+= Phím tắt
+Tentang
+= Giới thiệu
+Pengaturan
+= Cài đặt
+Selesai
+= Xong
+Dipakai untuk klip yang ditambahkan nanti. Klip yang sudah di antrean tidak berubah.
+= Dùng cho clip thêm sau này. Clip đã có trong hàng đợi không thay đổi.
+AMV jadi membatasi ukuran berkas 60 MB
+= AMV hoàn chỉnh giới hạn tệp ở 60 MB
+Digeser per 60, atau ketik angka 24 sampai 960
+= Trượt theo bước 60, hoặc nhập số từ 24 đến 960
+Cepat jauh lebih singkat, gerakan rumit sedikit kurang rapi
+= Nhanh tốn ít thời gian hơn nhiều, chuyển động phức tạp kém gọn hơn một chút
+Slow-mo: semua frame diputar 60 fps, tanpa suara
+= Quay chậm: mọi khung hình phát ở 60 fps, không âm thanh
+H.264 paling mudah dibuka di program edit
+= H.264 dễ mở nhất trong phần mềm dựng phim
+Ikutkan suara klip asli
+= Giữ âm thanh gốc
+Tidak berlaku untuk slow-mo
+= Không áp dụng cho quay chậm
+Folder fps di samping klip
+= Thư mục fps cạnh clip
+Mulai begitu klip ditambahkan
+= Bắt đầu ngay khi thêm clip
+Tanpa menekan Mulai render
+= Không cần nhấn Bắt đầu render
+Setelah semua selesai
+= Khi mọi thứ hoàn tất
+Hanya untuk sekali ini, dan bisa dibatalkan selama 30 detik
+= Chỉ lần này, và có thể hủy trong 30 giây
+Diam
+= Không
+Tidurkan PC
+= Cho PC ngủ
+Matikan PC
+= Tắt PC
+Jeda kalau ruang disk hampir habis
+= Tạm dừng khi đĩa gần đầy
+Sisa ruang di drive tujuan, dalam GB
+= Dung lượng trống trên ổ đầu ra, tính bằng GB
+Pemberitahuan Windows saat selesai
+= Thông báo của Windows khi xong
+Muncul kalau jendelanya sedang tidak dipakai
+= Hiện khi cửa sổ không được dùng
+Bunyi saat selesai
+= Âm báo khi xong
+Hapus klip yang selesai saat ditutup
+= Xóa clip đã xong khi đóng
+Hanya dari antrean; berkas hasilnya tetap ada
+= Chỉ xóa khỏi hàng đợi; tệp đầu ra vẫn còn
+Bahasa
+= Ngôn ngữ
+Ikuti Windows
+= Theo Windows
+Ukuran tampilan
+= Cỡ hiển thị
+Ditambahkan ke skala layar Windows
+= Cộng thêm vào tỷ lệ màn hình của Windows
+Latar dari gambar klip
+= Nền từ hình của clip
+Kalau mati, latarnya warna polos
+= Khi tắt, nền là một màu trơn
+Animasi
+= Hiệu ứng động
+Sedang dimatikan oleh Windows
+= Hiện đang bị Windows tắt
+Putar pratinjau berulang
+= Lặp lại bản xem trước
+Kembali ke awal potongan setelah sampai akhir
+= Đến cuối thì quay về đầu đoạn cắt
+
+## Pintasan, Tentang, dan pemberitahuan
+Spasi
+= Phím cách
+Ctrl + klik, Shift + klik
+= Ctrl + nhấp, Shift + nhấp
+Putar atau jeda pratinjau
+= Phát hoặc tạm dừng bản xem trước
+Mundur atau maju satu frame hasil
+= Lùi hoặc tiến một khung hình đầu ra
+Mundur atau maju sepuluh frame
+= Lùi hoặc tiến mười khung hình
+Ke awal atau akhir klip
+= Về đầu hoặc cuối clip
+Pasang awal dan akhir potongan
+= Đặt điểm đầu và cuối đoạn cắt
+Uji 1 detik dari posisi putar, atau batalkan
+= Thử 1 giây từ vị trí đang phát, hoặc hủy
+Hanya pratinjau
+= Chỉ bản xem trước
+Pilih semua klip
+= Chọn tất cả clip
+Gandakan klip
+= Nhân đôi clip
+Pilih beberapa klip
+= Chọn nhiều clip
+Buka atau tutup Pengaturan
+= Mở hoặc đóng Cài đặt
+Pindah antar tombol
+= Di chuyển giữa các nút
+Salin keterangan
+= Sao chép chi tiết
+Catatan render
+= Nhật ký render
+Folder pengaturan
+= Thư mục cài đặt
+Kembalikan ke bawaan
+= Khôi phục mặc định
+Semua pilihan di Pengaturan. Antrean dan preset tetap ada.
+= Mọi tùy chọn trong Cài đặt. Hàng đợi và mẫu sẵn vẫn còn.
+Yakin? Tekan lagi
+= Chắc chưa? Nhấn lại
+Kembalikan
+= Khôi phục
+Dibuat dengan NVIDIA Video Effects dan TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), dan RIFE (MIT). Semua klip diproses di PC ini; tidak ada yang dikirim ke internet.
+= Làm bằng NVIDIA Video Effects và TensorRT, Dear ImGui (MIT), FFmpeg (LGPL) và RIFE (MIT). Mọi clip được xử lý trên PC này; không có gì được gửi lên internet.
+Simpan
+= Lưu
+Simpan pilihan ini sebagai…
+= Lưu thành…
+Aplikasi akan ditutup
+= Ứng dụng sẽ đóng
+PC akan ditidurkan
+= PC sẽ ngủ
+PC akan dimatikan
+= PC sẽ tắt
+Semua klip sudah selesai. Berjalan dalam {} detik.
+= Mọi clip đã xong. Thực hiện sau {} giây.
+Sekarang
+= Ngay bây giờ
+GPU untuk render
+= GPU để render
+GPU lain
+= GPU khác
+Render selesai, ada yang gagal
+= Render xong, có clip bị lỗi
+Semua klip selesai
+= Mọi clip đã xong
+{} klip selesai, {} gagal. Alasannya ada di antrean.
+= {} clip xong, {} lỗi. Lý do có trong hàng đợi.
+{} klip selesai dirender.
+= Đã render {} clip.
+Pilih folder berisi video
+= Chọn thư mục chứa video
+Pilih folder hasil
+= Chọn thư mục đầu ra
+Semua berkas
+= Tất cả tệp
+
+# pesan
+
+## Pesan mesin dan kartu grafis
+{} Tutup game atau program edit yang sedang terbuka, lalu ulangi.
+= {} Hãy đóng trò chơi hoặc phần mềm dựng phim đang mở rồi thử lại.
+{} Diulang dengan {}.
+= {} Thử lại bằng {}.
+{} RIFE sebagai cadangan juga gagal: {}
+= {} RIFE dự phòng cũng bị lỗi: {}
+Memakai {} karena VFG tidak bisa dipakai. {}
+= Đang dùng {} vì không dùng được VFG. {}
+RIFE dengan gerakan setengah ukuran
+= RIFE với chuyển động nửa kích thước
+Memori kartu grafis yang bebas hanya {} MB, sebaiknya {} MB. Render bisa jauh lebih lambat; tutup game atau program edit dulu.
+= Chỉ còn {} MB bộ nhớ đồ họa trống, nên có {} MB. Render có thể chậm hơn nhiều; hãy đóng trò chơi hoặc phần mềm dựng phim trước.
+Memori kartu grafis tidak cukup saat {}.
+= Không đủ bộ nhớ đồ họa.
+CUDA {}: {}
+= Lỗi CUDA: {1}
+TensorRT gagal {}: {}
+= Lỗi TensorRT: {1}
+NVIDIA VFG gagal saat {}: {} (kode {}).
+= NVIDIA VFG bị lỗi: {1} (mã {2}).
+kartu grafis ini tidak didukung (perlu RTX 40 atau 50)
+= card đồ họa này không được hỗ trợ (cần RTX 40 hoặc 50)
+driver NVIDIA terlalu lama
+= trình điều khiển NVIDIA quá cũ
+ukuran video ini tidak didukung
+= kích thước video này không được hỗ trợ
+NVIDIA VFG: {} tidak bisa dimuat (kode Windows {}).
+= NVIDIA VFG: không tải được {} (mã Windows {}).
+Model tidak bisa dibaca: {}
+= Không đọc được mô hình: {}
+RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.
+= RIFE chưa hỗ trợ {}x{}. Giới hạn là 3840x2160, hoặc 2160x3840 với video dọc.
+Jendela tidak bisa dibuat.
+= Không tạo được cửa sổ.
+Tidak ada GPU NVIDIA yang bisa dipakai.
+= Không có GPU NVIDIA nào dùng được.
+{} gagal (kode {}). Perbarui driver kartu grafis lalu coba lagi.
+= Lỗi đồ họa (mã {1}). Hãy cập nhật trình điều khiển đồ họa rồi thử lại.
+Mesin render tidak bisa dijalankan (galat Windows {}). Periksa apakah yunploprem-cli.exe masih ada di folder aplikasi.
+= Không khởi động được bộ render (lỗi Windows {}). Hãy kiểm tra yunploprem-cli.exe có còn trong thư mục ứng dụng không.
+Mesin render berhenti mendadak (kode {}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.
+= Bộ render dừng đột ngột (mã {}). Hãy thử lại; nếu lại xảy ra, hãy cập nhật trình điều khiển NVIDIA.
+Klip tidak bisa dibaca.
+= Không đọc được clip.
+Gambar klip tidak bisa dibuka.
+= Không mở được hình của clip.
+Pratinjau tidak bisa dibuka.
+= Không mở được bản xem trước.
+Pembaca pratinjau berhenti mendadak.
+= Bộ đọc bản xem trước dừng đột ngột.
+Gambar pratinjau tidak bisa dibuat (kode {}).
+= Không tạo được hình xem trước (mã {}).
+Memori untuk pratinjau tidak cukup.
+= Không đủ bộ nhớ cho bản xem trước.
+Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai {}.
+= Không đọc được hàng đợi trước. Tệp của nó được giữ lại với tên {}.
+Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder {}.
+= Không lưu được hàng đợi. Hãy kiểm tra dung lượng đĩa và quyền của thư mục {}.
+Dijeda: ruang di {} tinggal {} GB. Kosongkan ruang, lalu lanjutkan.
+= Đã tạm dừng: {} chỉ còn {} GB. Hãy giải phóng dung lượng rồi tiếp tục.
+Ruang di {} mungkin kurang: perlu sekitar {} GB, tersisa {} GB.
+= {} có thể không đủ chỗ: cần khoảng {} GB, còn {} GB.
+
+## Pesan klip
+Berkas tidak ditemukan.
+= Không tìm thấy tệp.
+Berkas tidak boleh dibaca. Mungkin sedang dipakai program lain.
+= Không đọc được tệp. Có thể chương trình khác đang dùng.
+Berkas ini bukan video, atau kepalanya rusak.
+= Tệp này không phải video, hoặc phần đầu tệp bị hỏng.
+Berkas ini bukan video, atau isinya rusak.
+= Tệp này không phải video, hoặc nội dung bị hỏng.
+Berkas ini bukan video.
+= Tệp này không phải video.
+Berkas berubah selagi dibaca.
+= Tệp đã thay đổi trong lúc đọc.
+Video HDR belum didukung. Ubah dulu ke SDR.
+= Chưa hỗ trợ video HDR. Hãy chuyển sang SDR trước.
+Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
+= Chưa hỗ trợ video HDR (Dolby Vision). Hãy chuyển sang SDR trước.
+Video interlaced belum didukung. Ubah dulu ke progressive.
+= Chưa hỗ trợ video xen kẽ. Hãy chuyển sang quét liên tục trước.
+Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
+= Chưa hỗ trợ màu 4:4:4 hoặc RGB. Hãy chuyển sang 4:2:0 trước.
+Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
+= Chưa hỗ trợ màu 4:2:2. Hãy chuyển sang 4:2:0 trước.
+Video {} bit belum didukung. Batasnya 10 bit.
+= Chưa hỗ trợ video {} bit. Giới hạn là 10 bit.
+GPU tidak bisa membaca format {}.
+= GPU không đọc được định dạng {}.
+GPU tidak bisa membaca klip ini ({}, {}x{}).
+= GPU không đọc được clip này ({}, {}x{}).
+Format piksel {} belum didukung.
+= Chưa hỗ trợ định dạng điểm ảnh {}.
+Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
+= Clip bị cụt hoặc không đọc được đến hết. Hãy sao chép hoặc xuất lại clip.
+Klip rusak di sekitar detik {}.
+= Clip bị hỏng ở khoảng giây {}.
+Keterangan klip rusak.
+= Thông tin của clip bị hỏng.
+Klip tidak berisi gambar.
+= Clip không có hình.
+Klip tidak mencatat fps.
+= Clip không ghi fps.
+Klip tidak mencatat waktu frame maupun fps.
+= Clip không ghi thời gian khung hình lẫn fps.
+Ukuran atau format gambar berubah di tengah klip.
+= Kích thước hoặc định dạng hình thay đổi giữa clip.
+Potongan yang diminta tidak berisi frame.
+= Đoạn được yêu cầu không có khung hình.
+Tidak ada frame yang bisa dibaca dari potongan ini.
+= Không đọc được khung hình nào từ đoạn này.
+Titik mulai {} dtk melewati akhir klip ({} dtk).
+= Điểm bắt đầu {} giây vượt quá cuối clip ({} giây).
+Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= Không khởi động được bộ đọc video trên GPU. Hãy cập nhật trình điều khiển NVIDIA.
+Klip ini 10 bit. Hasilnya disimpan 8 bit.
+= Clip này là 10 bit. Kết quả được lưu ở 8 bit.
+
+## Pesan penyimpanan
+Disk penuh. Kosongkan ruang, lalu ulangi.
+= Đĩa đã đầy. Hãy giải phóng dung lượng rồi thử lại.
+Gagal {}: {}.
+= Lưu không thành công: {1}.
+Suara {} tidak bisa dibaca.
+= Không đọc được âm thanh {}.
+Format suara berubah di tengah klip.
+= Định dạng âm thanh thay đổi giữa clip.
+Satu jalur suara tambahan dilewati: {}
+= Đã bỏ qua một rãnh âm thanh phụ: {}
+Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.
+= Clip này có {} rãnh âm thanh. Tất cả đều được lưu; trình phát thông thường chỉ phát rãnh đầu tiên.
+Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.
+= Âm thanh {} đã được chuyển sang AAC 320 kbps để phần mềm dựng phim mở được.
+Batas {} terlalu kecil untuk klip ini. Naikkan batasnya.
+= Giới hạn {} quá nhỏ với clip này. Hãy tăng giới hạn.
+Batas {} berarti hanya {} Mbps untuk {} fps, jadi gambar bisa pecah. Naikkan batasnya, turunkan fps, atau potong klipnya.
+= Giới hạn {} chỉ còn {} Mbps cho {} fps nên hình có thể bị vỡ. Hãy tăng giới hạn, giảm fps hoặc cắt clip.
+H.264 untuk {}x{} paling tinggi {} fps. Turunkan fps, pakai HEVC, atau simpan sebagai slow-mo.
+= H.264 ở {}x{} tối đa {} fps. Hãy giảm fps, dùng HEVC hoặc lưu dạng quay chậm.
+GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.
+= GPU từ chối lưu {}. Hãy giảm fps, dùng codec khác hoặc lưu dạng quay chậm.
+Penyimpan video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= Không khởi động được bộ ghi video trên GPU. Hãy cập nhật trình điều khiển NVIDIA.
+Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.
+= Tên tệp đầu ra quá dài với Windows. Hãy rút ngắn tên clip hoặc chọn tên khác.
+Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.
+= Không tạo được thư mục đầu ra. Hãy kiểm tra đĩa có tồn tại và ghi được không, hoặc chọn thư mục khác.
+Folder hasil tidak bisa ditulis.
+= Không ghi được vào thư mục đầu ra.
+Ruang disk kurang: perlu sekitar {} GB, tersisa {} GB.
+= Không đủ dung lượng đĩa: cần khoảng {} GB, còn {} GB.
+Berkas hasil ini sedang ditulis oleh proses lain.
+= Tiến trình khác đang ghi tệp đầu ra này.
+Hasilnya lengkap, tetapi tidak bisa diganti namanya. Hapus akhiran .part dari {}.
+= Kết quả đã hoàn chỉnh nhưng không đổi tên được. Hãy bỏ phần đuôi .part khỏi {}.
+Hasilnya {} MB, melewati batas {} MB.
+= Kết quả là {} MB, vượt giới hạn {} MB.
+Tidak ada frame untuk disimpan.
+= Không có khung hình nào để lưu.
+{} pada {} fps
+= {} ở {} fps

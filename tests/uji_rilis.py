@@ -23,7 +23,7 @@ OUT = ROOT / "out/uji-rilis"
 FF = next((ROOT / "third_party/ffmpeg").glob("*/bin")) / "ffmpeg.exe"
 AMV = ROOT / "data/klip/video_v12.mp4"
 SIZES = ("", "_1088x1920", "_1280x768", "_2560x1472", "_3840x2176", "_1472x2560", "_2176x3840")
-FILES = {"YunPloPrem.exe", "yunploprem-cli.exe", "BACA-DULU.txt",
+FILES = {"YunPloPrem.exe", "yunploprem-cli.exe", "BACA-DULU.txt", "READ-ME-FIRST.txt",
          "tensorrt_rtx_1_7.dll", "tensorrt_onnxparser_rtx_1_7.dll", "avformat-63.dll", "avcodec-63.dll", "avutil-61.dll", "swresample-7.dll",
          "msvcp140.dll", "msvcp140_atomic_wait.dll", "vcruntime140.dll", "vcruntime140_1.dll",
          *(f"vfg/{n}.dll" for n in ("cudart64_12", "NVCVImage", "NVVideoEffects", "nvVFXVideoFrameGeneration")),
@@ -79,7 +79,7 @@ def isi():
     have = inside(REL)
     plain = {n for n in have if not n.startswith((*OWN, "lisensi/"))}
     check(plain == FILES, f"{len(plain)} berkas; kurang {sorted(FILES - plain)}, lebih {sorted(plain - FILES)}")
-    need = {"Perjanjian pengguna.txt", "FFmpeg.txt", "FFmpeg, kode sumber.txt", "GPL-3.txt", "CUDA runtime.txt", "Dear ImGui.txt", "RIFE (vs-rife).txt", "Notice.txt",
+    need = {"Perjanjian pengguna.txt", "User agreement.txt", "FFmpeg.txt", "FFmpeg, kode sumber.txt", "GPL-3.txt", "CUDA runtime.txt", "Dear ImGui.txt", "RIFE (vs-rife).txt", "Notice.txt",
             "TensorRT for RTX, perjanjian.txt", "TensorRT for RTX, pihak ketiga.txt", "NVIDIA VFX SDK.pdf", "NVIDIA VFX SDK, model.pdf", "NVIDIA VFX SDK, ketentuan produk AI.pdf", "NVIDIA VFX SDK, pihak ketiga.txt"}
     found = {n.removeprefix("lisensi/") for n in have if n.startswith("lisensi/")}
     check(found == need, f"{len(need)} berkas lisensi; kurang {sorted(need - found)}, lebih {sorted(found - need)}")

@@ -4,6 +4,18 @@
 
 1 ICON "app.ico"
 
+BAHASA_EN RCDATA "bahasa/en.txt"
+BAHASA_JA RCDATA "bahasa/ja.txt"
+BAHASA_ZH_HANS RCDATA "bahasa/zh_hans.txt"
+BAHASA_ZH_HANT RCDATA "bahasa/zh_hant.txt"
+BAHASA_KO RCDATA "bahasa/ko.txt"
+BAHASA_ES RCDATA "bahasa/es.txt"
+BAHASA_PT RCDATA "bahasa/pt.txt"
+BAHASA_FR RCDATA "bahasa/fr.txt"
+BAHASA_DE RCDATA "bahasa/de.txt"
+BAHASA_RU RCDATA "bahasa/ru.txt"
+BAHASA_VI RCDATA "bahasa/vi.txt"
+
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION APP_VERSION_NUMBERS
 PRODUCTVERSION APP_VERSION_NUMBERS

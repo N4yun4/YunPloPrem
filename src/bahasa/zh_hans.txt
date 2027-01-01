@@ -1,0 +1,577 @@
+# Terjemahan zh_hans. Baris teks Indonesia, lalu "= " dan terjemahannya. Setelah mengubah, jalankan: python tests/uji_bahasa.py
+
+# jendela
+
+## Antrean
+Antrean
+= 队列
+{} dari {} dipilih
+= 已选 {}/{}
+Masukkan satu folder
+= 添加文件夹
+Tidak bisa dibaca
+= 无法读取
+Membaca klip…
+= 正在读取片段…
+{}, {} dipotong
+= {}，已裁剪为 {}
+Dijeda di {}%
+= 已暂停于 {}%
+Menyiapkan…
+= 正在准备…
+{}%, sisa {}
+= {}%，剩余 {}
+Selesai, {}
+= 已完成，{}
+Gagal
+= 失败
+Dibatalkan
+= 已取消
+Belum ada klip.
+= 还没有片段。
+Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan.
+= 无法保存选项。请检查磁盘空间和设置文件夹的权限。
+
+## Pengaturan klip
+Fps hasil
+= 输出帧率
+{}x lebih lambat
+= 慢 {} 倍
+{}x dari {} fps
+= {1} fps 的 {0} 倍
+Preset
+= 预设
+Jenis klip
+= 片段类型
+Klip mentah
+= 原始素材
+AMV jadi
+= 成品 AMV
+Mode
+= 模式
+Kualitas
+= 高质量
+Cepat
+= 快速
+Simpan sebagai
+= 保存为
+Kecepatan asli
+= 原速
+Slow-mo
+= 慢动作
+Pilihan lain
+= 更多选项
+Terapkan ke semua
+= 应用到全部
+
+## Pilihan lain
+Jaga pergantian adegan
+= 转场保护
+Mati
+= 关闭
+Rendah
+= 低
+Sedang
+= 中
+Tinggi
+= 高
+Frame kembar
+= 重复帧
+Ratakan
+= 均匀化
+Haluskan
+= 平滑
+Biarkan
+= 保留
+Haluskan gerakan yang berhenti sampai (frame)
+= 平滑停顿动作的上限（帧）
+Format
+= 格式
+Suara klip asli
+= 原片声音
+Ikutkan
+= 包含
+Tanpa suara
+= 无声音
+Batas ukuran (MB, 0 = tanpa batas)
+= 大小上限（MB，0 = 不限）
+Folder hasil
+= 输出文件夹
+Pilih
+= 选择
+Bawaan
+= 默认
+{}fps, di samping klip
+= {}fps，在片段旁边
+
+## Tombol render
+Batalkan
+= 取消
+Lanjutkan
+= 继续
+Jeda
+= 暂停
+Klip {} dari {}
+= 片段 {}/{}
+Merender
+= 正在渲染
+Dijeda. GPU bebas dipakai program lain.
+= 已暂停。GPU 可供其他程序使用。
+Sisa {}
+= 剩余 {}
+Menghitung waktu…
+= 正在估算时间…
+{} frame/dtk
+= {} 帧/秒
+VRAM {} dari {} GB
+= 显存 {}/{} GB
+{}, lalu aplikasi ditutup
+= {}，完成后关闭应用
+{}, lalu PC tidur
+= {}，完成后电脑睡眠
+{}, lalu PC dimatikan
+= {}，完成后关机
+Ulangi render
+= 重新渲染
+Mulai render
+= 开始渲染
+Batalkan uji
+= 取消测试
+Uji 1 detik
+= 测试 1 秒
+{} klip menunggu
+= {} 个片段等待中
+Sekitar {}
+= 约 {}
+Sekitar {} dan {}
+= 约 {}，{}
+{} selesai, {} belum
+= {} 个完成，{} 个未完成
+{} klip selesai
+= {} 个片段已完成
+{} klip belum selesai
+= {} 个片段未完成
+Menguji 1 detik
+= 正在测试 1 秒
+Menguji 1 detik {}
+= 正在测试 1 秒：{}
+Menyiapkan, sekitar {}
+= 正在准备，约 {}
+Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar {}.
+= 从播放位置渲染一秒，先看看效果，约 {}。
+
+## Menu
+Putar hasil
+= 播放结果
+Buka folder hasil
+= 打开输出文件夹
+Buka folder klip
+= 打开片段文件夹
+Render berikutnya
+= 下一个渲染
+Render ulang
+= 重新渲染
+Pakai seluruh klip
+= 使用整个片段
+Gandakan
+= 复制一份
+Hapus yang dipilih
+= 移除所选
+Hapus dari antrean
+= 从队列移除
+Pilih semua
+= 全选
+Urutkan menurut nama
+= 按名称排序
+Ulangi yang belum berhasil
+= 重试未成功的片段
+Hapus yang selesai
+= 移除已完成的片段
+Render masih berjalan
+= 仍在渲染
+Kalau ditutup, klip ini diulang dari awal nanti.
+= 现在关闭的话，这个片段下次会从头开始。
+Tetap render
+= 继续渲染
+Tutup
+= 关闭
+Tidak ada video di folder {}.
+= 文件夹 {} 中没有视频。
+Semua video di folder {} sudah ada di antrean.
+= 文件夹 {} 中的视频都已在队列中。
+{} video dari folder {} masuk antrean.
+= 已从文件夹 {1} 添加 {0} 个视频。
+
+## Pratinjau
+Seret klip atau folder ke sini
+= 将片段或文件夹拖到这里
+MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.
+= MP4、MOV、MKV、AVI 或 WebM。15 fps 到 240 fps。
+Pilih klip
+= 选择片段
+Pilih folder
+= 选择文件夹
+Sedang dibuat, {} dtk
+= 正在生成，{} 秒
+Asli, {}
+= 原片，{}
+Hasil
+= 结果
+Uji
+= 测试
+Klip ini sudah {}. Naikkan fps hasil di atasnya.
+= 这个片段已经是 {}。请把输出帧率调得更高。
+Uji gagal. {}
+= 测试失败。{}
+frame {}
+= 第 {} 帧
+dari {}
+= 共 {}
+{} asli
+= 原始帧 {}
+{} buatan AI
+= AI 生成 {}
+{} ditahan
+= 停留 {}
+klip asli tersendat {} kali
+= 原片卡顿 {} 次
+frame {}-{} dari {}
+= 第 {}-{} 帧，共 {} 帧
+{} frame
+= {} 帧
+{} dtk
+= {} 秒
+{} mnt {} dtk
+= {} 分 {} 秒
+{} mnt
+= {} 分
+{} jam {} mnt
+= {} 小时 {} 分
+{} jam
+= {} 小时
+
+## Pengaturan
+Klip baru
+= 新片段
+Render
+= 渲染
+Tampilan
+= 显示
+Pintasan
+= 快捷键
+Tentang
+= 关于
+Pengaturan
+= 设置
+Selesai
+= 完成
+Dipakai untuk klip yang ditambahkan nanti. Klip yang sudah di antrean tidak berubah.
+= 用于之后添加的片段。队列中已有的片段不会改变。
+AMV jadi membatasi ukuran berkas 60 MB
+= 成品 AMV 会把文件大小限制在 60 MB
+Digeser per 60, atau ketik angka 24 sampai 960
+= 按 60 滑动，或输入 24 到 960 的数字
+Cepat jauh lebih singkat, gerakan rumit sedikit kurang rapi
+= 快速模式用时短得多，复杂动作会稍微粗糙一些
+Slow-mo: semua frame diputar 60 fps, tanpa suara
+= 慢动作：所有帧以 60 fps 播放，无声音
+H.264 paling mudah dibuka di program edit
+= H.264 在剪辑软件中最容易打开
+Ikutkan suara klip asli
+= 包含原片声音
+Tidak berlaku untuk slow-mo
+= 不适用于慢动作
+Folder fps di samping klip
+= 片段旁边的 fps 文件夹
+Mulai begitu klip ditambahkan
+= 添加片段后立即开始
+Tanpa menekan Mulai render
+= 无需按“开始渲染”
+Setelah semua selesai
+= 全部完成后
+Hanya untuk sekali ini, dan bisa dibatalkan selama 30 detik
+= 仅此一次，30 秒内可以取消
+Diam
+= 不操作
+Tidurkan PC
+= 电脑睡眠
+Matikan PC
+= 关机
+Jeda kalau ruang disk hampir habis
+= 磁盘快满时暂停
+Sisa ruang di drive tujuan, dalam GB
+= 输出磁盘的剩余空间（GB）
+Pemberitahuan Windows saat selesai
+= 完成时发送 Windows 通知
+Muncul kalau jendelanya sedang tidak dipakai
+= 窗口未在使用时显示
+Bunyi saat selesai
+= 完成时播放提示音
+Hapus klip yang selesai saat ditutup
+= 关闭时移除已完成的片段
+Hanya dari antrean; berkas hasilnya tetap ada
+= 仅从队列移除，输出文件会保留
+Bahasa
+= 语言
+Ikuti Windows
+= 跟随 Windows
+Ukuran tampilan
+= 显示大小
+Ditambahkan ke skala layar Windows
+= 在 Windows 屏幕缩放基础上叠加
+Latar dari gambar klip
+= 用片段画面作背景
+Kalau mati, latarnya warna polos
+= 关闭后背景为纯色
+Animasi
+= 动画
+Sedang dimatikan oleh Windows
+= 目前已被 Windows 关闭
+Putar pratinjau berulang
+= 循环播放预览
+Kembali ke awal potongan setelah sampai akhir
+= 播放到结尾后回到裁剪起点
+
+## Pintasan, Tentang, dan pemberitahuan
+Spasi
+= 空格
+Ctrl + klik, Shift + klik
+= Ctrl + 单击，Shift + 单击
+Putar atau jeda pratinjau
+= 播放或暂停预览
+Mundur atau maju satu frame hasil
+= 后退或前进一个输出帧
+Mundur atau maju sepuluh frame
+= 后退或前进十帧
+Ke awal atau akhir klip
+= 跳到片段开头或结尾
+Pasang awal dan akhir potongan
+= 设置裁剪的起点和终点
+Uji 1 detik dari posisi putar, atau batalkan
+= 从播放位置测试 1 秒，或取消
+Hanya pratinjau
+= 仅显示预览
+Pilih semua klip
+= 选择所有片段
+Gandakan klip
+= 复制片段
+Pilih beberapa klip
+= 选择多个片段
+Buka atau tutup Pengaturan
+= 打开或关闭设置
+Pindah antar tombol
+= 在按钮之间切换
+Salin keterangan
+= 复制详细信息
+Catatan render
+= 渲染记录
+Folder pengaturan
+= 设置文件夹
+Kembalikan ke bawaan
+= 恢复默认
+Semua pilihan di Pengaturan. Antrean dan preset tetap ada.
+= 设置中的所有选项。队列和预设会保留。
+Yakin? Tekan lagi
+= 确定？再按一次
+Kembalikan
+= 恢复
+Dibuat dengan NVIDIA Video Effects dan TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), dan RIFE (MIT). Semua klip diproses di PC ini; tidak ada yang dikirim ke internet.
+= 使用 NVIDIA Video Effects 和 TensorRT、Dear ImGui（MIT）、FFmpeg（LGPL）以及 RIFE（MIT）制作。所有片段都在这台电脑上处理，不会向互联网发送任何内容。
+Simpan
+= 保存
+Simpan pilihan ini sebagai…
+= 将当前选项保存为…
+Aplikasi akan ditutup
+= 应用即将关闭
+PC akan ditidurkan
+= 电脑即将睡眠
+PC akan dimatikan
+= 电脑即将关机
+Semua klip sudah selesai. Berjalan dalam {} detik.
+= 所有片段已完成。{} 秒后执行。
+Sekarang
+= 立即执行
+GPU untuk render
+= 用于渲染的 GPU
+GPU lain
+= 其他 GPU
+Render selesai, ada yang gagal
+= 渲染结束，有片段失败
+Semua klip selesai
+= 所有片段已完成
+{} klip selesai, {} gagal. Alasannya ada di antrean.
+= {} 个片段完成，{} 个失败。原因见队列。
+{} klip selesai dirender.
+= 已渲染 {} 个片段。
+Pilih folder berisi video
+= 选择包含视频的文件夹
+Pilih folder hasil
+= 选择输出文件夹
+Semua berkas
+= 所有文件
+
+# pesan
+
+## Pesan mesin dan kartu grafis
+{} Tutup game atau program edit yang sedang terbuka, lalu ulangi.
+= {} 请先关闭正在运行的游戏或剪辑软件，然后重试。
+{} Diulang dengan {}.
+= {} 改用 {} 重试。
+{} RIFE sebagai cadangan juga gagal: {}
+= {} 备用的 RIFE 也失败了：{}
+Memakai {} karena VFG tidak bisa dipakai. {}
+= VFG 无法使用，改用 {}。{}
+RIFE dengan gerakan setengah ukuran
+= RIFE（半尺寸运动）
+Memori kartu grafis yang bebas hanya {} MB, sebaiknya {} MB. Render bisa jauh lebih lambat; tutup game atau program edit dulu.
+= 显卡内存仅剩 {} MB，建议至少 {} MB。渲染可能会慢很多，请先关闭游戏或剪辑软件。
+Memori kartu grafis tidak cukup saat {}.
+= 显卡内存不足。
+CUDA {}: {}
+= CUDA 错误：{1}
+TensorRT gagal {}: {}
+= TensorRT 错误：{1}
+NVIDIA VFG gagal saat {}: {} (kode {}).
+= NVIDIA VFG 失败：{1}（代码 {2}）。
+kartu grafis ini tidak didukung (perlu RTX 40 atau 50)
+= 不支持这张显卡（需要 RTX 40 或 50）
+driver NVIDIA terlalu lama
+= NVIDIA 驱动程序太旧
+ukuran video ini tidak didukung
+= 不支持这个视频尺寸
+NVIDIA VFG: {} tidak bisa dimuat (kode Windows {}).
+= NVIDIA VFG：无法加载 {}（Windows 代码 {}）。
+Model tidak bisa dibaca: {}
+= 无法读取模型：{}
+RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.
+= RIFE 暂不支持 {}x{}。上限为 3840x2160，竖屏视频为 2160x3840。
+Jendela tidak bisa dibuat.
+= 无法创建窗口。
+Tidak ada GPU NVIDIA yang bisa dipakai.
+= 没有可用的 NVIDIA GPU。
+{} gagal (kode {}). Perbarui driver kartu grafis lalu coba lagi.
+= 显卡错误（代码 {1}）。请更新显卡驱动程序后重试。
+Mesin render tidak bisa dijalankan (galat Windows {}). Periksa apakah yunploprem-cli.exe masih ada di folder aplikasi.
+= 无法启动渲染引擎（Windows 错误 {}）。请检查 yunploprem-cli.exe 是否仍在应用文件夹中。
+Mesin render berhenti mendadak (kode {}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.
+= 渲染引擎意外停止（代码 {}）。请重试；如果再次发生，请更新 NVIDIA 驱动程序。
+Klip tidak bisa dibaca.
+= 无法读取片段。
+Gambar klip tidak bisa dibuka.
+= 无法打开片段画面。
+Pratinjau tidak bisa dibuka.
+= 无法打开预览。
+Pembaca pratinjau berhenti mendadak.
+= 预览读取程序意外停止。
+Gambar pratinjau tidak bisa dibuat (kode {}).
+= 无法创建预览画面（代码 {}）。
+Memori untuk pratinjau tidak cukup.
+= 预览所需内存不足。
+Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai {}.
+= 无法读取之前的队列。原文件已保存为 {}。
+Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder {}.
+= 无法保存队列。请检查磁盘空间和文件夹 {} 的权限。
+Dijeda: ruang di {} tinggal {} GB. Kosongkan ruang, lalu lanjutkan.
+= 已暂停：{} 仅剩 {} GB。请清理空间后继续。
+Ruang di {} mungkin kurang: perlu sekitar {} GB, tersisa {} GB.
+= {} 的空间可能不足：约需 {} GB，剩余 {} GB。
+
+## Pesan klip
+Berkas tidak ditemukan.
+= 找不到文件。
+Berkas tidak boleh dibaca. Mungkin sedang dipakai program lain.
+= 无法读取文件，可能正被其他程序使用。
+Berkas ini bukan video, atau kepalanya rusak.
+= 此文件不是视频，或文件头已损坏。
+Berkas ini bukan video, atau isinya rusak.
+= 此文件不是视频，或内容已损坏。
+Berkas ini bukan video.
+= 此文件不是视频。
+Berkas berubah selagi dibaca.
+= 文件在读取过程中发生了变化。
+Video HDR belum didukung. Ubah dulu ke SDR.
+= 暂不支持 HDR 视频。请先转换为 SDR。
+Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
+= 暂不支持 HDR 视频（Dolby Vision）。请先转换为 SDR。
+Video interlaced belum didukung. Ubah dulu ke progressive.
+= 暂不支持隔行扫描视频。请先转换为逐行扫描。
+Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
+= 暂不支持 4:4:4 或 RGB 颜色。请先转换为 4:2:0。
+Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
+= 暂不支持 4:2:2 颜色。请先转换为 4:2:0。
+Video {} bit belum didukung. Batasnya 10 bit.
+= 暂不支持 {} 位视频。上限为 10 位。
+GPU tidak bisa membaca format {}.
+= GPU 无法读取 {} 格式。
+GPU tidak bisa membaca klip ini ({}, {}x{}).
+= GPU 无法读取此片段（{}，{}x{}）。
+Format piksel {} belum didukung.
+= 暂不支持像素格式 {}。
+Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
+= 片段不完整，或无法读取到结尾。请重新复制或导出片段。
+Klip rusak di sekitar detik {}.
+= 片段在第 {} 秒附近损坏。
+Keterangan klip rusak.
+= 片段信息已损坏。
+Klip tidak berisi gambar.
+= 片段中没有画面。
+Klip tidak mencatat fps.
+= 片段没有记录帧率。
+Klip tidak mencatat waktu frame maupun fps.
+= 片段既没有记录帧时间，也没有记录帧率。
+Ukuran atau format gambar berubah di tengah klip.
+= 画面尺寸或格式在片段中途发生变化。
+Potongan yang diminta tidak berisi frame.
+= 所选区间中没有帧。
+Tidak ada frame yang bisa dibaca dari potongan ini.
+= 无法从这个区间读取任何帧。
+Titik mulai {} dtk melewati akhir klip ({} dtk).
+= 起点 {} 秒超出了片段结尾（{} 秒）。
+Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= 无法启动 GPU 视频读取。请更新 NVIDIA 驱动程序。
+Klip ini 10 bit. Hasilnya disimpan 8 bit.
+= 此片段为 10 位。结果将以 8 位保存。
+
+## Pesan penyimpanan
+Disk penuh. Kosongkan ruang, lalu ulangi.
+= 磁盘已满。请清理空间后重试。
+Gagal {}: {}.
+= 保存失败：{1}。
+Suara {} tidak bisa dibaca.
+= 无法读取 {} 声音。
+Format suara berubah di tengah klip.
+= 声音格式在片段中途发生变化。
+Satu jalur suara tambahan dilewati: {}
+= 跳过了一条额外音轨：{}
+Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.
+= 此片段有 {} 条音轨。全部都会保存，但普通播放器只播放第一条。
+Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.
+= {} 声音已转换为 AAC 320 kbps，以便剪辑软件打开。
+Batas {} terlalu kecil untuk klip ini. Naikkan batasnya.
+= 上限 {} 对这个片段来说太小。请提高上限。
+Batas {} berarti hanya {} Mbps untuk {} fps, jadi gambar bisa pecah. Naikkan batasnya, turunkan fps, atau potong klipnya.
+= 上限 {0} 意味着 {2} fps 只有 {1} Mbps，画面可能出现马赛克。请提高上限、降低帧率，或裁剪片段。
+H.264 untuk {}x{} paling tinggi {} fps. Turunkan fps, pakai HEVC, atau simpan sebagai slow-mo.
+= H.264 在 {}x{} 下最高为 {} fps。请降低帧率、使用 HEVC，或保存为慢动作。
+GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.
+= GPU 拒绝保存 {}。请降低帧率、使用其他编码，或保存为慢动作。
+Penyimpan video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= 无法启动 GPU 视频保存。请更新 NVIDIA 驱动程序。
+Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.
+= 输出文件名对 Windows 来说太长。请缩短片段名称，或选择其他输出名称。
+Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.
+= 无法创建输出文件夹。请检查磁盘是否存在且可写入，或选择其他文件夹。
+Folder hasil tidak bisa ditulis.
+= 输出文件夹无法写入。
+Ruang disk kurang: perlu sekitar {} GB, tersisa {} GB.
+= 磁盘空间不足：约需 {} GB，剩余 {} GB。
+Berkas hasil ini sedang ditulis oleh proses lain.
+= 此输出文件正被其他进程写入。
+Hasilnya lengkap, tetapi tidak bisa diganti namanya. Hapus akhiran .part dari {}.
+= 结果已完成，但无法重命名。请删除 {} 末尾的 .part。
+Hasilnya {} MB, melewati batas {} MB.
+= 结果为 {} MB，超过了 {} MB 的上限。
+Tidak ada frame untuk disimpan.
+= 没有可保存的帧。
+{} pada {} fps
+= {}，{} fps

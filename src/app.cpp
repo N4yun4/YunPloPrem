@@ -1,4 +1,5 @@
 // YunPloPrem.exe: jendela Windows dan D3D11 untuk src/ui.*. Merender dan membaca klip dilakukan yunploprem-cli.exe.
+#include "bahasa.h"
 #include "ui.h"
 #include "version.h"
 
@@ -269,11 +270,19 @@ private:
     ComPtr<ID3D11ShaderResourceView> large_, glass_;
 };
 
+// Membuka pilihan dan memasang bahasanya. first: bahasa kalau belum pernah dipilih; kosong = ikut Windows.
+Prefs begin(const fs::path& file, const std::string& first) {
+    Prefs p(file);
+    if (p.language.empty()) p.language = !first.empty() ? first : p.found ? "id" : "windows";  // pengaturan dari versi sebelum ada pilihan bahasa: tetap Indonesia
+    setLanguage(p.language);
+    return p;
+}
+
 struct App {
     HWND window = nullptr;
     HANDLE single = nullptr;
+    Prefs prefs;               // paling dulu, supaya pesan kesalahan berikutnya sudah memakai bahasanya
     Gpu gpu;
-    Prefs prefs;
     std::unique_ptr<JobQueue> queue;
     std::unique_ptr<Gallery> gallery;
     std::unique_ptr<Viewer> viewer;
@@ -285,7 +294,7 @@ struct App {
     int frames = 3;            // berapa kali lagi layar digambar sebelum diam
     bool quit = false, awake = false;
 
-    App(const fs::path& data, const fs::path& cli) : prefs(data / "pilihan.txt"), log_(data / "catatan.txt") {
+    App(const fs::path& data, const fs::path& cli, const std::string& first) : prefs(begin(data / "pilihan.txt", first)), log_(data / "catatan.txt") {
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGui_ImplDX11_Init(gpu.device.Get(), gpu.context.Get());
@@ -325,7 +334,7 @@ struct App {
         if (part != bar_) { bar_ = part; taskbar(running ? queue->progress() : -1, queue->paused()); }
         if (std::exchange(ran_, running) && !running) {
             if (done_ + failed_ && !stopped_) {
-                tell(failed_ ? "Render selesai, ada yang gagal" : "Semua klip selesai", failed_ ? std::format("{} klip selesai, {} gagal. Alasannya ada di antrean.", done_, failed_) : std::format("{} klip selesai dirender.", done_));
+                tell(failed_ ? tr("Render selesai, ada yang gagal") : tr("Semua klip selesai"), failed_ ? trf("{} klip selesai, {} gagal. Alasannya ada di antrean.", done_, failed_) : trf("{} klip selesai dirender.", done_));
                 ui->allDone();
                 frames = std::max(frames, 3);
             }
@@ -339,6 +348,7 @@ struct App {
     }
 
     void draw() {
+        ui->ready();
         ImGui_ImplDX11_NewFrame();
         if (window) ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
@@ -397,12 +407,12 @@ private:
         if (fs::file_size(log_, e) > 500'000 && !e) { fs::path old = log_; old.replace_filename("catatan-lama.txt"); fs::rename(log_, old, e); }
         SYSTEMTIME t;
         GetLocalTime(&t);
-        const char* what = j.state == JobState::Done ? "selesai" : j.state == JobState::Failed ? "gagal" : "dibatalkan";
-        const char* engines[] = {"Kualitas", "Cepat", "RIFE"};
+        const char* what = tr(j.state == JobState::Done ? "Selesai" : j.state == JobState::Failed ? "Gagal" : "Dibatalkan");
+        const char* engines[] = {tr("Kualitas"), tr("Cepat"), "RIFE"};
         std::ofstream out(log_, std::ios::binary | std::ios::app);
-        out << std::format("{:04}-{:02}-{:02} {:02}:{:02}  {}  {}  {} fps, {}{}, {:.0f} detik", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, what, utf8(j.source), j.set.target, engines[int(j.set.engine)], j.set.slowmo ? ", slow-mo" : "", seconds);
+        out << std::format("{:04}-{:02}-{:02} {:02}:{:02}  {}  {}  {} fps, {}{}, {}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, what, utf8(j.source), j.set.target, engines[int(j.set.engine)], j.set.slowmo ? std::string(", ") + tr("Slow-mo") : "", trf("{} dtk", std::lround(seconds)));
         if (j.state == JobState::Done) out << std::format(", {:.1f} MB, {}", double(j.bytes) / 1e6, utf8(j.out));
-        if (!j.message.empty()) out << ", " << j.message;
+        if (!j.message.empty()) out << ", " << trMessage(j.message);
         out << "\r\n";
     }
 
@@ -419,13 +429,13 @@ private:
                 const int c = HIWORD(v.LowPart), e = LOWORD(v.LowPart);
                 driver = d.VendorId == 0x10de ? std::format(", driver {}.{:02}", (c % 10 * 10000 + e) / 100, e % 100) : std::format(", driver {}.{}.{}.{}", HIWORD(v.HighPart), LOWORD(v.HighPart), c, e);
             }
-            const std::string label = d.VendorId == 0x10de ? "GPU untuk render" : "GPU lain";
+            const std::string label = d.VendorId == 0x10de ? tr("GPU untuk render") : tr("GPU lain");
             if (std::find(out.begin(), out.end(), std::pair{label, name + driver}) == out.end()) out.emplace_back(label, name + driver);
         }
         wchar_t build[32]{};
         DWORD n = sizeof build;
         if (!RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"CurrentBuildNumber", RRF_RT_REG_SZ, nullptr, build, &n)) out.emplace_back("Windows", "build " + utf8(fs::path(build)));
-        out.emplace_back("Folder pengaturan", utf8(host.data));
+        out.emplace_back(tr("Folder pengaturan"), utf8(host.data));
         return out;
     }
 
@@ -436,6 +446,8 @@ private:
 
 App* app = nullptr;
 
+std::wstring wide(const std::string& s) { return pathOf(s).wstring(); }
+
 // Kotak pilih berkas atau folder milik Windows.
 std::vector<fs::path> choose(bool folder, const wchar_t* title) {
     std::vector<fs::path> out;
@@ -444,7 +456,8 @@ std::vector<fs::path> choose(bool folder, const wchar_t* title) {
     FILEOPENDIALOGOPTIONS o{};
     dialog->GetOptions(&o);
     dialog->SetOptions(o | FOS_FORCEFILESYSTEM | (folder ? FOS_PICKFOLDERS : FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST));
-    const COMDLG_FILTERSPEC types[]{{L"Video", L"*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v;*.ts;*.mts;*.flv;*.wmv"}, {L"Semua berkas", L"*.*"}};
+    const std::wstring everything = wide(tr("Semua berkas"));
+    const COMDLG_FILTERSPEC types[]{{L"Video", L"*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v;*.ts;*.mts;*.flv;*.wmv"}, {everything.c_str(), L"*.*"}};
     if (!folder) dialog->SetFileTypes(2, types);
     dialog->SetTitle(title);
     ComPtr<IShellItemArray> items;
@@ -483,7 +496,6 @@ NOTIFYICONDATAW notice(HWND window) {
     n.uID = 1;
     return n;
 }
-std::wstring wide(const std::string& s) { return pathOf(s).wstring(); }
 
 void tellWindows(const std::string& title, const std::string& what) {
     const bool away = GetForegroundWindow() != app->window;
@@ -630,7 +642,9 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
     c.lpszClassName = L"YunPloPrem";
     RegisterClassExW(&c);
 
-    App a(data, cli);
+    std::string chosen;  // bahasa yang dipilih di Setup
+    std::ifstream(cli.parent_path() / "bahasa.txt") >> chosen;
+    App a(data, cli, findLanguage(chosen) ? chosen : "");
     app = &a;
     const UINT dpi = GetDpiForSystem();
     RECT work{};
@@ -646,9 +660,9 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
     BOOL motion = TRUE;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &motion, 0);
     a.host.motion = motion;
-    a.host.chooseClips = [&] { if (const auto f = choose(false, L"Pilih klip"); !f.empty()) a.ui->add(f); a.frames = 3; };
-    a.host.chooseSource = [&] { const auto f = choose(true, L"Pilih folder berisi video"); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
-    a.host.chooseFolder = [&] { const auto f = choose(true, L"Pilih folder hasil"); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
+    a.host.chooseClips = [&] { if (const auto f = choose(false, wide(tr("Pilih klip")).c_str()); !f.empty()) a.ui->add(f); a.frames = 3; };
+    a.host.chooseSource = [&] { const auto f = choose(true, wide(tr("Pilih folder berisi video")).c_str()); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
+    a.host.chooseFolder = [&] { const auto f = choose(true, wide(tr("Pilih folder hasil")).c_str()); a.frames = 3; return f.empty() ? fs::path() : f.front(); };
     a.host.showInFolder = reveal;
     a.host.openFile = launch;
     a.host.finish = finish;
@@ -708,7 +722,7 @@ int run(const fs::path& data, const fs::path& cli, const std::vector<fs::path>& 
 
 // YunPloPrem.exe --uji skrip.txt: menjalankan jendela tanpa menampilkannya. Satu perintah per baris; lihat tests/uji_app.py.
 int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
-    App a(data, cli);
+    App a(data, cli, "id");
     ImGuiIO& io = ImGui::GetIO();
     a.host.chooseClips = [] { std::cout << "pilih klip\n"; };
     a.host.chooseSource = [&] { return data.parent_path() / "sumber"; };
@@ -852,6 +866,9 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
         }
         else if (verb == "ukuran") { int w = 0, h = 0; float s = 1; words >> w >> h >> s; a.gpu.resize(w, h); a.scale = s; steps = {[] {}, [] {}}; }
         else if (verb == "gambar") { for (int i = 0; i < 20; ++i) { a.update(); a.draw(); } a.gpu.save(pathOf(rest)); }
+        else if (verb == "bahasa") { a.prefs.language = rest; steps = {[] {}, [] {}}; }
+        else if (verb == "terjemah") std::cout << "terjemah\t" << trMessage(rest) << "\n";
+        else if (verb == "terpotong") for (const std::string& t : a.ui->cut()) std::cout << "terpotong\t" << rest << "\t" << t << "\n";
         else if (verb == "detik") until = [&, t = std::stod(rest)] { return std::chrono::duration<double>(Clock::now() - since).count() >= t; };
         else if (verb == "tunggu") {
             auto any = [&](JobState s) { return std::any_of(a.queue->jobs().begin(), a.queue->jobs().end(), [&](const Job& j) { return j.state == s; }); };
@@ -902,10 +919,7 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ PWSTR, _In_ int) {
     } catch (const std::exception& e) {
         app = nullptr;
         if (!script.empty()) { std::cout << "GAGAL " << e.what() << "\n" << std::flush; return 1; }
-        const int m = MultiByteToWideChar(CP_UTF8, 0, e.what(), -1, nullptr, 0);
-        std::wstring text(size_t(m), 0);
-        MultiByteToWideChar(CP_UTF8, 0, e.what(), -1, text.data(), m);
-        MessageBoxW(nullptr, text.c_str(), L"YunPloPrem", MB_OK | MB_ICONERROR);
+        MessageBoxW(nullptr, wide(trMessage(e.what())).c_str(), L"YunPloPrem", MB_OK | MB_ICONERROR);
         return 1;
     }
 }

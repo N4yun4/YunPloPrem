@@ -1,0 +1,577 @@
+# Terjemahan ja. Baris teks Indonesia, lalu "= " dan terjemahannya. Setelah mengubah, jalankan: python tests/uji_bahasa.py
+
+# jendela
+
+## Antrean
+Antrean
+= キュー
+{} dari {} dipilih
+= {1}件中{0}件を選択
+Masukkan satu folder
+= フォルダーを追加
+Tidak bisa dibaca
+= 読み込めません
+Membaca klip…
+= クリップを読み込み中…
+{}, {} dipotong
+= {}、{}に切り取り
+Dijeda di {}%
+= {}%で一時停止中
+Menyiapkan…
+= 準備中…
+{}%, sisa {}
+= {}%、残り{}
+Selesai, {}
+= 完了、{}
+Gagal
+= 失敗
+Dibatalkan
+= キャンセル済み
+Belum ada klip.
+= クリップがありません。
+Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan.
+= 設定を保存できません。ディスクの空き容量と設定フォルダーの権限を確認してください。
+
+## Pengaturan klip
+Fps hasil
+= 出力fps
+{}x lebih lambat
+= {}倍スロー
+{}x dari {} fps
+= {1} fpsの{0}倍
+Preset
+= プリセット
+Jenis klip
+= クリップの種類
+Klip mentah
+= 素材クリップ
+AMV jadi
+= 完成したAMV
+Mode
+= モード
+Kualitas
+= 高品質
+Cepat
+= 高速
+Simpan sebagai
+= 保存形式
+Kecepatan asli
+= 元の速度
+Slow-mo
+= スローモーション
+Pilihan lain
+= その他の設定
+Terapkan ke semua
+= すべてに適用
+
+## Pilihan lain
+Jaga pergantian adegan
+= シーン切り替えの保護
+Mati
+= オフ
+Rendah
+= 低
+Sedang
+= 中
+Tinggi
+= 高
+Frame kembar
+= 重複フレーム
+Ratakan
+= 均等にする
+Haluskan
+= なめらかに
+Biarkan
+= そのまま
+Haluskan gerakan yang berhenti sampai (frame)
+= 止まった動きを補間する上限（フレーム）
+Format
+= 形式
+Suara klip asli
+= 元の音声
+Ikutkan
+= 含める
+Tanpa suara
+= 音声なし
+Batas ukuran (MB, 0 = tanpa batas)
+= サイズ上限（MB、0 = 無制限）
+Folder hasil
+= 出力フォルダー
+Pilih
+= 選択
+Bawaan
+= 既定
+{}fps, di samping klip
+= {}fps（クリップと同じ場所）
+
+## Tombol render
+Batalkan
+= キャンセル
+Lanjutkan
+= 再開
+Jeda
+= 一時停止
+Klip {} dari {}
+= クリップ {}/{}
+Merender
+= レンダリング中
+Dijeda. GPU bebas dipakai program lain.
+= 一時停止中。GPUは他のプログラムで使えます。
+Sisa {}
+= 残り{}
+Menghitung waktu…
+= 時間を計算中…
+{} frame/dtk
+= {}フレーム/秒
+VRAM {} dari {} GB
+= VRAM {}/{} GB
+{}, lalu aplikasi ditutup
+= {}（終了後にアプリを閉じる）
+{}, lalu PC tidur
+= {}（終了後にPCをスリープ）
+{}, lalu PC dimatikan
+= {}（終了後にPCをシャットダウン）
+Ulangi render
+= 再レンダリング
+Mulai render
+= レンダリング開始
+Batalkan uji
+= テストを中止
+Uji 1 detik
+= 1秒テスト
+{} klip menunggu
+= 待機中のクリップ：{}件
+Sekitar {}
+= 約{}
+Sekitar {} dan {}
+= 約{}、{}
+{} selesai, {} belum
+= 完了{}件、未完了{}件
+{} klip selesai
+= 完了したクリップ：{}件
+{} klip belum selesai
+= 未完了のクリップ：{}件
+Menguji 1 detik
+= 1秒テスト中
+Menguji 1 detik {}
+= 1秒テスト中：{}
+Menyiapkan, sekitar {}
+= 準備中、約{}
+Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar {}.
+= 再生位置から1秒だけ作成して先に確認します。約{}。
+
+## Menu
+Putar hasil
+= 結果を再生
+Buka folder hasil
+= 出力フォルダーを開く
+Buka folder klip
+= クリップのフォルダーを開く
+Render berikutnya
+= 次にレンダリング
+Render ulang
+= 再レンダリング
+Pakai seluruh klip
+= クリップ全体を使う
+Gandakan
+= 複製
+Hapus yang dipilih
+= 選択したものを削除
+Hapus dari antrean
+= キューから削除
+Pilih semua
+= すべて選択
+Urutkan menurut nama
+= 名前順に並べ替え
+Ulangi yang belum berhasil
+= 未完了のクリップを再試行
+Hapus yang selesai
+= 完了したクリップを削除
+Render masih berjalan
+= レンダリング中です
+Kalau ditutup, klip ini diulang dari awal nanti.
+= 今閉じると、このクリップは次回最初からやり直しになります。
+Tetap render
+= レンダリングを続ける
+Tutup
+= 閉じる
+Tidak ada video di folder {}.
+= フォルダー「{}」に動画がありません。
+Semua video di folder {} sudah ada di antrean.
+= フォルダー「{}」の動画はすべてキューにあります。
+{} video dari folder {} masuk antrean.
+= フォルダー「{1}」から{0}本の動画を追加しました。
+
+## Pratinjau
+Seret klip atau folder ke sini
+= クリップまたはフォルダーをここにドロップ
+MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.
+= MP4、MOV、MKV、AVI、WebM。15 fpsから240 fpsまで。
+Pilih klip
+= クリップを選択
+Pilih folder
+= フォルダーを選択
+Sedang dibuat, {} dtk
+= 作成中、{}秒
+Asli, {}
+= 元の映像、{}
+Hasil
+= 結果
+Uji
+= テスト
+Klip ini sudah {}. Naikkan fps hasil di atasnya.
+= このクリップはすでに{}です。出力fpsをそれより上げてください。
+Uji gagal. {}
+= テストに失敗しました。{}
+frame {}
+= フレーム {}
+dari {}
+= 全体 {}
+{} asli
+= 元のフレーム {}
+{} buatan AI
+= AI生成 {}
+{} ditahan
+= 保持 {}
+klip asli tersendat {} kali
+= 元の映像のカクつき {}回
+frame {}-{} dari {}
+= フレーム {}-{}/{}
+{} frame
+= {}フレーム
+{} dtk
+= {}秒
+{} mnt {} dtk
+= {}分{}秒
+{} mnt
+= {}分
+{} jam {} mnt
+= {}時間{}分
+{} jam
+= {}時間
+
+## Pengaturan
+Klip baru
+= 新しいクリップ
+Render
+= レンダリング
+Tampilan
+= 表示
+Pintasan
+= ショートカット
+Tentang
+= 情報
+Pengaturan
+= 設定
+Selesai
+= 完了
+Dipakai untuk klip yang ditambahkan nanti. Klip yang sudah di antrean tidak berubah.
+= これから追加するクリップに使われます。キューにあるクリップは変わりません。
+AMV jadi membatasi ukuran berkas 60 MB
+= 完成したAMVはファイルサイズを60 MBまでに抑えます
+Digeser per 60, atau ketik angka 24 sampai 960
+= 60ごとにスライド、または24から960の数字を入力
+Cepat jauh lebih singkat, gerakan rumit sedikit kurang rapi
+= 高速はずっと短時間ですが、複雑な動きは少し粗くなります
+Slow-mo: semua frame diputar 60 fps, tanpa suara
+= スローモーション：全フレームを60 fpsで再生、音声なし
+H.264 paling mudah dibuka di program edit
+= H.264は編集ソフトで最も開きやすい形式です
+Ikutkan suara klip asli
+= 元の音声を含める
+Tidak berlaku untuk slow-mo
+= スローモーションには適用されません
+Folder fps di samping klip
+= クリップと同じ場所のfpsフォルダー
+Mulai begitu klip ditambahkan
+= クリップを追加したらすぐ開始
+Tanpa menekan Mulai render
+= 「レンダリング開始」を押さずに始めます
+Setelah semua selesai
+= すべて完了した後
+Hanya untuk sekali ini, dan bisa dibatalkan selama 30 detik
+= 今回だけ有効です。30秒以内ならキャンセルできます
+Diam
+= 何もしない
+Tidurkan PC
+= スリープ
+Matikan PC
+= 電源を切る
+Jeda kalau ruang disk hampir habis
+= ディスクの空きが少なくなったら一時停止
+Sisa ruang di drive tujuan, dalam GB
+= 出力先ドライブの空き容量（GB）
+Pemberitahuan Windows saat selesai
+= 完了時にWindowsで通知
+Muncul kalau jendelanya sedang tidak dipakai
+= ウィンドウを使っていないときに表示されます
+Bunyi saat selesai
+= 完了時に音を鳴らす
+Hapus klip yang selesai saat ditutup
+= 閉じるときに完了したクリップを削除
+Hanya dari antrean; berkas hasilnya tetap ada
+= キューからのみ削除し、出力ファイルは残ります
+Bahasa
+= 言語
+Ikuti Windows
+= Windowsに合わせる
+Ukuran tampilan
+= 表示サイズ
+Ditambahkan ke skala layar Windows
+= Windowsの画面の拡大率に加えて適用されます
+Latar dari gambar klip
+= クリップの画像を背景にする
+Kalau mati, latarnya warna polos
+= オフにすると背景は単色になります
+Animasi
+= アニメーション
+Sedang dimatikan oleh Windows
+= 現在Windowsでオフになっています
+Putar pratinjau berulang
+= プレビューを繰り返し再生
+Kembali ke awal potongan setelah sampai akhir
+= 終わりまで来たら切り取り範囲の先頭に戻ります
+
+## Pintasan, Tentang, dan pemberitahuan
+Spasi
+= スペース
+Ctrl + klik, Shift + klik
+= Ctrl + クリック、Shift + クリック
+Putar atau jeda pratinjau
+= プレビューを再生または一時停止
+Mundur atau maju satu frame hasil
+= 出力フレームを1つ戻る・進む
+Mundur atau maju sepuluh frame
+= 10フレーム戻る・進む
+Ke awal atau akhir klip
+= クリップの先頭または末尾へ移動
+Pasang awal dan akhir potongan
+= 切り取り範囲の開始と終了を設定
+Uji 1 detik dari posisi putar, atau batalkan
+= 再生位置から1秒テスト、または中止
+Hanya pratinjau
+= プレビューのみ表示
+Pilih semua klip
+= すべてのクリップを選択
+Gandakan klip
+= クリップを複製
+Pilih beberapa klip
+= 複数のクリップを選択
+Buka atau tutup Pengaturan
+= 設定を開く・閉じる
+Pindah antar tombol
+= ボタン間を移動
+Salin keterangan
+= 詳細をコピー
+Catatan render
+= レンダリング記録
+Folder pengaturan
+= 設定フォルダー
+Kembalikan ke bawaan
+= 既定に戻す
+Semua pilihan di Pengaturan. Antrean dan preset tetap ada.
+= 設定のすべての項目。キューとプリセットは残ります。
+Yakin? Tekan lagi
+= もう一度押すと実行
+Kembalikan
+= 元に戻す
+Dibuat dengan NVIDIA Video Effects dan TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), dan RIFE (MIT). Semua klip diproses di PC ini; tidak ada yang dikirim ke internet.
+= NVIDIA Video EffectsとTensorRT、Dear ImGui（MIT）、FFmpeg（LGPL）、RIFE（MIT）を使用しています。クリップはすべてこのPCで処理され、インターネットには何も送信されません。
+Simpan
+= 保存
+Simpan pilihan ini sebagai…
+= 名前を付けて保存…
+Aplikasi akan ditutup
+= アプリを閉じます
+PC akan ditidurkan
+= PCをスリープします
+PC akan dimatikan
+= PCをシャットダウンします
+Semua klip sudah selesai. Berjalan dalam {} detik.
+= すべてのクリップが完了しました。{}秒後に実行します。
+Sekarang
+= 今すぐ
+GPU untuk render
+= レンダリングに使うGPU
+GPU lain
+= その他のGPU
+Render selesai, ada yang gagal
+= レンダリングが完了しましたが、失敗があります
+Semua klip selesai
+= すべてのクリップが完了しました
+{} klip selesai, {} gagal. Alasannya ada di antrean.
+= 完了{}件、失敗{}件。理由はキューに表示されています。
+{} klip selesai dirender.
+= {}件のクリップをレンダリングしました。
+Pilih folder berisi video
+= 動画のフォルダーを選択
+Pilih folder hasil
+= 出力フォルダーを選択
+Semua berkas
+= すべてのファイル
+
+# pesan
+
+## Pesan mesin dan kartu grafis
+{} Tutup game atau program edit yang sedang terbuka, lalu ulangi.
+= {} 開いているゲームや編集ソフトを閉じてから、もう一度お試しください。
+{} Diulang dengan {}.
+= {} {}でやり直します。
+{} RIFE sebagai cadangan juga gagal: {}
+= {} 予備のRIFEも失敗しました：{}
+Memakai {} karena VFG tidak bisa dipakai. {}
+= VFGを使えないため、{}を使います。{}
+RIFE dengan gerakan setengah ukuran
+= RIFE（動きの解像度を半分に）
+Memori kartu grafis yang bebas hanya {} MB, sebaiknya {} MB. Render bisa jauh lebih lambat; tutup game atau program edit dulu.
+= グラフィックメモリの空きは{} MBだけです。{} MB以上を推奨します。レンダリングが大幅に遅くなることがあるため、先にゲームや編集ソフトを閉じてください。
+Memori kartu grafis tidak cukup saat {}.
+= グラフィックメモリが足りません。
+CUDA {}: {}
+= CUDAエラー：{1}
+TensorRT gagal {}: {}
+= TensorRTエラー：{1}
+NVIDIA VFG gagal saat {}: {} (kode {}).
+= NVIDIA VFGが失敗しました：{1}（コード{2}）。
+kartu grafis ini tidak didukung (perlu RTX 40 atau 50)
+= このグラフィックカードには対応していません（RTX 40または50が必要）
+driver NVIDIA terlalu lama
+= NVIDIAドライバーが古すぎます
+ukuran video ini tidak didukung
+= この動画サイズには対応していません
+NVIDIA VFG: {} tidak bisa dimuat (kode Windows {}).
+= NVIDIA VFG：{}を読み込めません（Windowsコード{}）。
+Model tidak bisa dibaca: {}
+= モデルを読み込めません：{}
+RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.
+= RIFEは{}x{}に対応していません。上限は3840x2160、縦長の動画は2160x3840です。
+Jendela tidak bisa dibuat.
+= ウィンドウを作成できません。
+Tidak ada GPU NVIDIA yang bisa dipakai.
+= 使用できるNVIDIA GPUがありません。
+{} gagal (kode {}). Perbarui driver kartu grafis lalu coba lagi.
+= グラフィックエラー（コード{1}）。グラフィックドライバーを更新して、もう一度お試しください。
+Mesin render tidak bisa dijalankan (galat Windows {}). Periksa apakah yunploprem-cli.exe masih ada di folder aplikasi.
+= レンダリングエンジンを起動できません（Windowsエラー{}）。yunploprem-cli.exeがアプリのフォルダーにあるか確認してください。
+Mesin render berhenti mendadak (kode {}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.
+= レンダリングエンジンが突然停止しました（コード{}）。もう一度お試しください。繰り返す場合はNVIDIAドライバーを更新してください。
+Klip tidak bisa dibaca.
+= クリップを読み込めません。
+Gambar klip tidak bisa dibuka.
+= クリップの画像を開けません。
+Pratinjau tidak bisa dibuka.
+= プレビューを開けません。
+Pembaca pratinjau berhenti mendadak.
+= プレビューの読み込みが突然停止しました。
+Gambar pratinjau tidak bisa dibuat (kode {}).
+= プレビュー画像を作成できません（コード{}）。
+Memori untuk pratinjau tidak cukup.
+= プレビュー用のメモリが足りません。
+Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai {}.
+= 前回のキューを読み込めませんでした。ファイルは{}として残しました。
+Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder {}.
+= キューを保存できません。ディスクの空き容量とフォルダー{}の権限を確認してください。
+Dijeda: ruang di {} tinggal {} GB. Kosongkan ruang, lalu lanjutkan.
+= 一時停止：{}の空きが残り{} GBです。空きを増やしてから再開してください。
+Ruang di {} mungkin kurang: perlu sekitar {} GB, tersisa {} GB.
+= {}の空きが足りない可能性があります。約{} GB必要ですが、空きは{} GBです。
+
+## Pesan klip
+Berkas tidak ditemukan.
+= ファイルが見つかりません。
+Berkas tidak boleh dibaca. Mungkin sedang dipakai program lain.
+= ファイルを読み込めません。他のプログラムが使用中の可能性があります。
+Berkas ini bukan video, atau kepalanya rusak.
+= 動画ファイルではないか、ヘッダーが壊れています。
+Berkas ini bukan video, atau isinya rusak.
+= 動画ファイルではないか、中身が壊れています。
+Berkas ini bukan video.
+= 動画ファイルではありません。
+Berkas berubah selagi dibaca.
+= 読み込み中にファイルが変更されました。
+Video HDR belum didukung. Ubah dulu ke SDR.
+= HDR動画には対応していません。先にSDRへ変換してください。
+Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
+= HDR動画（Dolby Vision）には対応していません。先にSDRへ変換してください。
+Video interlaced belum didukung. Ubah dulu ke progressive.
+= インターレース動画には対応していません。先にプログレッシブへ変換してください。
+Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
+= 4:4:4またはRGBの色には対応していません。先に4:2:0へ変換してください。
+Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
+= 4:2:2の色には対応していません。先に4:2:0へ変換してください。
+Video {} bit belum didukung. Batasnya 10 bit.
+= {}ビットの動画には対応していません。上限は10ビットです。
+GPU tidak bisa membaca format {}.
+= GPUは{}形式を読み込めません。
+GPU tidak bisa membaca klip ini ({}, {}x{}).
+= GPUはこのクリップを読み込めません（{}、{}x{}）。
+Format piksel {} belum didukung.
+= ピクセル形式{}には対応していません。
+Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
+= クリップが途中で切れているか、最後まで読み込めません。コピーまたは書き出しをやり直してください。
+Klip rusak di sekitar detik {}.
+= クリップの{}秒付近が壊れています。
+Keterangan klip rusak.
+= クリップの情報が壊れています。
+Klip tidak berisi gambar.
+= クリップに映像がありません。
+Klip tidak mencatat fps.
+= クリップにfpsの情報がありません。
+Klip tidak mencatat waktu frame maupun fps.
+= クリップにフレーム時刻もfpsも記録されていません。
+Ukuran atau format gambar berubah di tengah klip.
+= クリップの途中で映像のサイズまたは形式が変わっています。
+Potongan yang diminta tidak berisi frame.
+= 指定した範囲にフレームがありません。
+Tidak ada frame yang bisa dibaca dari potongan ini.
+= この範囲から読み込めるフレームがありません。
+Titik mulai {} dtk melewati akhir klip ({} dtk).
+= 開始位置{}秒はクリップの終わり（{}秒）を過ぎています。
+Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= GPUの動画読み込みを開始できません。NVIDIAドライバーを更新してください。
+Klip ini 10 bit. Hasilnya disimpan 8 bit.
+= このクリップは10ビットです。結果は8ビットで保存されます。
+
+## Pesan penyimpanan
+Disk penuh. Kosongkan ruang, lalu ulangi.
+= ディスクがいっぱいです。空きを増やしてから、もう一度お試しください。
+Gagal {}: {}.
+= 保存に失敗しました：{1}。
+Suara {} tidak bisa dibaca.
+= {}の音声を読み込めません。
+Format suara berubah di tengah klip.
+= クリップの途中で音声の形式が変わっています。
+Satu jalur suara tambahan dilewati: {}
+= 追加の音声トラックを1つ飛ばしました：{}
+Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.
+= このクリップには音声トラックが{}本あります。すべて保存されますが、通常のプレーヤーでは最初のトラックだけが再生されます。
+Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.
+= 編集ソフトで開けるように、{}の音声をAAC 320 kbpsに変換しました。
+Batas {} terlalu kecil untuk klip ini. Naikkan batasnya.
+= 上限{}はこのクリップには小さすぎます。上限を上げてください。
+Batas {} berarti hanya {} Mbps untuk {} fps, jadi gambar bisa pecah. Naikkan batasnya, turunkan fps, atau potong klipnya.
+= 上限{0}では{2} fpsに対して{1} Mbpsしか使えず、映像が乱れることがあります。上限を上げるか、fpsを下げるか、クリップを切り取ってください。
+H.264 untuk {}x{} paling tinggi {} fps. Turunkan fps, pakai HEVC, atau simpan sebagai slow-mo.
+= H.264は{}x{}では最大{} fpsです。fpsを下げるか、HEVCを使うか、スローモーションで保存してください。
+GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.
+= GPUが{}の保存を拒否しました。fpsを下げるか、別のコーデックを使うか、スローモーションで保存してください。
+Penyimpan video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= GPUの動画書き出しを開始できません。NVIDIAドライバーを更新してください。
+Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.
+= 出力ファイル名がWindowsには長すぎます。クリップ名を短くするか、別の出力名を選んでください。
+Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.
+= 出力フォルダーを作成できません。ディスクがあり書き込めるか確認するか、別のフォルダーを選んでください。
+Folder hasil tidak bisa ditulis.
+= 出力フォルダーに書き込めません。
+Ruang disk kurang: perlu sekitar {} GB, tersisa {} GB.
+= ディスクの空きが足りません。約{} GB必要ですが、空きは{} GBです。
+Berkas hasil ini sedang ditulis oleh proses lain.
+= この出力ファイルは他のプロセスが書き込み中です。
+Hasilnya lengkap, tetapi tidak bisa diganti namanya. Hapus akhiran .part dari {}.
+= 結果は完成していますが、名前を変更できません。{}から末尾の.partを削除してください。
+Hasilnya {} MB, melewati batas {} MB.
+= 結果は{} MBで、上限の{} MBを超えています。
+Tidak ada frame untuk disimpan.
+= 保存するフレームがありません。
+{} pada {} fps
+= {}（{} fps）

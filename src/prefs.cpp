@@ -48,6 +48,7 @@ JobSettings read(const std::vector<std::string>& f, size_t at) {
 Prefs::Prefs(fs::path file) : file_(std::move(file)) {
     if (file_.empty()) return;
     std::ifstream in(file_, std::ios::binary);
+    found = in.is_open();
     for (std::string line; std::getline(in, line);) try {
         std::vector<std::string> f(1);
         for (const char c : line) if (c == '\t') f.emplace_back(); else if (c != '\r') f.back() += c;
@@ -62,6 +63,7 @@ Prefs::Prefs(fs::path file) : file_(std::move(file)) {
         else if (key == "pemberitahuan") notify = flag();
         else if (key == "bunyi") chime = flag();
         else if (key == "ukuran_tampilan") size = number<int>(v, 80, 200);
+        else if (key == "bahasa") language = v;
         else if (key == "latar_gambar") backdrop = flag();
         else if (key == "animasi") motion = flag();
         else if (key == "putar_berulang") loop = flag();
@@ -83,6 +85,7 @@ bool Prefs::save() const {
     for (const Preset& p : presets) out << "preset\t" << p.name << '\t' << write(p.set) << '\n';
     out << std::format("mulai_otomatis\t{}\nhapus_selesai\t{}\nsisa_disk_gb\t{}\npemberitahuan\t{}\nbunyi\t{}\nukuran_tampilan\t{}\nlatar_gambar\t{}\nanimasi\t{}\nputar_berulang\t{}\nlaju_putar\t{}\n",
                        int(autoStart), int(clearDone), keepGB, int(notify), int(chime), size, int(backdrop), int(motion), int(loop), rate);
+    if (!language.empty()) out << "bahasa\t" << language << '\n';
     if (w) out << std::format("jendela\t{}\t{}\t{}\t{}\t{}\n", x, y, w, h, int(maximized));
     out.close();
     if (!out) return false;
@@ -94,6 +97,7 @@ void Prefs::reset() {
     Prefs clean;
     clean.file_ = file_;
     clean.presets = std::move(presets);
+    clean.language = language;
     clean.x = x; clean.y = y; clean.w = w; clean.h = h; clean.maximized = maximized;
     *this = std::move(clean);
 }

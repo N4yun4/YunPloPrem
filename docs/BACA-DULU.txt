@@ -3,6 +3,7 @@ YunPloPrem
 Buka YunPloPrem.exe, seret klip atau folder ke jendelanya, lalu tekan "Mulai render".
 Hasilnya ada di folder "480fps" di samping klip. Klip asli tidak diubah.
 
+- Bahasa lain: tombol roda gigi, Tampilan, Bahasa.
 - Perlu Windows 11 dan kartu NVIDIA RTX dengan driver terbaru. Mode Kualitas dan Cepat perlu RTX 40 atau 50; kartu RTX lain memakai RIFE. Hanya diuji di RTX 4050 Laptop 6 GB.
 - Anime dan rekaman game yang tersendat diratakan sendiri. Kalau mau gerakan aslinya, ubah "Frame kembar" menjadi "Haluskan" atau "Biarkan".
 - Folder ini boleh dipindah ke mana saja, asalkan seluruh isinya ikut. Kalau dipasang lewat file setup, jangan dipindah.

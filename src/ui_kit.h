@@ -1,5 +1,6 @@
 // Warna, ukuran, dan tulisan yang dipakai semua bagian jendela.
 #pragma once
+#include "bahasa.h"
 #include "ui.h"
 
 #include <imgui_internal.h>
@@ -17,14 +18,15 @@ constexpr float kEdge = 16, kGap = 12, kTitle = 40, kSide = 316, kRow = 63;
 
 inline std::string utf8(const fs::path& p) { const auto u = p.u8string(); return {u.begin(), u.end()}; }
 
-inline std::string comma(std::string s) { std::replace(s.begin(), s.end(), '.', ','); return s; }
+// Angka dengan tanda desimal menurut bahasanya.
+inline std::string comma(std::string s) { if (language().comma) std::replace(s.begin(), s.end(), '.', ','); return s; }
 
 inline std::string clock(double seconds) {
     const int64_t s = std::max<int64_t>(1, std::llround(seconds));
-    if (s < 60) return std::format("{} dtk", s);
-    if (s < 600 && s % 60) return std::format("{} mnt {} dtk", s / 60, s % 60);
-    if (s < 3600) return std::format("{} mnt", (s + 30) / 60);
-    return ((s + 30) / 60 % 60) ? std::format("{} jam {} mnt", (s + 30) / 3600, (s + 30) / 60 % 60) : std::format("{} jam", (s + 30) / 3600);
+    if (s < 60) return trf("{} dtk", s);
+    if (s < 600 && s % 60) return trf("{} mnt {} dtk", s / 60, s % 60);
+    if (s < 3600) return trf("{} mnt", (s + 30) / 60);
+    return ((s + 30) / 60 % 60) ? trf("{} jam {} mnt", (s + 30) / 3600, (s + 30) / 60 % 60) : trf("{} jam", (s + 30) / 3600);
 }
 
 inline std::string size(double bytes) {

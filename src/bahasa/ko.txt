@@ -1,0 +1,577 @@
+# Terjemahan ko. Baris teks Indonesia, lalu "= " dan terjemahannya. Setelah mengubah, jalankan: python tests/uji_bahasa.py
+
+# jendela
+
+## Antrean
+Antrean
+= 대기열
+{} dari {} dipilih
+= {1}개 중 {0}개 선택
+Masukkan satu folder
+= 폴더 추가
+Tidak bisa dibaca
+= 읽을 수 없음
+Membaca klip…
+= 클립 읽는 중…
+{}, {} dipotong
+= {}, {}(으)로 잘림
+Dijeda di {}%
+= {}%에서 일시정지
+Menyiapkan…
+= 준비 중…
+{}%, sisa {}
+= {}%, {} 남음
+Selesai, {}
+= 완료, {}
+Gagal
+= 실패
+Dibatalkan
+= 취소됨
+Belum ada klip.
+= 아직 클립이 없습니다.
+Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan.
+= 설정을 저장할 수 없습니다. 디스크 공간과 설정 폴더의 권한을 확인하세요.
+
+## Pengaturan klip
+Fps hasil
+= 출력 fps
+{}x lebih lambat
+= {}배 느리게
+{}x dari {} fps
+= {1} fps의 {0}배
+Preset
+= 프리셋
+Jenis klip
+= 클립 종류
+Klip mentah
+= 원본 클립
+AMV jadi
+= 완성된 AMV
+Mode
+= 모드
+Kualitas
+= 고품질
+Cepat
+= 빠름
+Simpan sebagai
+= 저장 방식
+Kecepatan asli
+= 원래 속도
+Slow-mo
+= 슬로모션
+Pilihan lain
+= 추가 옵션
+Terapkan ke semua
+= 모두 적용
+
+## Pilihan lain
+Jaga pergantian adegan
+= 장면 전환 보호
+Mati
+= 끔
+Rendah
+= 낮음
+Sedang
+= 중간
+Tinggi
+= 높음
+Frame kembar
+= 중복 프레임
+Ratakan
+= 고르게
+Haluskan
+= 부드럽게
+Biarkan
+= 그대로
+Haluskan gerakan yang berhenti sampai (frame)
+= 멈춘 동작을 부드럽게 할 최대 길이(프레임)
+Format
+= 형식
+Suara klip asli
+= 원본 소리
+Ikutkan
+= 포함
+Tanpa suara
+= 소리 없음
+Batas ukuran (MB, 0 = tanpa batas)
+= 크기 제한(MB, 0 = 제한 없음)
+Folder hasil
+= 출력 폴더
+Pilih
+= 선택
+Bawaan
+= 기본값
+{}fps, di samping klip
+= {}fps, 클립 옆
+
+## Tombol render
+Batalkan
+= 취소
+Lanjutkan
+= 계속
+Jeda
+= 일시정지
+Klip {} dari {}
+= 클립 {}/{}
+Merender
+= 렌더링 중
+Dijeda. GPU bebas dipakai program lain.
+= 일시정지됨. 다른 프로그램이 GPU를 쓸 수 있습니다.
+Sisa {}
+= {} 남음
+Menghitung waktu…
+= 시간 계산 중…
+{} frame/dtk
+= {} 프레임/초
+VRAM {} dari {} GB
+= VRAM {}/{} GB
+{}, lalu aplikasi ditutup
+= {}, 완료 후 앱 닫기
+{}, lalu PC tidur
+= {}, 완료 후 PC 절전
+{}, lalu PC dimatikan
+= {}, 완료 후 PC 종료
+Ulangi render
+= 다시 렌더링
+Mulai render
+= 렌더링 시작
+Batalkan uji
+= 테스트 취소
+Uji 1 detik
+= 1초 테스트
+{} klip menunggu
+= 클립 {}개 대기 중
+Sekitar {}
+= 약 {}
+Sekitar {} dan {}
+= 약 {}, {}
+{} selesai, {} belum
+= {}개 완료, {}개 미완료
+{} klip selesai
+= 클립 {}개 완료
+{} klip belum selesai
+= 클립 {}개 미완료
+Menguji 1 detik
+= 1초 테스트 중
+Menguji 1 detik {}
+= 1초 테스트 중: {}
+Menyiapkan, sekitar {}
+= 준비 중, 약 {}
+Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar {}.
+= 재생 위치부터 1초만 만들어 미리 확인합니다. 약 {}.
+
+## Menu
+Putar hasil
+= 결과 재생
+Buka folder hasil
+= 출력 폴더 열기
+Buka folder klip
+= 클립 폴더 열기
+Render berikutnya
+= 다음에 렌더링
+Render ulang
+= 다시 렌더링
+Pakai seluruh klip
+= 클립 전체 사용
+Gandakan
+= 복제
+Hapus yang dipilih
+= 선택한 항목 제거
+Hapus dari antrean
+= 대기열에서 제거
+Pilih semua
+= 모두 선택
+Urutkan menurut nama
+= 이름순 정렬
+Ulangi yang belum berhasil
+= 실패한 클립 다시 시도
+Hapus yang selesai
+= 완료된 클립 제거
+Render masih berjalan
+= 아직 렌더링 중입니다
+Kalau ditutup, klip ini diulang dari awal nanti.
+= 지금 닫으면 이 클립은 다음에 처음부터 다시 시작합니다.
+Tetap render
+= 계속 렌더링
+Tutup
+= 닫기
+Tidak ada video di folder {}.
+= {} 폴더에 동영상이 없습니다.
+Semua video di folder {} sudah ada di antrean.
+= {} 폴더의 모든 동영상이 이미 대기열에 있습니다.
+{} video dari folder {} masuk antrean.
+= {1} 폴더에서 동영상 {0}개를 추가했습니다.
+
+## Pratinjau
+Seret klip atau folder ke sini
+= 클립이나 폴더를 여기에 놓으세요
+MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.
+= MP4, MOV, MKV, AVI, WebM. 15 fps부터 240 fps까지.
+Pilih klip
+= 클립 선택
+Pilih folder
+= 폴더 선택
+Sedang dibuat, {} dtk
+= 만드는 중, {}초
+Asli, {}
+= 원본, {}
+Hasil
+= 결과
+Uji
+= 테스트
+Klip ini sudah {}. Naikkan fps hasil di atasnya.
+= 이 클립은 이미 {}입니다. 출력 fps를 그보다 높이세요.
+Uji gagal. {}
+= 테스트 실패. {}
+frame {}
+= 프레임 {}
+dari {}
+= 전체 {}
+{} asli
+= 원본 {}
+{} buatan AI
+= AI 생성 {}
+{} ditahan
+= 유지 {}
+klip asli tersendat {} kali
+= 원본 끊김 {}회
+frame {}-{} dari {}
+= 프레임 {}-{}/{}
+{} frame
+= {} 프레임
+{} dtk
+= {}초
+{} mnt {} dtk
+= {}분 {}초
+{} mnt
+= {}분
+{} jam {} mnt
+= {}시간 {}분
+{} jam
+= {}시간
+
+## Pengaturan
+Klip baru
+= 새 클립
+Render
+= 렌더링
+Tampilan
+= 화면
+Pintasan
+= 단축키
+Tentang
+= 정보
+Pengaturan
+= 설정
+Selesai
+= 완료
+Dipakai untuk klip yang ditambahkan nanti. Klip yang sudah di antrean tidak berubah.
+= 앞으로 추가할 클립에 적용됩니다. 이미 대기열에 있는 클립은 바뀌지 않습니다.
+AMV jadi membatasi ukuran berkas 60 MB
+= 완성된 AMV는 파일 크기를 60 MB로 제한합니다
+Digeser per 60, atau ketik angka 24 sampai 960
+= 60 단위로 밀거나 24에서 960 사이의 숫자를 입력하세요
+Cepat jauh lebih singkat, gerakan rumit sedikit kurang rapi
+= 빠름은 훨씬 짧게 걸리지만 복잡한 동작은 조금 덜 깔끔합니다
+Slow-mo: semua frame diputar 60 fps, tanpa suara
+= 슬로모션: 모든 프레임을 60 fps로 재생, 소리 없음
+H.264 paling mudah dibuka di program edit
+= H.264는 편집 프로그램에서 가장 잘 열립니다
+Ikutkan suara klip asli
+= 원본 소리 포함
+Tidak berlaku untuk slow-mo
+= 슬로모션에는 적용되지 않습니다
+Folder fps di samping klip
+= 클립 옆의 fps 폴더
+Mulai begitu klip ditambahkan
+= 클립을 추가하면 바로 시작
+Tanpa menekan Mulai render
+= 렌더링 시작을 누르지 않아도 됩니다
+Setelah semua selesai
+= 모두 완료된 후
+Hanya untuk sekali ini, dan bisa dibatalkan selama 30 detik
+= 이번 한 번만 적용되며 30초 안에 취소할 수 있습니다
+Diam
+= 그대로
+Tidurkan PC
+= PC 절전
+Matikan PC
+= PC 종료
+Jeda kalau ruang disk hampir habis
+= 디스크 공간이 거의 없으면 일시정지
+Sisa ruang di drive tujuan, dalam GB
+= 출력 드라이브의 남은 공간(GB)
+Pemberitahuan Windows saat selesai
+= 완료 시 Windows 알림
+Muncul kalau jendelanya sedang tidak dipakai
+= 창을 사용하지 않을 때 표시됩니다
+Bunyi saat selesai
+= 완료 시 소리
+Hapus klip yang selesai saat ditutup
+= 닫을 때 완료된 클립 제거
+Hanya dari antrean; berkas hasilnya tetap ada
+= 대기열에서만 제거되고 출력 파일은 남습니다
+Bahasa
+= 언어
+Ikuti Windows
+= Windows 언어 따르기
+Ukuran tampilan
+= 화면 크기
+Ditambahkan ke skala layar Windows
+= Windows 화면 배율에 추가로 적용됩니다
+Latar dari gambar klip
+= 클립 이미지를 배경으로
+Kalau mati, latarnya warna polos
+= 끄면 배경이 단색이 됩니다
+Animasi
+= 애니메이션
+Sedang dimatikan oleh Windows
+= 현재 Windows에서 꺼져 있습니다
+Putar pratinjau berulang
+= 미리보기 반복 재생
+Kembali ke awal potongan setelah sampai akhir
+= 끝나면 자른 구간의 처음으로 돌아갑니다
+
+## Pintasan, Tentang, dan pemberitahuan
+Spasi
+= 스페이스
+Ctrl + klik, Shift + klik
+= Ctrl + 클릭, Shift + 클릭
+Putar atau jeda pratinjau
+= 미리보기 재생 또는 일시정지
+Mundur atau maju satu frame hasil
+= 출력 프레임 하나 뒤로 또는 앞으로
+Mundur atau maju sepuluh frame
+= 열 프레임 뒤로 또는 앞으로
+Ke awal atau akhir klip
+= 클립의 처음 또는 끝으로
+Pasang awal dan akhir potongan
+= 자를 구간의 시작과 끝 지정
+Uji 1 detik dari posisi putar, atau batalkan
+= 재생 위치부터 1초 테스트 또는 취소
+Hanya pratinjau
+= 미리보기만 표시
+Pilih semua klip
+= 모든 클립 선택
+Gandakan klip
+= 클립 복제
+Pilih beberapa klip
+= 여러 클립 선택
+Buka atau tutup Pengaturan
+= 설정 열기 또는 닫기
+Pindah antar tombol
+= 버튼 사이 이동
+Salin keterangan
+= 정보 복사
+Catatan render
+= 렌더링 기록
+Folder pengaturan
+= 설정 폴더
+Kembalikan ke bawaan
+= 기본값으로 되돌리기
+Semua pilihan di Pengaturan. Antrean dan preset tetap ada.
+= 설정의 모든 항목. 대기열과 프리셋은 남습니다.
+Yakin? Tekan lagi
+= 확실합니까? 다시 누르세요
+Kembalikan
+= 되돌리기
+Dibuat dengan NVIDIA Video Effects dan TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), dan RIFE (MIT). Semua klip diproses di PC ini; tidak ada yang dikirim ke internet.
+= NVIDIA Video Effects와 TensorRT, Dear ImGui(MIT), FFmpeg(LGPL), RIFE(MIT)로 만들었습니다. 모든 클립은 이 PC에서 처리되며 인터넷으로 전송되지 않습니다.
+Simpan
+= 저장
+Simpan pilihan ini sebagai…
+= 다음 이름으로 저장…
+Aplikasi akan ditutup
+= 앱을 닫습니다
+PC akan ditidurkan
+= PC를 절전 모드로 전환합니다
+PC akan dimatikan
+= PC를 종료합니다
+Semua klip sudah selesai. Berjalan dalam {} detik.
+= 모든 클립이 완료되었습니다. {}초 후 실행합니다.
+Sekarang
+= 지금
+GPU untuk render
+= 렌더링용 GPU
+GPU lain
+= 다른 GPU
+Render selesai, ada yang gagal
+= 렌더링 완료, 실패한 클립 있음
+Semua klip selesai
+= 모든 클립 완료
+{} klip selesai, {} gagal. Alasannya ada di antrean.
+= 클립 {}개 완료, {}개 실패. 이유는 대기열에 있습니다.
+{} klip selesai dirender.
+= 클립 {}개를 렌더링했습니다.
+Pilih folder berisi video
+= 동영상이 있는 폴더 선택
+Pilih folder hasil
+= 출력 폴더 선택
+Semua berkas
+= 모든 파일
+
+# pesan
+
+## Pesan mesin dan kartu grafis
+{} Tutup game atau program edit yang sedang terbuka, lalu ulangi.
+= {} 열려 있는 게임이나 편집 프로그램을 닫고 다시 시도하세요.
+{} Diulang dengan {}.
+= {} 다음으로 다시 시도합니다: {}.
+{} RIFE sebagai cadangan juga gagal: {}
+= {} 예비 엔진 RIFE도 실패했습니다: {}
+Memakai {} karena VFG tidak bisa dipakai. {}
+= VFG를 사용할 수 없어 {}을(를) 사용합니다. {}
+RIFE dengan gerakan setengah ukuran
+= RIFE(절반 크기 모션)
+Memori kartu grafis yang bebas hanya {} MB, sebaiknya {} MB. Render bisa jauh lebih lambat; tutup game atau program edit dulu.
+= 남은 그래픽 메모리가 {} MB뿐입니다. {} MB 이상을 권장합니다. 렌더링이 훨씬 느려질 수 있으니 먼저 게임이나 편집 프로그램을 닫으세요.
+Memori kartu grafis tidak cukup saat {}.
+= 그래픽 메모리가 부족합니다.
+CUDA {}: {}
+= CUDA 오류: {1}
+TensorRT gagal {}: {}
+= TensorRT 오류: {1}
+NVIDIA VFG gagal saat {}: {} (kode {}).
+= NVIDIA VFG 실패: {1} (코드 {2}).
+kartu grafis ini tidak didukung (perlu RTX 40 atau 50)
+= 지원되지 않는 그래픽 카드입니다(RTX 40 또는 50 필요)
+driver NVIDIA terlalu lama
+= NVIDIA 드라이버가 너무 오래되었습니다
+ukuran video ini tidak didukung
+= 지원되지 않는 동영상 크기입니다
+NVIDIA VFG: {} tidak bisa dimuat (kode Windows {}).
+= NVIDIA VFG: {}을(를) 불러올 수 없습니다(Windows 코드 {}).
+Model tidak bisa dibaca: {}
+= 모델을 읽을 수 없습니다: {}
+RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.
+= RIFE는 아직 {}x{}을(를) 지원하지 않습니다. 최대 3840x2160, 세로 동영상은 2160x3840입니다.
+Jendela tidak bisa dibuat.
+= 창을 만들 수 없습니다.
+Tidak ada GPU NVIDIA yang bisa dipakai.
+= 사용할 수 있는 NVIDIA GPU가 없습니다.
+{} gagal (kode {}). Perbarui driver kartu grafis lalu coba lagi.
+= 그래픽 오류(코드 {1}). 그래픽 드라이버를 업데이트한 뒤 다시 시도하세요.
+Mesin render tidak bisa dijalankan (galat Windows {}). Periksa apakah yunploprem-cli.exe masih ada di folder aplikasi.
+= 렌더링 엔진을 시작할 수 없습니다(Windows 오류 {}). yunploprem-cli.exe가 앱 폴더에 있는지 확인하세요.
+Mesin render berhenti mendadak (kode {}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.
+= 렌더링 엔진이 갑자기 중지되었습니다(코드 {}). 다시 시도하고, 반복되면 NVIDIA 드라이버를 업데이트하세요.
+Klip tidak bisa dibaca.
+= 클립을 읽을 수 없습니다.
+Gambar klip tidak bisa dibuka.
+= 클립 이미지를 열 수 없습니다.
+Pratinjau tidak bisa dibuka.
+= 미리보기를 열 수 없습니다.
+Pembaca pratinjau berhenti mendadak.
+= 미리보기 읽기가 갑자기 중지되었습니다.
+Gambar pratinjau tidak bisa dibuat (kode {}).
+= 미리보기 이미지를 만들 수 없습니다(코드 {}).
+Memori untuk pratinjau tidak cukup.
+= 미리보기에 필요한 메모리가 부족합니다.
+Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai {}.
+= 이전 대기열을 읽을 수 없습니다. 파일은 {}(으)로 보관했습니다.
+Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder {}.
+= 대기열을 저장할 수 없습니다. 디스크 공간과 {} 폴더의 권한을 확인하세요.
+Dijeda: ruang di {} tinggal {} GB. Kosongkan ruang, lalu lanjutkan.
+= 일시정지됨: {}에 {} GB만 남았습니다. 공간을 확보한 뒤 계속하세요.
+Ruang di {} mungkin kurang: perlu sekitar {} GB, tersisa {} GB.
+= {}의 공간이 부족할 수 있습니다. 약 {} GB가 필요하지만 {} GB 남았습니다.
+
+## Pesan klip
+Berkas tidak ditemukan.
+= 파일을 찾을 수 없습니다.
+Berkas tidak boleh dibaca. Mungkin sedang dipakai program lain.
+= 파일을 읽을 수 없습니다. 다른 프로그램이 사용 중일 수 있습니다.
+Berkas ini bukan video, atau kepalanya rusak.
+= 동영상 파일이 아니거나 헤더가 손상되었습니다.
+Berkas ini bukan video, atau isinya rusak.
+= 동영상 파일이 아니거나 내용이 손상되었습니다.
+Berkas ini bukan video.
+= 동영상 파일이 아닙니다.
+Berkas berubah selagi dibaca.
+= 읽는 동안 파일이 변경되었습니다.
+Video HDR belum didukung. Ubah dulu ke SDR.
+= HDR 동영상은 아직 지원되지 않습니다. 먼저 SDR로 변환하세요.
+Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
+= HDR 동영상(Dolby Vision)은 아직 지원되지 않습니다. 먼저 SDR로 변환하세요.
+Video interlaced belum didukung. Ubah dulu ke progressive.
+= 인터레이스 동영상은 아직 지원되지 않습니다. 먼저 프로그레시브로 변환하세요.
+Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
+= 4:4:4 또는 RGB 색상은 아직 지원되지 않습니다. 먼저 4:2:0으로 변환하세요.
+Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
+= 4:2:2 색상은 아직 지원되지 않습니다. 먼저 4:2:0으로 변환하세요.
+Video {} bit belum didukung. Batasnya 10 bit.
+= {}비트 동영상은 아직 지원되지 않습니다. 최대 10비트입니다.
+GPU tidak bisa membaca format {}.
+= GPU가 {} 형식을 읽을 수 없습니다.
+GPU tidak bisa membaca klip ini ({}, {}x{}).
+= GPU가 이 클립을 읽을 수 없습니다({}, {}x{}).
+Format piksel {} belum didukung.
+= 픽셀 형식 {}은(는) 아직 지원되지 않습니다.
+Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
+= 클립이 중간에 잘렸거나 끝까지 읽을 수 없습니다. 다시 복사하거나 내보내세요.
+Klip rusak di sekitar detik {}.
+= 클립의 {}초 부근이 손상되었습니다.
+Keterangan klip rusak.
+= 클립 정보가 손상되었습니다.
+Klip tidak berisi gambar.
+= 클립에 영상이 없습니다.
+Klip tidak mencatat fps.
+= 클립에 fps 정보가 없습니다.
+Klip tidak mencatat waktu frame maupun fps.
+= 클립에 프레임 시간도 fps도 기록되어 있지 않습니다.
+Ukuran atau format gambar berubah di tengah klip.
+= 클립 중간에 영상 크기나 형식이 바뀝니다.
+Potongan yang diminta tidak berisi frame.
+= 요청한 구간에 프레임이 없습니다.
+Tidak ada frame yang bisa dibaca dari potongan ini.
+= 이 구간에서 읽을 수 있는 프레임이 없습니다.
+Titik mulai {} dtk melewati akhir klip ({} dtk).
+= 시작점 {}초가 클립의 끝({}초)을 넘었습니다.
+Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= GPU 동영상 읽기를 시작할 수 없습니다. NVIDIA 드라이버를 업데이트하세요.
+Klip ini 10 bit. Hasilnya disimpan 8 bit.
+= 이 클립은 10비트입니다. 결과는 8비트로 저장됩니다.
+
+## Pesan penyimpanan
+Disk penuh. Kosongkan ruang, lalu ulangi.
+= 디스크가 가득 찼습니다. 공간을 확보한 뒤 다시 시도하세요.
+Gagal {}: {}.
+= 저장 실패: {1}.
+Suara {} tidak bisa dibaca.
+= {} 소리를 읽을 수 없습니다.
+Format suara berubah di tengah klip.
+= 클립 중간에 소리 형식이 바뀝니다.
+Satu jalur suara tambahan dilewati: {}
+= 추가 오디오 트랙 하나를 건너뛰었습니다: {}
+Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.
+= 이 클립에는 오디오 트랙이 {}개 있습니다. 모두 저장되지만 일반 플레이어는 첫 번째 트랙만 재생합니다.
+Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.
+= 편집 프로그램에서 열 수 있도록 {} 소리를 AAC 320 kbps로 변환했습니다.
+Batas {} terlalu kecil untuk klip ini. Naikkan batasnya.
+= 제한 {}은(는) 이 클립에 너무 작습니다. 제한을 높이세요.
+Batas {} berarti hanya {} Mbps untuk {} fps, jadi gambar bisa pecah. Naikkan batasnya, turunkan fps, atau potong klipnya.
+= 제한 {0}에서는 {2} fps에 {1} Mbps만 쓸 수 있어 화면이 깨질 수 있습니다. 제한을 높이거나 fps를 낮추거나 클립을 자르세요.
+H.264 untuk {}x{} paling tinggi {} fps. Turunkan fps, pakai HEVC, atau simpan sebagai slow-mo.
+= H.264는 {}x{}에서 최대 {} fps입니다. fps를 낮추거나 HEVC를 쓰거나 슬로모션으로 저장하세요.
+GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.
+= GPU가 {} 저장을 거부했습니다. fps를 낮추거나 다른 코덱을 쓰거나 슬로모션으로 저장하세요.
+Penyimpan video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= GPU 동영상 저장을 시작할 수 없습니다. NVIDIA 드라이버를 업데이트하세요.
+Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.
+= 출력 파일 이름이 Windows에서 쓰기에는 너무 깁니다. 클립 이름을 줄이거나 다른 출력 이름을 고르세요.
+Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.
+= 출력 폴더를 만들 수 없습니다. 디스크가 있고 쓸 수 있는지 확인하거나 다른 폴더를 고르세요.
+Folder hasil tidak bisa ditulis.
+= 출력 폴더에 쓸 수 없습니다.
+Ruang disk kurang: perlu sekitar {} GB, tersisa {} GB.
+= 디스크 공간 부족: 약 {} GB가 필요하지만 {} GB 남았습니다.
+Berkas hasil ini sedang ditulis oleh proses lain.
+= 다른 프로세스가 이 출력 파일을 쓰고 있습니다.
+Hasilnya lengkap, tetapi tidak bisa diganti namanya. Hapus akhiran .part dari {}.
+= 결과는 완성되었지만 이름을 바꿀 수 없습니다. {}에서 끝의 .part를 지우세요.
+Hasilnya {} MB, melewati batas {} MB.
+= 결과가 {} MB로 제한 {} MB를 넘었습니다.
+Tidak ada frame untuk disimpan.
+= 저장할 프레임이 없습니다.
+{} pada {} fps
+= {}, {} fps

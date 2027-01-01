@@ -1,0 +1,577 @@
+# Terjemahan ru. Baris teks Indonesia, lalu "= " dan terjemahannya. Setelah mengubah, jalankan: python tests/uji_bahasa.py
+
+# jendela
+
+## Antrean
+Antrean
+= Очередь
+{} dari {} dipilih
+= Выбрано {} из {}
+Masukkan satu folder
+= Добавить папку
+Tidak bisa dibaca
+= Не читается
+Membaca klip…
+= Чтение клипа…
+{}, {} dipotong
+= {}, обрезан до {}
+Dijeda di {}%
+= Пауза на {}%
+Menyiapkan…
+= Подготовка…
+{}%, sisa {}
+= {}%, осталось {}
+Selesai, {}
+= Готово, {}
+Gagal
+= Ошибка
+Dibatalkan
+= Отменено
+Belum ada klip.
+= Клипов пока нет.
+Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan.
+= Не удалось сохранить настройки. Проверьте место на диске и права на папку настроек.
+
+## Pengaturan klip
+Fps hasil
+= Итоговый fps
+{}x lebih lambat
+= В {}x медленнее
+{}x dari {} fps
+= {}x от {} fps
+Preset
+= Пресет
+Jenis klip
+= Тип клипа
+Klip mentah
+= Исходный клип
+AMV jadi
+= Готовый AMV
+Mode
+= Режим
+Kualitas
+= Качество
+Cepat
+= Быстро
+Simpan sebagai
+= Сохранить как
+Kecepatan asli
+= Обычная скорость
+Slow-mo
+= Замедление
+Pilihan lain
+= Ещё параметры
+Terapkan ke semua
+= Применить ко всем
+
+## Pilihan lain
+Jaga pergantian adegan
+= Защита смены сцен
+Mati
+= Нет
+Rendah
+= Низкая
+Sedang
+= Средняя
+Tinggi
+= Высокая
+Frame kembar
+= Повторы кадров
+Ratakan
+= Выровнять
+Haluskan
+= Сгладить
+Biarkan
+= Оставить
+Haluskan gerakan yang berhenti sampai (frame)
+= Сглаживать остановки движения до (кадров)
+Format
+= Формат
+Suara klip asli
+= Звук клипа
+Ikutkan
+= Сохранить
+Tanpa suara
+= Без звука
+Batas ukuran (MB, 0 = tanpa batas)
+= Предел размера (МБ, 0 = без предела)
+Folder hasil
+= Папка результата
+Pilih
+= Выбрать
+Bawaan
+= По умолчанию
+{}fps, di samping klip
+= {}fps, рядом с клипом
+
+## Tombol render
+Batalkan
+= Отмена
+Lanjutkan
+= Продолжить
+Jeda
+= Пауза
+Klip {} dari {}
+= Клип {} из {}
+Merender
+= Идёт рендер
+Dijeda. GPU bebas dipakai program lain.
+= Пауза. Видеокарта свободна для других программ.
+Sisa {}
+= Осталось {}
+Menghitung waktu…
+= Расчёт времени…
+{} frame/dtk
+= {} кадр/с
+VRAM {} dari {} GB
+= VRAM {} из {} ГБ
+{}, lalu aplikasi ditutup
+= {}, затем приложение закроется
+{}, lalu PC tidur
+= {}, затем ПК уснёт
+{}, lalu PC dimatikan
+= {}, затем ПК выключится
+Ulangi render
+= Повторить рендер
+Mulai render
+= Начать рендер
+Batalkan uji
+= Отменить тест
+Uji 1 detik
+= Тест 1 секунды
+{} klip menunggu
+= Клипов в очереди: {}
+Sekitar {}
+= Примерно {}
+Sekitar {} dan {}
+= Примерно {} и {}
+{} selesai, {} belum
+= Готово: {}, не готово: {}
+{} klip selesai
+= Готово клипов: {}
+{} klip belum selesai
+= Не готово клипов: {}
+Menguji 1 detik
+= Тест 1 секунды
+Menguji 1 detik {}
+= Тест 1 секунды: {}
+Menyiapkan, sekitar {}
+= Подготовка, примерно {}
+Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar {}.
+= Обработать одну секунду с текущей позиции для просмотра, примерно {}.
+
+## Menu
+Putar hasil
+= Воспроизвести результат
+Buka folder hasil
+= Открыть папку результата
+Buka folder klip
+= Открыть папку клипа
+Render berikutnya
+= Обработать следующим
+Render ulang
+= Повторить рендер
+Pakai seluruh klip
+= Взять весь клип
+Gandakan
+= Дублировать
+Hapus yang dipilih
+= Убрать выбранные
+Hapus dari antrean
+= Убрать из очереди
+Pilih semua
+= Выбрать все
+Urutkan menurut nama
+= Сортировать по имени
+Ulangi yang belum berhasil
+= Повторить неудавшиеся
+Hapus yang selesai
+= Убрать готовые
+Render masih berjalan
+= Рендер ещё идёт
+Kalau ditutup, klip ini diulang dari awal nanti.
+= Если закрыть сейчас, в следующий раз этот клип начнётся заново.
+Tetap render
+= Продолжить рендер
+Tutup
+= Закрыть
+Tidak ada video di folder {}.
+= В папке {} нет видео.
+Semua video di folder {} sudah ada di antrean.
+= Все видео из папки {} уже в очереди.
+{} video dari folder {} masuk antrean.
+= Добавлено видео из папки {1}: {0}
+
+## Pratinjau
+Seret klip atau folder ke sini
+= Перетащите сюда клипы или папку
+MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.
+= MP4, MOV, MKV, AVI или WebM. От 15 до 240 fps.
+Pilih klip
+= Выбрать клипы
+Pilih folder
+= Выбрать папку
+Sedang dibuat, {} dtk
+= Создаётся, {} с
+Asli, {}
+= Оригинал, {}
+Hasil
+= Результат
+Uji
+= Тест
+Klip ini sudah {}. Naikkan fps hasil di atasnya.
+= У этого клипа уже {}. Поставьте итоговый fps выше.
+Uji gagal. {}
+= Тест не удался. {}
+frame {}
+= кадр {}
+dari {}
+= из {}
+{} asli
+= исходных: {}
+{} buatan AI
+= создано ИИ: {}
+{} ditahan
+= удержано: {}
+klip asli tersendat {} kali
+= рывков в оригинале: {}
+frame {}-{} dari {}
+= кадры {}-{} из {}
+{} frame
+= кадров: {}
+{} dtk
+= {} с
+{} mnt {} dtk
+= {} мин {} с
+{} mnt
+= {} мин
+{} jam {} mnt
+= {} ч {} мин
+{} jam
+= {} ч
+
+## Pengaturan
+Klip baru
+= Новые клипы
+Render
+= Рендер
+Tampilan
+= Вид
+Pintasan
+= Клавиши
+Tentang
+= О программе
+Pengaturan
+= Настройки
+Selesai
+= Готово
+Dipakai untuk klip yang ditambahkan nanti. Klip yang sudah di antrean tidak berubah.
+= Для клипов, которые вы добавите позже. Клипы в очереди не меняются.
+AMV jadi membatasi ukuran berkas 60 MB
+= Готовый AMV ограничивает размер файла до 60 МБ
+Digeser per 60, atau ketik angka 24 sampai 960
+= Сдвигайте с шагом 60 или введите число от 24 до 960
+Cepat jauh lebih singkat, gerakan rumit sedikit kurang rapi
+= «Быстро» занимает намного меньше времени; сложные движения чуть менее чистые
+Slow-mo: semua frame diputar 60 fps, tanpa suara
+= Замедление: все кадры на 60 fps, без звука
+H.264 paling mudah dibuka di program edit
+= H.264 проще всего открыть в программах монтажа
+Ikutkan suara klip asli
+= Сохранить звук клипа
+Tidak berlaku untuk slow-mo
+= Не действует для замедления
+Folder fps di samping klip
+= Папка fps рядом с клипом
+Mulai begitu klip ditambahkan
+= Начинать сразу после добавления клипов
+Tanpa menekan Mulai render
+= Без нажатия «Начать рендер»
+Setelah semua selesai
+= Когда всё готово
+Hanya untuk sekali ini, dan bisa dibatalkan selama 30 detik
+= Только в этот раз, можно отменить в течение 30 секунд
+Diam
+= Ничего
+Tidurkan PC
+= Сон
+Matikan PC
+= Выключить
+Jeda kalau ruang disk hampir habis
+= Пауза, когда диск почти заполнен
+Sisa ruang di drive tujuan, dalam GB
+= Свободное место на диске результата, в ГБ
+Pemberitahuan Windows saat selesai
+= Уведомление Windows по готовности
+Muncul kalau jendelanya sedang tidak dipakai
+= Появляется, когда окно не используется
+Bunyi saat selesai
+= Звук по готовности
+Hapus klip yang selesai saat ditutup
+= Убирать готовые клипы при закрытии
+Hanya dari antrean; berkas hasilnya tetap ada
+= Только из очереди; готовые файлы остаются
+Bahasa
+= Язык
+Ikuti Windows
+= Как в Windows
+Ukuran tampilan
+= Размер интерфейса
+Ditambahkan ke skala layar Windows
+= Дополнительно к масштабу экрана Windows
+Latar dari gambar klip
+= Фон из кадра клипа
+Kalau mati, latarnya warna polos
+= Если выключено, фон однотонный
+Animasi
+= Анимация
+Sedang dimatikan oleh Windows
+= Сейчас отключена в Windows
+Putar pratinjau berulang
+= Повторять просмотр
+Kembali ke awal potongan setelah sampai akhir
+= В конце возвращается к началу фрагмента
+
+## Pintasan, Tentang, dan pemberitahuan
+Spasi
+= Пробел
+Ctrl + klik, Shift + klik
+= Ctrl + щелчок, Shift + щелчок
+Putar atau jeda pratinjau
+= Воспроизведение или пауза
+Mundur atau maju satu frame hasil
+= На один итоговый кадр назад или вперёд
+Mundur atau maju sepuluh frame
+= На десять кадров назад или вперёд
+Ke awal atau akhir klip
+= К началу или концу клипа
+Pasang awal dan akhir potongan
+= Задать начало и конец фрагмента
+Uji 1 detik dari posisi putar, atau batalkan
+= Тест 1 секунды с текущей позиции или отмена
+Hanya pratinjau
+= Только просмотр
+Pilih semua klip
+= Выбрать все клипы
+Gandakan klip
+= Дублировать клип
+Pilih beberapa klip
+= Выбрать несколько клипов
+Buka atau tutup Pengaturan
+= Открыть или закрыть настройки
+Pindah antar tombol
+= Переход между кнопками
+Salin keterangan
+= Скопировать сведения
+Catatan render
+= Журнал рендера
+Folder pengaturan
+= Папка настроек
+Kembalikan ke bawaan
+= Вернуть по умолчанию
+Semua pilihan di Pengaturan. Antrean dan preset tetap ada.
+= Все параметры в настройках. Очередь и пресеты останутся.
+Yakin? Tekan lagi
+= Точно? Нажмите ещё раз
+Kembalikan
+= Вернуть
+Dibuat dengan NVIDIA Video Effects dan TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), dan RIFE (MIT). Semua klip diproses di PC ini; tidak ada yang dikirim ke internet.
+= Создано с помощью NVIDIA Video Effects и TensorRT, Dear ImGui (MIT), FFmpeg (LGPL) и RIFE (MIT). Все клипы обрабатываются на этом ПК; в интернет ничего не отправляется.
+Simpan
+= Сохранить
+Simpan pilihan ini sebagai…
+= Сохранить как…
+Aplikasi akan ditutup
+= Приложение будет закрыто
+PC akan ditidurkan
+= ПК перейдёт в сон
+PC akan dimatikan
+= ПК будет выключен
+Semua klip sudah selesai. Berjalan dalam {} detik.
+= Все клипы готовы. Выполнится через {} с.
+Sekarang
+= Сейчас
+GPU untuk render
+= GPU для рендера
+GPU lain
+= Другой GPU
+Render selesai, ada yang gagal
+= Рендер завершён, есть ошибки
+Semua klip selesai
+= Все клипы готовы
+{} klip selesai, {} gagal. Alasannya ada di antrean.
+= Готово клипов: {}, с ошибкой: {}. Причины указаны в очереди.
+{} klip selesai dirender.
+= Обработано клипов: {}
+Pilih folder berisi video
+= Выберите папку с видео
+Pilih folder hasil
+= Выберите папку результата
+Semua berkas
+= Все файлы
+
+# pesan
+
+## Pesan mesin dan kartu grafis
+{} Tutup game atau program edit yang sedang terbuka, lalu ulangi.
+= {} Закройте открытые игры или программы монтажа и повторите.
+{} Diulang dengan {}.
+= {} Повтор с другим режимом: {}.
+{} RIFE sebagai cadangan juga gagal: {}
+= {} Запасной движок RIFE тоже не сработал: {}
+Memakai {} karena VFG tidak bisa dipakai. {}
+= Используется {}, потому что VFG недоступен. {}
+RIFE dengan gerakan setengah ukuran
+= RIFE с движением в половинном размере
+Memori kartu grafis yang bebas hanya {} MB, sebaiknya {} MB. Render bisa jauh lebih lambat; tutup game atau program edit dulu.
+= Свободно только {} МБ видеопамяти, рекомендуется {} МБ. Рендер может идти намного дольше; сначала закройте игры или программы монтажа.
+Memori kartu grafis tidak cukup saat {}.
+= Не хватает видеопамяти.
+CUDA {}: {}
+= Ошибка CUDA: {1}
+TensorRT gagal {}: {}
+= Ошибка TensorRT: {1}
+NVIDIA VFG gagal saat {}: {} (kode {}).
+= Сбой NVIDIA VFG: {1} (код {2}).
+kartu grafis ini tidak didukung (perlu RTX 40 atau 50)
+= эта видеокарта не поддерживается (нужна RTX 40 или 50)
+driver NVIDIA terlalu lama
+= драйвер NVIDIA слишком старый
+ukuran video ini tidak didukung
+= этот размер видео не поддерживается
+NVIDIA VFG: {} tidak bisa dimuat (kode Windows {}).
+= NVIDIA VFG: не удалось загрузить {} (код Windows {}).
+Model tidak bisa dibaca: {}
+= Не удалось прочитать модель: {}
+RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.
+= RIFE пока не поддерживает {}x{}. Предел 3840x2160 или 2160x3840 для вертикального видео.
+Jendela tidak bisa dibuat.
+= Не удалось создать окно.
+Tidak ada GPU NVIDIA yang bisa dipakai.
+= Нет подходящей видеокарты NVIDIA.
+{} gagal (kode {}). Perbarui driver kartu grafis lalu coba lagi.
+= Ошибка графики (код {1}). Обновите драйвер видеокарты и повторите.
+Mesin render tidak bisa dijalankan (galat Windows {}). Periksa apakah yunploprem-cli.exe masih ada di folder aplikasi.
+= Не удалось запустить движок рендера (ошибка Windows {}). Проверьте, что yunploprem-cli.exe на месте в папке приложения.
+Mesin render berhenti mendadak (kode {}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.
+= Движок рендера внезапно остановился (код {}). Повторите; если это случится снова, обновите драйвер NVIDIA.
+Klip tidak bisa dibaca.
+= Не удалось прочитать клип.
+Gambar klip tidak bisa dibuka.
+= Не удалось открыть изображение клипа.
+Pratinjau tidak bisa dibuka.
+= Не удалось открыть просмотр.
+Pembaca pratinjau berhenti mendadak.
+= Чтение для просмотра внезапно остановилось.
+Gambar pratinjau tidak bisa dibuat (kode {}).
+= Не удалось создать изображение просмотра (код {}).
+Memori untuk pratinjau tidak cukup.
+= Не хватает памяти для просмотра.
+Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai {}.
+= Не удалось прочитать прежнюю очередь. Её файл сохранён как {}.
+Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder {}.
+= Не удалось сохранить очередь. Проверьте место на диске и права на папку {}.
+Dijeda: ruang di {} tinggal {} GB. Kosongkan ruang, lalu lanjutkan.
+= Пауза: на {} осталось только {} ГБ. Освободите место и продолжите.
+Ruang di {} mungkin kurang: perlu sekitar {} GB, tersisa {} GB.
+= На {} может не хватить места: нужно примерно {} ГБ, свободно {} ГБ.
+
+## Pesan klip
+Berkas tidak ditemukan.
+= Файл не найден.
+Berkas tidak boleh dibaca. Mungkin sedang dipakai program lain.
+= Файл не читается. Возможно, его использует другая программа.
+Berkas ini bukan video, atau kepalanya rusak.
+= Это не видео, или заголовок файла повреждён.
+Berkas ini bukan video, atau isinya rusak.
+= Это не видео, или содержимое файла повреждено.
+Berkas ini bukan video.
+= Этот файл не видео.
+Berkas berubah selagi dibaca.
+= Файл изменился во время чтения.
+Video HDR belum didukung. Ubah dulu ke SDR.
+= HDR-видео пока не поддерживается. Сначала преобразуйте его в SDR.
+Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
+= HDR-видео (Dolby Vision) пока не поддерживается. Сначала преобразуйте его в SDR.
+Video interlaced belum didukung. Ubah dulu ke progressive.
+= Чересстрочное видео пока не поддерживается. Сначала преобразуйте его в прогрессивное.
+Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
+= Цвет 4:4:4 и RGB пока не поддерживается. Сначала преобразуйте в 4:2:0.
+Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
+= Цвет 4:2:2 пока не поддерживается. Сначала преобразуйте в 4:2:0.
+Video {} bit belum didukung. Batasnya 10 bit.
+= Видео {} бит пока не поддерживается. Предел 10 бит.
+GPU tidak bisa membaca format {}.
+= GPU не может прочитать формат {}.
+GPU tidak bisa membaca klip ini ({}, {}x{}).
+= GPU не может прочитать этот клип ({}, {}x{}).
+Format piksel {} belum didukung.
+= Формат пикселей {} пока не поддерживается.
+Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
+= Клип обрывается или не читается до конца. Скопируйте или экспортируйте его заново.
+Klip rusak di sekitar detik {}.
+= Клип повреждён около секунды {}.
+Keterangan klip rusak.
+= Сведения о клипе повреждены.
+Klip tidak berisi gambar.
+= В клипе нет изображения.
+Klip tidak mencatat fps.
+= В клипе не указан fps.
+Klip tidak mencatat waktu frame maupun fps.
+= В клипе не указаны ни время кадров, ни fps.
+Ukuran atau format gambar berubah di tengah klip.
+= Размер или формат изображения меняется в середине клипа.
+Potongan yang diminta tidak berisi frame.
+= В выбранном фрагменте нет кадров.
+Tidak ada frame yang bisa dibaca dari potongan ini.
+= Из этого фрагмента не удалось прочитать ни одного кадра.
+Titik mulai {} dtk melewati akhir klip ({} dtk).
+= Начало {} с находится за концом клипа ({} с).
+Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= Не удалось запустить чтение видео на GPU. Обновите драйвер NVIDIA.
+Klip ini 10 bit. Hasilnya disimpan 8 bit.
+= Этот клип 10-битный. Результат сохраняется в 8 битах.
+
+## Pesan penyimpanan
+Disk penuh. Kosongkan ruang, lalu ulangi.
+= Диск заполнен. Освободите место и повторите.
+Gagal {}: {}.
+= Не удалось сохранить: {1}.
+Suara {} tidak bisa dibaca.
+= Не удалось прочитать звук {}.
+Format suara berubah di tengah klip.
+= Формат звука меняется в середине клипа.
+Satu jalur suara tambahan dilewati: {}
+= Пропущена одна дополнительная звуковая дорожка: {}
+Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.
+= Звуковых дорожек в клипе: {}. Сохраняются все; обычные плееры воспроизводят только первую.
+Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.
+= Звук {} преобразован в AAC 320 кбит/с, чтобы его открывали программы монтажа.
+Batas {} terlalu kecil untuk klip ini. Naikkan batasnya.
+= Предел {} слишком мал для этого клипа. Увеличьте его.
+Batas {} berarti hanya {} Mbps untuk {} fps, jadi gambar bisa pecah. Naikkan batasnya, turunkan fps, atau potong klipnya.
+= Предел {} оставляет только {} Мбит/с для {} fps, изображение может рассыпаться. Увеличьте предел, снизьте fps или обрежьте клип.
+H.264 untuk {}x{} paling tinggi {} fps. Turunkan fps, pakai HEVC, atau simpan sebagai slow-mo.
+= H.264 при {}x{} даёт не больше {} fps. Снизьте fps, выберите HEVC или сохраните с замедлением.
+GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.
+= GPU отказался сохранять {}. Снизьте fps, выберите другой кодек или сохраните с замедлением.
+Penyimpan video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= Не удалось запустить запись видео на GPU. Обновите драйвер NVIDIA.
+Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.
+= Имя итогового файла слишком длинное для Windows. Сократите имя клипа или выберите другое имя.
+Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.
+= Не удалось создать папку результата. Проверьте, что диск есть и доступен для записи, или выберите другую папку.
+Folder hasil tidak bisa ditulis.
+= В папку результата нельзя записывать.
+Ruang disk kurang: perlu sekitar {} GB, tersisa {} GB.
+= Не хватает места на диске: нужно примерно {} ГБ, свободно {} ГБ.
+Berkas hasil ini sedang ditulis oleh proses lain.
+= Этот файл сейчас записывает другой процесс.
+Hasilnya lengkap, tetapi tidak bisa diganti namanya. Hapus akhiran .part dari {}.
+= Результат готов, но его не удалось переименовать. Уберите окончание .part у файла {}.
+Hasilnya {} MB, melewati batas {} MB.
+= Размер результата {} МБ, это больше предела {} МБ.
+Tidak ada frame untuk disimpan.
+= Нет кадров для сохранения.
+{} pada {} fps
+= {} при {} fps

@@ -444,7 +444,7 @@ bool JobQueue::poll() {
     if (!impl_->worker->ended()) { const bool held = impl_->watchRoom(*j); return held || changed || !events.empty(); }
     if (j->state == JobState::Running || j->state == JobState::Paused) {
         j->state = JobState::Failed;
-        j->message = std::format("Mesin render berhenti mendadak (kode {:#x}). Coba ulangi klip ini; kalau terjadi lagi, perbarui driver NVIDIA.", unsigned(impl_->worker->exitCode()));
+        j->message = std::format("Mesin render berhenti mendadak (kode {:#x}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.", unsigned(impl_->worker->exitCode()));
     }
     dropPart(j->part);
     impl_->worked += impl_->work(*j);

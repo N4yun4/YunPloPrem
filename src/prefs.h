@@ -12,15 +12,18 @@ struct Prefs {
     int keepGB = 5;                  // render dijeda kalau ruang disk kurang dari ini; 0 = mati
     bool notify = true, chime = true;
     int size = 100;                  // ukuran tampilan, persen
+    std::string language;            // kode dari bahasa.h, atau windows = ikut Windows; kosong = belum pernah dipilih
     bool backdrop = true;            // latar dari gambar klip
     bool motion = true, loop = true;
     double rate = 1. / 8;            // laju putar pratinjau
     int x = 0, y = 0, w = 0, h = 0;  // letak jendela; w 0 = belum pernah disimpan
     bool maximized = false;
 
+    bool found = false;              // berkasnya sudah ada
+
     explicit Prefs(std::filesystem::path file = {});  // memuat berkasnya kalau ada
     bool save() const;
-    void reset();                    // semua kembali ke bawaan, kecuali preset dan letak jendela
+    void reset();                    // semua kembali ke bawaan, kecuali preset, bahasa, dan letak jendela
 
 private:
     std::filesystem::path file_;

@@ -1,0 +1,577 @@
+# Terjemahan en. Baris teks Indonesia, lalu "= " dan terjemahannya. Setelah mengubah, jalankan: python tests/uji_bahasa.py
+
+# jendela
+
+## Antrean
+Antrean
+= Queue
+{} dari {} dipilih
+= {} of {} selected
+Masukkan satu folder
+= Add a folder
+Tidak bisa dibaca
+= Cannot be read
+Membaca klip…
+= Reading clip…
+{}, {} dipotong
+= {}, {} trimmed
+Dijeda di {}%
+= Paused at {}%
+Menyiapkan…
+= Preparing…
+{}%, sisa {}
+= {}%, {} left
+Selesai, {}
+= Done, {}
+Gagal
+= Failed
+Dibatalkan
+= Cancelled
+Belum ada klip.
+= No clips yet.
+Pilihan tidak bisa disimpan. Periksa ruang disk dan izin folder pengaturan.
+= Settings could not be saved. Check disk space and the permissions of the settings folder.
+
+## Pengaturan klip
+Fps hasil
+= Output fps
+{}x lebih lambat
+= {}x slower
+{}x dari {} fps
+= {}x of {} fps
+Preset
+= Preset
+Jenis klip
+= Clip type
+Klip mentah
+= Raw clip
+AMV jadi
+= Finished AMV
+Mode
+= Mode
+Kualitas
+= Quality
+Cepat
+= Fast
+Simpan sebagai
+= Save as
+Kecepatan asli
+= Original speed
+Slow-mo
+= Slow-mo
+Pilihan lain
+= More options
+Terapkan ke semua
+= Apply to all
+
+## Pilihan lain
+Jaga pergantian adegan
+= Scene cut protection
+Mati
+= Off
+Rendah
+= Low
+Sedang
+= Medium
+Tinggi
+= High
+Frame kembar
+= Duplicate frames
+Ratakan
+= Even out
+Haluskan
+= Smooth
+Biarkan
+= Keep
+Haluskan gerakan yang berhenti sampai (frame)
+= Smooth motion that stops for up to (frames)
+Format
+= Format
+Suara klip asli
+= Original audio
+Ikutkan
+= Include
+Tanpa suara
+= No audio
+Batas ukuran (MB, 0 = tanpa batas)
+= Size limit (MB, 0 = no limit)
+Folder hasil
+= Output folder
+Pilih
+= Choose
+Bawaan
+= Default
+{}fps, di samping klip
+= {}fps, next to the clip
+
+## Tombol render
+Batalkan
+= Cancel
+Lanjutkan
+= Resume
+Jeda
+= Pause
+Klip {} dari {}
+= Clip {} of {}
+Merender
+= Rendering
+Dijeda. GPU bebas dipakai program lain.
+= Paused. The GPU is free for other programs.
+Sisa {}
+= {} left
+Menghitung waktu…
+= Estimating time…
+{} frame/dtk
+= {} frames/s
+VRAM {} dari {} GB
+= VRAM {} of {} GB
+{}, lalu aplikasi ditutup
+= {}, then the app closes
+{}, lalu PC tidur
+= {}, then the PC sleeps
+{}, lalu PC dimatikan
+= {}, then the PC shuts down
+Ulangi render
+= Render again
+Mulai render
+= Start render
+Batalkan uji
+= Cancel test
+Uji 1 detik
+= Test 1 second
+{} klip menunggu
+= Clips waiting: {}
+Sekitar {}
+= About {}
+Sekitar {} dan {}
+= About {} and {}
+{} selesai, {} belum
+= Done: {}, not done: {}
+{} klip selesai
+= Clips done: {}
+{} klip belum selesai
+= Clips not finished: {}
+Menguji 1 detik
+= Testing 1 second
+Menguji 1 detik {}
+= Testing 1 second: {}
+Menyiapkan, sekitar {}
+= Preparing, about {}
+Membuat satu detik dari posisi putar untuk dilihat dulu, sekitar {}.
+= Renders one second from the playhead so you can check it first, about {}.
+
+## Menu
+Putar hasil
+= Play result
+Buka folder hasil
+= Open output folder
+Buka folder klip
+= Open clip folder
+Render berikutnya
+= Render next
+Render ulang
+= Render again
+Pakai seluruh klip
+= Use whole clip
+Gandakan
+= Duplicate
+Hapus yang dipilih
+= Remove selected
+Hapus dari antrean
+= Remove from queue
+Pilih semua
+= Select all
+Urutkan menurut nama
+= Sort by name
+Ulangi yang belum berhasil
+= Retry unsuccessful clips
+Hapus yang selesai
+= Remove finished clips
+Render masih berjalan
+= Still rendering
+Kalau ditutup, klip ini diulang dari awal nanti.
+= If you close now, this clip starts over next time.
+Tetap render
+= Keep rendering
+Tutup
+= Close
+Tidak ada video di folder {}.
+= No videos in folder {}.
+Semua video di folder {} sudah ada di antrean.
+= All videos in folder {} are already in the queue.
+{} video dari folder {} masuk antrean.
+= Videos added from folder {1}: {0}
+
+## Pratinjau
+Seret klip atau folder ke sini
+= Drop clips or a folder here
+MP4, MOV, MKV, AVI, atau WebM. Dari 15 fps sampai 240 fps.
+= MP4, MOV, MKV, AVI, or WebM. From 15 fps to 240 fps.
+Pilih klip
+= Choose clips
+Pilih folder
+= Choose folder
+Sedang dibuat, {} dtk
+= In progress, {} s
+Asli, {}
+= Original, {}
+Hasil
+= Result
+Uji
+= Test
+Klip ini sudah {}. Naikkan fps hasil di atasnya.
+= This clip is already {}. Set the output fps higher.
+Uji gagal. {}
+= Test failed. {}
+frame {}
+= frame {}
+dari {}
+= of {}
+{} asli
+= {} original
+{} buatan AI
+= {} made by AI
+{} ditahan
+= {} held
+klip asli tersendat {} kali
+= original stutters {} times
+frame {}-{} dari {}
+= frames {}-{} of {}
+{} frame
+= {} frames
+{} dtk
+= {} s
+{} mnt {} dtk
+= {} min {} s
+{} mnt
+= {} min
+{} jam {} mnt
+= {} h {} min
+{} jam
+= {} h
+
+## Pengaturan
+Klip baru
+= New clips
+Render
+= Render
+Tampilan
+= Display
+Pintasan
+= Shortcuts
+Tentang
+= About
+Pengaturan
+= Settings
+Selesai
+= Done
+Dipakai untuk klip yang ditambahkan nanti. Klip yang sudah di antrean tidak berubah.
+= Used for clips you add later. Clips already in the queue do not change.
+AMV jadi membatasi ukuran berkas 60 MB
+= Finished AMV limits the file size to 60 MB
+Digeser per 60, atau ketik angka 24 sampai 960
+= Slides in steps of 60, or type a number from 24 to 960
+Cepat jauh lebih singkat, gerakan rumit sedikit kurang rapi
+= Fast takes far less time; complex motion is slightly less clean
+Slow-mo: semua frame diputar 60 fps, tanpa suara
+= Slow-mo: every frame plays at 60 fps, without audio
+H.264 paling mudah dibuka di program edit
+= H.264 opens most easily in editing programs
+Ikutkan suara klip asli
+= Include the original audio
+Tidak berlaku untuk slow-mo
+= Does not apply to slow-mo
+Folder fps di samping klip
+= An fps folder next to the clip
+Mulai begitu klip ditambahkan
+= Start as soon as clips are added
+Tanpa menekan Mulai render
+= Without pressing Start render
+Setelah semua selesai
+= When everything is done
+Hanya untuk sekali ini, dan bisa dibatalkan selama 30 detik
+= Only this once, and you have 30 seconds to cancel
+Diam
+= Do nothing
+Tidurkan PC
+= Sleep PC
+Matikan PC
+= Shut down
+Jeda kalau ruang disk hampir habis
+= Pause when the disk is almost full
+Sisa ruang di drive tujuan, dalam GB
+= Free space on the output drive, in GB
+Pemberitahuan Windows saat selesai
+= Windows notification when done
+Muncul kalau jendelanya sedang tidak dipakai
+= Shown when the window is not in use
+Bunyi saat selesai
+= Sound when done
+Hapus klip yang selesai saat ditutup
+= Remove finished clips on close
+Hanya dari antrean; berkas hasilnya tetap ada
+= Only from the queue; the output files stay
+Bahasa
+= Language
+Ikuti Windows
+= Same as Windows
+Ukuran tampilan
+= Display size
+Ditambahkan ke skala layar Windows
+= On top of the Windows display scale
+Latar dari gambar klip
+= Background from the clip
+Kalau mati, latarnya warna polos
+= When off, the background is a plain color
+Animasi
+= Animations
+Sedang dimatikan oleh Windows
+= Currently turned off by Windows
+Putar pratinjau berulang
+= Loop the preview
+Kembali ke awal potongan setelah sampai akhir
+= Returns to the start of the trim at the end
+
+## Pintasan, Tentang, dan pemberitahuan
+Spasi
+= Space
+Ctrl + klik, Shift + klik
+= Ctrl + click, Shift + click
+Putar atau jeda pratinjau
+= Play or pause the preview
+Mundur atau maju satu frame hasil
+= Back or forward one output frame
+Mundur atau maju sepuluh frame
+= Back or forward ten frames
+Ke awal atau akhir klip
+= Go to the start or end of the clip
+Pasang awal dan akhir potongan
+= Set the start and end of the trim
+Uji 1 detik dari posisi putar, atau batalkan
+= Test 1 second from the playhead, or cancel
+Hanya pratinjau
+= Preview only
+Pilih semua klip
+= Select all clips
+Gandakan klip
+= Duplicate the clip
+Pilih beberapa klip
+= Select several clips
+Buka atau tutup Pengaturan
+= Open or close Settings
+Pindah antar tombol
+= Move between buttons
+Salin keterangan
+= Copy details
+Catatan render
+= Render log
+Folder pengaturan
+= Settings folder
+Kembalikan ke bawaan
+= Restore defaults
+Semua pilihan di Pengaturan. Antrean dan preset tetap ada.
+= Everything in Settings. The queue and presets stay.
+Yakin? Tekan lagi
+= Sure? Press again
+Kembalikan
+= Restore
+Dibuat dengan NVIDIA Video Effects dan TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), dan RIFE (MIT). Semua klip diproses di PC ini; tidak ada yang dikirim ke internet.
+= Made with NVIDIA Video Effects and TensorRT, Dear ImGui (MIT), FFmpeg (LGPL), and RIFE (MIT). All clips are processed on this PC; nothing is sent to the internet.
+Simpan
+= Save
+Simpan pilihan ini sebagai…
+= Save these options as…
+Aplikasi akan ditutup
+= The app will close
+PC akan ditidurkan
+= The PC will sleep
+PC akan dimatikan
+= The PC will shut down
+Semua klip sudah selesai. Berjalan dalam {} detik.
+= All clips are done. Continues in {} seconds.
+Sekarang
+= Now
+GPU untuk render
+= GPU for rendering
+GPU lain
+= Other GPU
+Render selesai, ada yang gagal
+= Render finished with failures
+Semua klip selesai
+= All clips are done
+{} klip selesai, {} gagal. Alasannya ada di antrean.
+= Done: {}, failed: {}. The reasons are in the queue.
+{} klip selesai dirender.
+= Clips rendered: {}
+Pilih folder berisi video
+= Choose a folder of videos
+Pilih folder hasil
+= Choose the output folder
+Semua berkas
+= All files
+
+# pesan
+
+## Pesan mesin dan kartu grafis
+{} Tutup game atau program edit yang sedang terbuka, lalu ulangi.
+= {} Close any open game or editing program, then try again.
+{} Diulang dengan {}.
+= {} Trying again with {}.
+{} RIFE sebagai cadangan juga gagal: {}
+= {} The RIFE fallback also failed: {}
+Memakai {} karena VFG tidak bisa dipakai. {}
+= Using {} because VFG is not available. {}
+RIFE dengan gerakan setengah ukuran
+= RIFE with half-size motion
+Memori kartu grafis yang bebas hanya {} MB, sebaiknya {} MB. Render bisa jauh lebih lambat; tutup game atau program edit dulu.
+= Only {} MB of graphics memory is free; {} MB is recommended. Rendering may be much slower, so close games or editing programs first.
+Memori kartu grafis tidak cukup saat {}.
+= Not enough graphics memory.
+CUDA {}: {}
+= CUDA error: {1}
+TensorRT gagal {}: {}
+= TensorRT error: {1}
+NVIDIA VFG gagal saat {}: {} (kode {}).
+= NVIDIA VFG failed: {1} (code {2}).
+kartu grafis ini tidak didukung (perlu RTX 40 atau 50)
+= this graphics card is not supported (RTX 40 or 50 required)
+driver NVIDIA terlalu lama
+= the NVIDIA driver is too old
+ukuran video ini tidak didukung
+= this video size is not supported
+NVIDIA VFG: {} tidak bisa dimuat (kode Windows {}).
+= NVIDIA VFG: {} could not be loaded (Windows code {}).
+Model tidak bisa dibaca: {}
+= The model could not be read: {}
+RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.
+= RIFE does not support {}x{} yet. The limit is 3840x2160, or 2160x3840 for vertical video.
+Jendela tidak bisa dibuat.
+= The window could not be created.
+Tidak ada GPU NVIDIA yang bisa dipakai.
+= No usable NVIDIA GPU was found.
+{} gagal (kode {}). Perbarui driver kartu grafis lalu coba lagi.
+= Graphics error (code {1}). Update the graphics driver, then try again.
+Mesin render tidak bisa dijalankan (galat Windows {}). Periksa apakah yunploprem-cli.exe masih ada di folder aplikasi.
+= The render engine could not be started (Windows error {}). Check that yunploprem-cli.exe is still in the app folder.
+Mesin render berhenti mendadak (kode {}). Coba lagi; kalau terjadi lagi, perbarui driver NVIDIA.
+= The render engine stopped unexpectedly (code {}). Try again; if it keeps happening, update the NVIDIA driver.
+Klip tidak bisa dibaca.
+= The clip could not be read.
+Gambar klip tidak bisa dibuka.
+= The clip picture could not be opened.
+Pratinjau tidak bisa dibuka.
+= The preview could not be opened.
+Pembaca pratinjau berhenti mendadak.
+= The preview reader stopped unexpectedly.
+Gambar pratinjau tidak bisa dibuat (kode {}).
+= The preview picture could not be created (code {}).
+Memori untuk pratinjau tidak cukup.
+= Not enough memory for the preview.
+Antrean sebelumnya tidak bisa dibaca. Berkasnya disimpan sebagai {}.
+= The previous queue could not be read. Its file was kept as {}.
+Antrean tidak bisa disimpan. Periksa ruang disk dan izin folder {}.
+= The queue could not be saved. Check disk space and the permissions of folder {}.
+Dijeda: ruang di {} tinggal {} GB. Kosongkan ruang, lalu lanjutkan.
+= Paused: only {1} GB left on {0}. Free up space, then resume.
+Ruang di {} mungkin kurang: perlu sekitar {} GB, tersisa {} GB.
+= There may not be enough space on {}: about {} GB needed, {} GB free.
+
+## Pesan klip
+Berkas tidak ditemukan.
+= File not found.
+Berkas tidak boleh dibaca. Mungkin sedang dipakai program lain.
+= The file cannot be read. Another program may be using it.
+Berkas ini bukan video, atau kepalanya rusak.
+= This file is not a video, or its header is damaged.
+Berkas ini bukan video, atau isinya rusak.
+= This file is not a video, or its contents are damaged.
+Berkas ini bukan video.
+= This file is not a video.
+Berkas berubah selagi dibaca.
+= The file changed while it was being read.
+Video HDR belum didukung. Ubah dulu ke SDR.
+= HDR video is not supported yet. Convert it to SDR first.
+Video HDR (Dolby Vision) belum didukung. Ubah dulu ke SDR.
+= HDR video (Dolby Vision) is not supported yet. Convert it to SDR first.
+Video interlaced belum didukung. Ubah dulu ke progressive.
+= Interlaced video is not supported yet. Convert it to progressive first.
+Warna 4:4:4 atau RGB belum didukung. Ubah dulu ke 4:2:0.
+= 4:4:4 and RGB color are not supported yet. Convert to 4:2:0 first.
+Warna 4:2:2 belum didukung. Ubah dulu ke 4:2:0.
+= 4:2:2 color is not supported yet. Convert to 4:2:0 first.
+Video {} bit belum didukung. Batasnya 10 bit.
+= {}-bit video is not supported yet. The limit is 10-bit.
+GPU tidak bisa membaca format {}.
+= The GPU cannot read the {} format.
+GPU tidak bisa membaca klip ini ({}, {}x{}).
+= The GPU cannot read this clip ({}, {}x{}).
+Format piksel {} belum didukung.
+= Pixel format {} is not supported yet.
+Klip terpotong atau tidak bisa dibaca sampai habis. Salin atau ekspor ulang klipnya.
+= The clip is cut short or cannot be read to the end. Copy or export it again.
+Klip rusak di sekitar detik {}.
+= The clip is damaged around second {}.
+Keterangan klip rusak.
+= The clip information is damaged.
+Klip tidak berisi gambar.
+= The clip contains no picture.
+Klip tidak mencatat fps.
+= The clip does not state its fps.
+Klip tidak mencatat waktu frame maupun fps.
+= The clip states neither frame times nor fps.
+Ukuran atau format gambar berubah di tengah klip.
+= The picture size or format changes partway through the clip.
+Potongan yang diminta tidak berisi frame.
+= The requested section contains no frames.
+Tidak ada frame yang bisa dibaca dari potongan ini.
+= No frames could be read from this section.
+Titik mulai {} dtk melewati akhir klip ({} dtk).
+= The start point {} s is past the end of the clip ({} s).
+Pembaca video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= The GPU video reader could not be started. Update the NVIDIA driver.
+Klip ini 10 bit. Hasilnya disimpan 8 bit.
+= This clip is 10-bit. The result is saved as 8-bit.
+
+## Pesan penyimpanan
+Disk penuh. Kosongkan ruang, lalu ulangi.
+= The disk is full. Free up space, then try again.
+Gagal {}: {}.
+= Saving failed: {1}.
+Suara {} tidak bisa dibaca.
+= The {} audio could not be read.
+Format suara berubah di tengah klip.
+= The audio format changes partway through the clip.
+Satu jalur suara tambahan dilewati: {}
+= One extra audio track was skipped: {}
+Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.
+= This clip has {} audio tracks. All of them are saved; ordinary players only play the first.
+Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.
+= The {} audio was converted to AAC 320 kbps so editing programs can open it.
+Batas {} terlalu kecil untuk klip ini. Naikkan batasnya.
+= The {} limit is too small for this clip. Raise it.
+Batas {} berarti hanya {} Mbps untuk {} fps, jadi gambar bisa pecah. Naikkan batasnya, turunkan fps, atau potong klipnya.
+= The {} limit leaves only {} Mbps for {} fps, so the picture may break up. Raise the limit, lower the fps, or trim the clip.
+H.264 untuk {}x{} paling tinggi {} fps. Turunkan fps, pakai HEVC, atau simpan sebagai slow-mo.
+= H.264 at {}x{} goes up to {} fps. Lower the fps, use HEVC, or save as slow-mo.
+GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.
+= The GPU refused to save {}. Lower the fps, use another codec, or save as slow-mo.
+Penyimpan video di GPU tidak bisa dimulai. Perbarui driver NVIDIA.
+= The GPU video writer could not be started. Update the NVIDIA driver.
+Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.
+= The output file name is too long for Windows. Shorten the clip name or choose another output name.
+Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.
+= The output folder could not be created. Check that the disk is there and writable, or choose another folder.
+Folder hasil tidak bisa ditulis.
+= The output folder is not writable.
+Ruang disk kurang: perlu sekitar {} GB, tersisa {} GB.
+= Not enough disk space: about {} GB needed, {} GB free.
+Berkas hasil ini sedang ditulis oleh proses lain.
+= Another process is writing this output file.
+Hasilnya lengkap, tetapi tidak bisa diganti namanya. Hapus akhiran .part dari {}.
+= The result is complete but could not be renamed. Remove the .part ending from {}.
+Hasilnya {} MB, melewati batas {} MB.
+= The result is {} MB, over the {} MB limit.
+Tidak ada frame untuk disimpan.
+= There are no frames to save.
+{} pada {} fps
+= {} at {} fps

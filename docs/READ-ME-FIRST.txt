@@ -1,0 +1,15 @@
+YunPloPrem
+
+Open YunPloPrem.exe, drag a clip or a folder into its window, then press "Start render".
+The result is in the "480fps" folder next to the clip. The original clip is not changed.
+
+- Language: gear button, Display, Language. 12 languages are available.
+- Requires Windows 11 and an NVIDIA RTX card with the latest driver. Quality and Fast modes need RTX 40 or 50; other RTX cards use RIFE. Only tested on an RTX 4050 Laptop 6 GB.
+- Anime and game recordings that stutter are evened out automatically. To keep the original motion, change "Duplicate frames" to "Smooth" or "Keep".
+- You can move this folder anywhere as long as everything in it stays together. Do not move it if you used the setup file.
+- Settings, queue, and render log are in the "pengaturan" folder, created on first use. Deleting it resets everything.
+- The "models\cache" folder is created automatically so later renders start faster. It is safe to delete.
+- The first render of each kind of clip starts more slowly.
+- Without the window: yunploprem-cli.exe --help (in Indonesian)
+
+By using it you agree to "lisensi\User agreement.txt". The licenses of all libraries are in the same folder.

@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: v0.4.1.** Perbaikan dari [audit v0.4.0](docs/audit-v0.4.0.md): bentuk gambar, warna BT.2020, semua jalur suara, video tegak besar, dan peredam yang kini berjalan di GPU. Penjaga teks ditunda.
+**Status: v0.5.0.** Jendela dan setup tersedia dalam 12 bahasa. Penjaga teks ditunda.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
@@ -17,6 +17,7 @@ Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terut
 | Antrean | `src/queue.*`, `src/worker.*` | selesai |
 | Pratinjau | `src/serve.*`, `src/player.*`, `src/picture.*`, `src/viewer.*` | selesai |
 | Jendela dan Pengaturan | `src/app.cpp`, `src/ui*.cpp`, `src/prefs.*` | selesai |
+| Terjemahan | `src/bahasa.*`, `src/bahasa/*.txt`, `setup/pesan.iss` | 12 bahasa, hasil terjemahan AI, belum diperiksa penutur asli |
 
 - Riset fitur jendela dan Pengaturan: [docs/riset-fitur-aplikasi.md](docs/riset-fitur-aplikasi.md)
 - Audit: [docs/audit-v0.4.0.md](docs/audit-v0.4.0.md)
@@ -52,11 +53,15 @@ Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K, mendatar mau
 
 ## Pasang di PC lain
 
-Bagikan `rilis\YunPloPrem-0.4.1-setup.exe` (396 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
+Bagikan `rilis\YunPloPrem-0.5.0-setup.exe` (396 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
 
 - Perlu Windows 64-bit, kartu NVIDIA RTX, dan driver terbaru. Mode Kualitas dan Cepat perlu RTX 40 atau 50; RTX lain memakai RIFE. Baru diuji di satu PC: RTX 4050 Laptop, Windows 11.
 - File setup tidak punya tanda tangan digital, jadi Windows menampilkan peringatan "penerbit tidak dikenal".
 - Memasang versi baru mempertahankan pengaturan. Saat dicopot, pengaturan hanya dihapus kalau diizinkan.
+
+## Bahasa
+
+Ganti di Pengaturan, Tampilan, Bahasa. Teks Indonesia di kode adalah kuncinya; terjemahannya di `src/bahasa/<kode>.txt`, satu baris teks asli diikuti `= terjemahan`. Setelah menambah atau mengubah teks, jalankan `tests\uji_bahasa.py teks`: teks yang belum diterjemahkan atau tempat isiannya salah disebut satu per satu. Terjemahan dibuat dengan AI; perbaikan dari penutur asli diterima.
 
 ## Kompilasi
 
@@ -68,7 +73,7 @@ Bagikan `rilis\YunPloPrem-0.4.1-setup.exe` (396 MB, buat dengan `.\build.ps1 set
 
 Perintah kedua membuat folder siap pakai `rilis\YunPloPrem` (711 MB). Folder itu boleh dipindah ke mana saja. Membuatnya lagi tidak menyentuh pengaturan dan antrean di dalamnya. Perintah ketiga juga membuat file setup, dengan Inno Setup 7.1.1 di `third_party\innosetup`.
 
-Uji: `build\test_*.exe`, `tests\uji_cli.py`, `tests\uji_app.py`, `tests\uji_rilis.py`, `tests\uji_setup.py`, dan `tests\uji_akhir.py`.
+Uji: `build\test_*.exe`, `tests\uji_cli.py`, `tests\uji_app.py`, `tests\uji_bahasa.py`, `tests\uji_rilis.py`, `tests\uji_setup.py`, dan `tests\uji_akhir.py`.
 
 Repo ini tidak cukup untuk kompilasi di PC lain. Pustaka (TensorRT, CUDA runtime, FFmpeg, NVIDIA VFX SDK), model AI, dan klip uji tidak disertakan karena besar atau lisensinya belum pasti boleh dibagikan. Asal dan SHA-256 sebagian unduhan ada di `docs/unduhan.sha256`. Letak Visual Studio ditulis di `build.ps1`.
 

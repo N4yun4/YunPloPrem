@@ -62,7 +62,7 @@ ShareOut::ShareOut(const VideoInfo& v, const std::vector<double>& times, int slo
     map_ = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, DWORD(all >> 32), DWORD(all), name_.c_str());
     head_ = map_ ? static_cast<ShareHead*>(MapViewOfFile(map_, FILE_MAP_ALL_ACCESS, 0, 0, 0)) : nullptr;
     if (!head_) { if (map_) CloseHandle(map_); throw std::runtime_error("Memori untuk pratinjau tidak cukup."); }
-    *head_ = {ShareHead::kMagic, v.width, v.height, v.bits, v.rotation, v.color.bt601, v.color.fullRange, slots, int64_t(times.size()) - 1, table, data, bytes};
+    *head_ = {ShareHead::kMagic, v.width, v.height, v.bits, v.rotation, v.color.fullRange, slots, weightsOf(v.color).r, weightsOf(v.color).b, double(v.pixel.num) / double(v.pixel.den), int64_t(times.size()) - 1, table, data, bytes};
     std::copy(times.begin(), times.end(), reinterpret_cast<double*>(head_ + 1));
     slot_ = reinterpret_cast<ShareSlot*>(reinterpret_cast<uint8_t*>(head_) + table);
     for (ShareSlot& s : *this) s.index = -1;

@@ -1,5 +1,7 @@
 #include "ui_kit.h"
 
+#include "paths.h"
+
 namespace {
 
 bool video(const fs::path& p) {
@@ -746,14 +748,15 @@ void Ui::addFolder() { if (const fs::path p = host_.chooseSource(); !p.empty()) 
 void Ui::add(const std::vector<fs::path>& paths) {
     int first = 0;
     std::set<int> fresh;
-    for (const fs::path& p : paths) {
+    for (const fs::path& given : paths) {
         std::vector<fs::path> files;
         std::error_code e;
-        if (fs::is_directory(p, e)) {
-            for (const auto& f : fs::directory_iterator(p, fs::directory_options::skip_permission_denied, e)) if (f.is_regular_file(e) && video(f.path())) files.push_back(f.path());
+        const fs::path p = fs::absolute(given);  // mesin render berjalan di folder lain
+        const bool many = fs::is_directory(longPath(p), e);
+        if (many) {
+            for (const auto& f : fs::directory_iterator(longPath(p), fs::directory_options::skip_permission_denied, e)) if (f.is_regular_file(e) && video(f.path())) files.push_back(p / f.path().filename());
             std::sort(files.begin(), files.end(), before);
         } else files.push_back(p);
-        const bool many = fs::is_directory(p, e);
         const size_t found = files.size();
         if (many) std::erase_if(files, [&](const fs::path& f) {  // folder yang sama dimasukkan lagi: hanya video barunya
             return std::any_of(queue_.jobs().begin(), queue_.jobs().end(), [&](const Job& j) { return j.source == f; });

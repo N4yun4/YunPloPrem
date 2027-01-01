@@ -104,7 +104,7 @@ double median(const std::vector<Change>& v, Get get) {
     for (const auto& c : v) x.push_back(get(c));
     const auto mid = x.begin() + ptrdiff_t(x.size() / 2);
     std::nth_element(x.begin(), mid, x.end());
-    return x.size() % 2 ? *mid : (*mid + *std::max_element(x.begin(), mid)) / 2;
+    return (x.size() % 2) ? *mid : (*mid + *std::max_element(x.begin(), mid)) / 2;
 }
 }
 

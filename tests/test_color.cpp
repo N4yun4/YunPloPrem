@@ -71,7 +71,7 @@ static std::string show(const Bytes& b) {
 static void solidColors() {
     struct Case { const char* name; ColorInfo c; int y, cb, cr; };
     for (const Case k : {Case{"BT.709 limited", {}, 63, 102, 240}, Case{"BT.601 limited", {.bt601 = true}, 81, 90, 240},
-                         Case{"BT.709 full", {.fullRange = true}, 54, 99, 255}}) {
+                         Case{"BT.709 full", {.fullRange = true}, 54, 99, 255}, Case{"BT.2020 limited", {.bt2020 = true}, 74, 97, 240}}) {
         Rig r(hd(k.c));
         std::vector<uint16_t> red(r.nets.rgbBytes / 2, 0);
         std::fill_n(red.begin(), red.size() / 3, toHalf(1));
@@ -194,7 +194,7 @@ static void smallPicture() {
 static void realFrames() {
     struct Clip { const char* file; double start; };
     for (const Clip c : {Clip{"data/klip/h4_131_D_24m50_8s.mp4", 3}, Clip{"data/klip/mines jing.mp4", 15.4}, Clip{"data/klip/video_v12.mp4", 19.2},
-                         Clip{"data/buatan/bt601.mp4", 0}, Clip{"data/buatan/bt709_full.mp4", 0}, Clip{"data/buatan/ukuran_1000x562.mp4", 0}}) {
+                         Clip{"data/buatan/bt601.mp4", 0}, Clip{"data/buatan/bt2020.mp4", 0}, Clip{"data/buatan/bt709_full.mp4", 0}, Clip{"data/buatan/ukuran_1000x562.mp4", 0}}) {
         const auto in = VideoIn::open(c.file, c.start, 1);
         const auto& v = in->info();
         Rig r(hd(v.color, v.bits, v.width, v.height));

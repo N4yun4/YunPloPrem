@@ -175,9 +175,12 @@ ColorInfo colorOf(const AVCodecParameters& p, int height) {
     c.fullRange = p.color_range == AVCOL_RANGE_JPEG;
     switch (p.color_space) {
         case AVCOL_SPC_BT470BG: case AVCOL_SPC_SMPTE170M: case AVCOL_SPC_SMPTE240M: case AVCOL_SPC_FCC: c.bt601 = true; break;
+        case AVCOL_SPC_BT2020_NCL: case AVCOL_SPC_BT2020_CL: c.bt2020 = true; break;
         case AVCOL_SPC_UNSPECIFIED: c.bt601 = height < 720; break;
         default: break;
     }
+    if (p.color_primaries != AVCOL_PRI_UNSPECIFIED) c.primaries = p.color_primaries;
+    if (p.color_trc != AVCOL_TRC_UNSPECIFIED) c.transfer = p.color_trc;
     return c;
 }
 
@@ -379,6 +382,9 @@ std::unique_ptr<VideoIn> VideoIn::open(const fs::path& file, double start, doubl
     v.duration = m.endOf(m.to) - m.base;
     v.color = colorOf(p, v.height);
     v.rotation = rotationOf(p);
+    // Rasio yang tidak masuk akal diabaikan: lebih baik gambar apa adanya daripada gepeng.
+    if (const AVRational a = av_guess_sample_aspect_ratio(m.format.get(), m.format->streams[m.stream], nullptr); a.num > 0 && a.den > 0 && av_q2d(a) > .1 && av_q2d(a) < 10)
+        v.pixel = reduced(a.num, a.den);
     if (v.bits == 10) v.notices.push_back("Klip ini 10 bit. Hasilnya disimpan 8 bit.");
     return std::unique_ptr<VideoIn>(new VideoIn(std::move(impl)));
 }

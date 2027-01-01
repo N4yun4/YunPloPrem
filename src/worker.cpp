@@ -63,7 +63,7 @@ struct Worker::Impl {
         si.StartupInfo = {.cb = sizeof si, .dwFlags = STARTF_USESTDHANDLES, .hStdInput = childIn.h, .hStdOutput = childOut.h, .hStdError = none.h};
         si.lpAttributeList = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(room.data());
         HANDLE shared[] = {childIn.h, childOut.h, none.h};
-        if (!InitializeProcThreadAttributeList(si.lpAttributeList, 2, 0, &bytes)) failed();
+        if (!si.lpAttributeList || !InitializeProcThreadAttributeList(si.lpAttributeList, 2, 0, &bytes)) failed();
         PROCESS_INFORMATION pi{};
         const bool ok = UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, shared, sizeof shared, nullptr, nullptr)
             && UpdateProcThreadAttribute(si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_JOB_LIST, &job.h, sizeof job.h, nullptr, nullptr)

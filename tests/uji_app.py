@@ -1,6 +1,6 @@
 """Uji jendela YunPloPrem.exe tanpa menampilkannya: tombol ditekan lewat skrip --uji, hasilnya diperiksa di berkas dan antrean.
 
-python tests/uji_app.py [alur|kendali|atur|folder|fps|rusak|pratinjau|putar|antrean|setelan|uji|ujilain|gambar ...] [--exe build/YunPloPrem.exe]
+python tests/uji_app.py [alur|kendali|atur|folder|fps|rusak|pratinjau|putar|antrean|jalur|setelan|uji|ujilain|gambar ...] [--exe build/YunPloPrem.exe]
 """
 import argparse
 import os
@@ -42,11 +42,11 @@ def clip(d, name, source="h264_60.mkv"):
     return to
 
 
-def play(d, script, code=0):
+def play(d, script, code=0, cwd=None):
     """Menjalankan satu skrip dengan pengaturan di d/set; mengembalikan keluarannya."""
     f = d / "skrip.txt"
     f.write_text(script, encoding="utf-8")
-    r = subprocess.run([args.exe, "--uji", f, "--data", d / "set"], capture_output=True, text=True, encoding="utf-8", timeout=240)
+    r = subprocess.run([args.exe, "--uji", f, "--data", d / "set"], capture_output=True, text=True, encoding="utf-8", timeout=240, cwd=cwd)
     if r.returncode != code or "GAGAL" in r.stdout or "leaks" in r.stdout:
         check(False, f"skrip keluar dengan kode {r.returncode}: {r.stdout[-700:]} {r.stderr[-300:]}")
     return r.stdout
@@ -366,6 +366,26 @@ putar-ukur 180
         want = min(180, 480 * rate)
         check(.97 < ratio < 1.03 and shown > want * .6, f"laju 1/{1 / rate:.0f}: berjalan {ratio * 100:.1f}% dari seharusnya, {shown:.0f} gambar berbeda per detik (paling banyak {want:.0f})")
     check(out.count("putar\t") == 3, "ketiga laju terukur")
+
+
+def paths():
+    """Jalur relatif, seperti `YunPloPrem.exe klip.mkv` dari folder klipnya, dan folder yang jalurnya lebih dari 260 huruf."""
+    d = folder("jalur")
+    clip(d, "klip.mkv")
+    out = play(d, "seret klip.mkv\ntunggu gambar\nklik klip1\nklik mode.cepat\nklik fps.120\nklik mulai\ntunggu berhenti\n", cwd=d)
+    check(states(d) == "D" and (d / "120fps/klip_120fps.mp4").exists(), f"jalur relatif dirender: {states(d)}, {queue(d)[0]['message']}")
+    d = folder("jalur-panjang")
+    deep = d
+    while len(str(deep)) < 280:
+        deep /= "folder-panjang-" * 3
+    long = Path("\\\\?\\" + str(deep))
+    long.mkdir(parents=True)
+    for n in (1, 2):
+        shutil.copy(MADE / "h264_60.mkv", long / f"klip {n}.mkv")
+    play(d, f"seret {deep}\ntunggu gambar\nklik klip1\ntekan Ctrl+A\nklik mode.cepat\nklik fps.120\nklik mulai\ntunggu berhenti\n")
+    made = sorted(x.name for x in (long / "120fps").glob("*")) if (long / "120fps").exists() else []
+    check(states(d) == "DD" and made == ["klip 1_120fps.mp4", "klip 2_120fps.mp4"], f"folder panjang: {states(d)}, {made}")
+    shutil.rmtree("\\\\?\\" + str(d), ignore_errors=True)
 
 
 def lists():
@@ -701,7 +721,7 @@ def pictures():
         cv2.imwrite(str(f.with_suffix(".png")), img)
 
 
-parts = {"alur": flow, "kendali": control, "atur": options, "folder": source, "fps": rates, "rusak": broken, "pratinjau": preview, "putar": smooth, "antrean": lists, "setelan": prefs, "uji": trial, "ujilain": others, "gambar": pictures}
+parts = {"alur": flow, "kendali": control, "atur": options, "folder": source, "fps": rates, "rusak": broken, "pratinjau": preview, "putar": smooth, "antrean": lists, "jalur": paths, "setelan": prefs, "uji": trial, "ujilain": others, "gambar": pictures}
 for name in args.bagian or parts:
     parts[name]()
 print(f"ADA YANG GAGAL: {fails}" if fails else "SEMUA LOLOS")

@@ -33,6 +33,8 @@ CLIPS = {
     "av1.mp4": f"{pattern(size='1920x1080')} {BT709} -c:v av1_nvenc -preset p4 -qp 60 -g 30",
     "bt601.mp4": f"{pattern(size='640x480')} {colour('smpte170m')} {H264}",
     "bt709_full.mp4": f"{pattern()} {colour('bt709', full=True)} {H264}",
+    "bt2020.mp4": f"{pattern()} {colour('bt2020')} -colorspace bt2020nc -color_primaries bt2020 -color_trc bt709 {HEVC}",
+    "anamorf.mp4": f"{pattern(size='1440x1080')} {BT709.replace('-vf ', '-vf setsar=4/3,')} {H264}",
     "tanpa_tanda_sd.mp4": f"{pattern(size='640x480')} -vf format=nv12,setparams=colorspace=unknown:range=unknown {H264}",
     "ukuran_1000x562.mp4": f"{pattern(size='1000x562')} {BT709} {H264}",
     # Jarak antar frame berganti 10, 30, dan 20 ms.

@@ -1,6 +1,7 @@
 // yunploprem-cli.exe: mengubah satu klip menjadi 240-960 fps dari baris perintah.
 // Kode keluar: 0 berhasil, 1 gagal atau dibatalkan, 2 perintah salah.
 #include "nvml.h"
+#include "paths.h"
 #include "pipeline.h"
 #include "serve.h"
 
@@ -131,7 +132,7 @@ HANDLE finished;
 BOOL WINAPI onSignal(DWORD kind) {
     stopper.request_stop();
     // Kalau jendelanya ditutup, Windows mematikan program begitu fungsi ini kembali. Tunggu sampai .part terhapus.
-    if (kind != CTRL_C_EVENT && kind != CTRL_BREAK_EVENT) WaitForSingleObject(finished, 4500);
+    if (finished && kind != CTRL_C_EVENT && kind != CTRL_BREAK_EVENT) WaitForSingleObject(finished, 4500);
     return TRUE;
 }
 
@@ -182,9 +183,9 @@ bool savePicture(const GpuFrame& f, const VideoInfo& v, const fs::path& to) {
     const int bytes = v.bits == 8 ? 1 : 2, pitch = v.width * bytes;
     std::vector<uint8_t> nv12(size_t(pitch) * size_t(v.height) * 3 / 2);
     cuda(cudaMemcpy(nv12.data(), f.nv12.p, nv12.size(), cudaMemcpyDeviceToHost), "menyalin gambar");
-    const double shrink = std::max(1., std::max(v.width, v.height) / 960.);
-    const int w = std::max(1, int(v.width / shrink)), h = std::max(1, int(v.height / shrink)), quarter = ((v.rotation + 45) / 90) % 4;
-    const int outW = quarter % 2 ? h : w, outH = quarter % 2 ? w : h;
+    const double wide = double(v.width) * double(v.pixel.num) / double(v.pixel.den), shrink = std::max(1., std::max(wide, double(v.height)) / 960);
+    const int w = std::max(1, int(wide / shrink + 1e-6)), h = std::max(1, int(v.height / shrink)), quarter = ((v.rotation + 45) / 90) % 4;
+    const int outW = (quarter % 2) ? h : w, outH = (quarter % 2) ? w : h;
     // Rata-rata satu kotak: at(x, y) membaca satu nilai 8 bit.
     auto mean = [](double x0, double x1, double y0, double y1, auto at) {
         double sum = 0;
@@ -192,7 +193,7 @@ bool savePicture(const GpuFrame& f, const VideoInfo& v, const fs::path& to) {
         for (int y = int(y0); y < std::max(int(y0) + 1, int(y1)); ++y) for (int x = int(x0); x < std::max(int(x0) + 1, int(x1)); ++x) { sum += at(x, y); ++n; }
         return sum / n;
     };
-    const double kr = v.color.bt601 ? .299 : .2126, kb = v.color.bt601 ? .114 : .0722, kg = 1 - kr - kb;
+    const auto [kr, kg, kb] = weightsOf(v.color);
     std::vector<uint8_t> out(size_t(outW) * size_t(outH) * 4, 255);
     for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
         const double x0 = x * double(v.width) / w, x1 = (x + 1) * double(v.width) / w, y0 = y * double(v.height) / h, y1 = (y + 1) * double(v.height) / h;
@@ -209,7 +210,7 @@ bool savePicture(const GpuFrame& f, const VideoInfo& v, const fs::path& to) {
     }
     BITMAPFILEHEADER file{0x4d42, DWORD(sizeof file + sizeof(BITMAPINFOHEADER) + out.size()), 0, 0, sizeof file + sizeof(BITMAPINFOHEADER)};
     BITMAPINFOHEADER info{sizeof info, outW, -outH, 1, 32, BI_RGB, DWORD(out.size()), 0, 0, 0, 0};
-    std::ofstream s(to, std::ios::binary);
+    std::ofstream s(longPath(to), std::ios::binary);
     s.write(reinterpret_cast<const char*>(&file), sizeof file).write(reinterpret_cast<const char*>(&info), sizeof info).write(reinterpret_cast<const char*>(out.data()), std::streamsize(out.size()));
     return bool(s.flush());
 }
@@ -273,7 +274,7 @@ int runForApp(int argc, wchar_t** argv, bool steps) try {
         }
     };
     const Report r = render(o, stopper.get_token(), w);
-    line("hasil", utf8(r.out.wstring()), o.planOnly ? 0 : int64_t(fs::file_size(r.out)), r.seconds);
+    line("hasil", utf8(r.out.wstring()), o.planOnly ? 0 : int64_t(fs::file_size(longPath(r.out))), r.seconds);
     return 0;
 } catch (const Cancelled&) {
     line("batal");
@@ -316,7 +317,7 @@ int run(int argc, wchar_t** argv) try {
     std::cout << std::format("Frame klip: {}, {} di antaranya kembar\nCut: {}{}\nFrame hasil: {}, {} di antaranya buatan AI, {} mengulang gambar sebelumnya\n", r.sourceFrames, r.duplicates, r.cuts.size(),
                              cuts.empty() ? "" : " (detik " + cuts + ")", r.frames, r.made, r.repeated);
     if (!o.planOnly)
-        std::cout << std::format("Selesai: {}\n{:.1f} MB, {}, {:.1f} frame/dtk\n", utf8(r.out.wstring()), double(fs::file_size(r.out)) / 1e6, span(r.seconds), double(r.frames) / r.seconds);
+        std::cout << std::format("Selesai: {}\n{:.1f} MB, {}, {:.1f} frame/dtk\n", utf8(r.out.wstring()), double(fs::file_size(longPath(r.out))) / 1e6, span(r.seconds), double(r.frames) / r.seconds);
     std::cout << std::flush;
     return 0;
 } catch (const std::invalid_argument& e) {
@@ -343,6 +344,6 @@ int wmain(int argc, wchar_t** argv) {
     auto has = [&](const wchar_t* name) { return std::any_of(argv + 1, argv + argc, [&](const wchar_t* a) { return !wcscmp(a, name); }); };
     const int code = argc == 4 && !wcscmp(argv[1], L"--intip") ? peek(argv[2], argv[3]) : argc == 3 && !wcscmp(argv[1], L"--putar") ? serve(argv[2]) : argc > 1 && has(L"--untuk-aplikasi") ? runForApp(argc, argv, has(L"--langkah")) : run(argc, argv);
     SetConsoleOutputCP(before);
-    SetEvent(finished);
+    if (finished) SetEvent(finished);
     return code;
 }

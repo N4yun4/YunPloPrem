@@ -11,7 +11,15 @@
 
 struct Rational { int64_t num = 0, den = 1; };
 
-struct ColorInfo { bool bt601 = false, fullRange = false; };
+struct ColorInfo {             // tanpa bt601 dan bt2020: BT.709
+    bool bt601 = false, fullRange = false, bt2020 = false;
+    int primaries = 0, transfer = 0;  // nomor baku (H.273) seperti tertulis di klip; 0 = tidak ditulis
+};
+
+struct LumaWeights { double r, g, b; };  // bagian merah, hijau, dan biru di dalam kecerahan
+inline LumaWeights weightsOf(const ColorInfo& c) {
+    return c.bt2020 ? LumaWeights{.2627, .6780, .0593} : c.bt601 ? LumaWeights{.299, .587, .114} : LumaWeights{.2126, .7152, .0722};
+}
 
 struct VideoInfo {
     int width = 0, height = 0;    // selalu genap
@@ -23,6 +31,7 @@ struct VideoInfo {
     double duration = 0;          // panjang potongan, dihitung dari frame pertama
     ColorInfo color;
     int rotation = 0;             // derajat searah jarum jam saat ditampilkan, 0-359
+    Rational pixel{1, 1};         // lebar banding tinggi satu piksel saat ditampilkan, sebelum diputar
     std::vector<std::string> notices;
 };
 

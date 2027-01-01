@@ -60,7 +60,7 @@ static double worst(const std::vector<Bytes>& got, const Bytes& ref, int w, int 
     return low;
 }
 
-struct Want { int w, h, bits = 8; Rational fps{60, 1}; bool vfr = false, bt601 = false, full = false; int rotation = 0; size_t notices = 0; bool hw = true; };
+struct Want { int w, h, bits = 8; Rational fps{60, 1}; bool vfr = false, bt601 = false, full = false; int rotation = 0; size_t notices = 0; bool hw = true, bt2020 = false; Rational pixel{1, 1}; };
 
 static void readsLikeFfmpeg(const fs::path& f, const Want& want) {
     const std::string name = f.filename().string();
@@ -74,7 +74,7 @@ static void readsLikeFfmpeg(const fs::path& f, const Want& want) {
         const auto& v = in->info();
         const double openMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
         check(v.width == want.w && v.height == want.h && v.bits == want.bits && v.variableFps == want.vfr &&
-                  (want.vfr || (v.fps.num == want.fps.num && v.fps.den == want.fps.den)) && v.color.bt601 == want.bt601 &&
+                  (want.vfr || (v.fps.num == want.fps.num && v.fps.den == want.fps.den)) && v.color.bt601 == want.bt601 && v.color.bt2020 == want.bt2020 && v.pixel.num == want.pixel.num && v.pixel.den == want.pixel.den &&
                   v.color.fullRange == want.full && v.rotation == want.rotation && v.notices.size() == want.notices,
               name + ": keterangan klip benar");
 
@@ -146,6 +146,8 @@ static void synthetic() {
     readsLikeFfmpeg(d / "hevc10.mp4", {.w = 1280, .h = 720, .bits = 10, .notices = 1});
     readsLikeFfmpeg(d / "av1.mp4", {.w = 1920, .h = 1080});
     readsLikeFfmpeg(d / "bt601.mp4", {.w = 640, .h = 480, .bt601 = true});
+    readsLikeFfmpeg(d / "bt2020.mp4", {.w = 1280, .h = 720, .bt2020 = true});
+    readsLikeFfmpeg(d / "anamorf.mp4", {.w = 1440, .h = 1080, .pixel = {4, 3}});
     readsLikeFfmpeg(d / "tanpa_tanda_sd.mp4", {.w = 640, .h = 480, .bt601 = true});
     readsLikeFfmpeg(d / "bt709_full.mp4", {.w = 1280, .h = 720, .full = true});
     readsLikeFfmpeg(d / "ukuran_1000x562.mp4", {.w = 1000, .h = 562});

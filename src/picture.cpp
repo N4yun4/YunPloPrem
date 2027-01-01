@@ -74,8 +74,8 @@ bool Picture11::set(const ShareHead& h, float shown, const std::function<bool(ui
     context_->UpdateSubresource(planes_[1].Get(), 0, nullptr, bytes_.data() + size_t(pitch) * size_t(h.height), pitch, 0);
 
     const int quarter = ((h.rotation + 45) / 90) % 4;
-    int w = quarter % 2 ? h.height : h.width, t = quarter % 2 ? h.width : h.height;
-    aspect_ = float(w) / float(t);
+    int w = (quarter % 2) ? h.height : h.width, t = (quarter % 2) ? h.width : h.height;
+    aspect_ = float(w) / float(t) * float((quarter % 2) ? 1 / h.pixel : h.pixel);
     for (; float(w) >= 2 * shown && w > 64 && t > 64; w /= 2, t /= 2) {}
     if (w != outW_ || t != outH_ || !view_) {
         const CD3D11_TEXTURE2D_DESC d(DXGI_FORMAT_R8G8B8A8_UNORM, UINT(w), UINT(t), 1, 1, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
@@ -90,7 +90,7 @@ bool Picture11::set(const ShareHead& h, float shown, const std::function<bool(ui
 
 void Picture11::draw(const ShareHead& h, int quarter) {
     // Nilai dibaca sebagai 0..1; `unit` mengubahnya ke satuan 8 bit (10 bit disimpan di 10 bit teratas).
-    const double kr = h.bt601 ? .299 : .2126, kb = h.bt601 ? .114 : .0722, kg = 1 - kr - kb;
+    const double kr = h.red, kb = h.blue, kg = 1 - kr - kb;
     const double unit = h.bits == 8 ? 255 : h.fullRange ? 65535. / 64 * 255 / 1023 : 65535. / 256, middle = h.bits == 8 || !h.fullRange ? 128 : 512. * 255 / 1023;
     const double black = h.fullRange ? 0 : 16, y = (h.fullRange ? 1. : 255. / 219) / 255, c = (h.fullRange ? 1. : 255. / 224) / 255;
     const double red = 2 * (1 - kr) * c, blue = 2 * (1 - kb) * c, gb = -kb * blue / kg, gr = -kr * red / kg;

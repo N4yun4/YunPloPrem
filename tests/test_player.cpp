@@ -110,8 +110,9 @@ static void colors(Screen& screen, const fs::path& clip) {
     int w = 0, h = 0;
     const Bytes got = screen.read(picture.view(), w, h);
     // ffmpeg membaca tanda warna klip sendiri, lalu memutar gambarnya menurut catatan putaran.
-    const Bytes ref = output("ffmpeg.exe", "-i \"" + clip.string() + "\" -map 0:v:0 -vf \"select='eq(n,10)',scale=in_color_matrix=" + (p.head().bt601 ? "bt601" : "bt709") + ":in_range=" +
+    const Bytes ref = output("ffmpeg.exe", "-i \"" + clip.string() + "\" -map 0:v:0 -vf \"select='eq(n,10)',scale=in_color_matrix=" + (p.head().red == .299 ? "bt601" : p.head().red == .2627 ? "bt2020" : "bt709") + ":in_range=" +
                              (p.head().fullRange ? "full" : "limited") + ":flags=bilinear+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24\" -frames:v 1 -f rawvideo -");
+    if (name == "anamorf.mp4") check(std::abs(picture.aspect() - 16.f / 9) < 1e-4f, name + ": tampil 16:9");
     if (got.size() != ref.size()) { check(false, name + ": ukuran " + std::to_string(got.size()) + " lawan " + std::to_string(ref.size())); return; }
     // Hanya bagian yang warnanya rata: di tepi, cara memperbesar warna memang berbeda antar program.
     int64_t flat = 0, off = 0;
@@ -188,7 +189,7 @@ int main(int argc, char** argv) try {
     }
     if (part.empty() || part == "warna") {
         Screen s;
-        for (const char* f : {"h264_60.mkv", "bt601.mp4", "bt709_full.mp4", "hevc10.mp4", "putar90.mp4", "potong_kiri_atas.mp4"}) colors(s, made / f);
+        for (const char* f : {"h264_60.mkv", "bt601.mp4", "bt2020.mp4", "anamorf.mp4", "bt709_full.mp4", "hevc10.mp4", "putar90.mp4", "potong_kiri_atas.mp4"}) colors(s, made / f);
     }
     if (part.ends_with(".mp4")) for (int i = 0; i < 6; ++i) frames(made / part);
     if (part.empty() || part == "laju") speed();

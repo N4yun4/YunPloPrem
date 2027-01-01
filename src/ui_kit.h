@@ -24,7 +24,7 @@ inline std::string clock(double seconds) {
     if (s < 60) return std::format("{} dtk", s);
     if (s < 600 && s % 60) return std::format("{} mnt {} dtk", s / 60, s % 60);
     if (s < 3600) return std::format("{} mnt", (s + 30) / 60);
-    return (s + 30) / 60 % 60 ? std::format("{} jam {} mnt", (s + 30) / 3600, (s + 30) / 60 % 60) : std::format("{} jam", (s + 30) / 3600);
+    return ((s + 30) / 60 % 60) ? std::format("{} jam {} mnt", (s + 30) / 3600, (s + 30) / 60 % 60) : std::format("{} jam", (s + 30) / 3600);
 }
 
 inline std::string size(double bytes) {

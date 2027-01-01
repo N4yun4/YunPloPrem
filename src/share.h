@@ -6,9 +6,10 @@
 #include <string>
 
 struct ShareHead {
-    static constexpr uint32_t kMagic = 0x31505059;
+    static constexpr uint32_t kMagic = 0x32505059;
     uint32_t magic;
-    int32_t width, height, bits, rotation, bt601, fullRange, slots;
+    int32_t width, height, bits, rotation, fullRange, slots;
+    double red, blue, pixel;                 // bagian merah dan biru di dalam kecerahan; lebar banding tinggi satu piksel
     int64_t frames, slotTable, data, bytes;  // letak tabel dan gambar; bytes = ukuran satu gambar NV12 atau P010
 };
 

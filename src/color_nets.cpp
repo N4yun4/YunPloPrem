@@ -23,7 +23,8 @@ Range rangeOf(const ColorInfo& c, int bits) {
 
 struct Matrix { float r, g, b; };
 Matrix matrixOf(const ColorInfo& c) {
-    return c.bt601 ? Matrix{.299f, .587f, .114f} : Matrix{.2126f, .7152f, .0722f};
+    const LumaWeights w = weightsOf(c);
+    return {float(w.r), float(w.g), float(w.b)};
 }
 
 // Menyusun jaringan. Isi konstanta harus hidup sampai jaringannya selesai dibangun, jadi disimpan di `keep`.
@@ -232,7 +233,7 @@ ColorNets::ColorNets(Loader& loader, const ColorSpec& s) {
     smallBytes = size_t(smallWidth) * smallHeight;
 
     constexpr int version = 3;  // naikkan kalau susunan jaringannya berubah
-    const int key[] = {version, s.width, s.height, s.bits, s.color.bt601, s.color.fullRange, s.modelWidth, s.modelHeight};
+    const int key[] = {version, s.width, s.height, s.bits, s.color.bt601 + 2 * s.color.bt2020, s.color.fullRange, s.modelWidth, s.modelHeight};
     const uint64_t id = digest(key, sizeof key);
     std::deque<std::vector<char>> keep;
     auto load = [&](const std::string& name, auto define) {

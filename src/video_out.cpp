@@ -1,6 +1,7 @@
 #include "video_out.h"
 
 #include "ff.h"
+#include "paths.h"
 
 extern "C" {
 #include <libavutil/audio_fifo.h>
@@ -50,22 +51,29 @@ Coding codingOf(Codec c) {
 
 fs::path numbered(const fs::path& dir, const std::wstring& stem) {
     fs::path p = dir / (stem + L".mp4");
-    for (int n = 2; fs::exists(p); ++n) p = dir / (stem + L"_" + std::to_wstring(n) + L".mp4");
+    for (int n = 2; fs::exists(longPath(p)); ++n) p = dir / (stem + L"_" + std::to_wstring(n) + L".mp4");
     return p;
 }
 
 using Swr = std::unique_ptr<SwrContext, Free<swr_free>>;
 struct FreeFifo { void operator()(AVAudioFifo* p) const { av_audio_fifo_free(p); } };
 
-// Suara klip asli. Waktu nol = frame gambar pertama. Paketnya disalin apa adanya, atau diubah menjadi AAC.
+// Jalur suara di klip, yang utama di depan.
+std::vector<int> soundsIn(const fs::path& source) {
+    const Format in = openFile(source);
+    std::vector<int> all;
+    if (const int best = av_find_best_stream(in.get(), AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0); best >= 0) all.push_back(best);
+    for (unsigned i = 0; i < in->nb_streams; ++i) {
+        const AVCodecParameters& p = *in->streams[i]->codecpar;
+        if (p.codec_type == AVMEDIA_TYPE_AUDIO && p.sample_rate > 0 && !all.empty() && int(i) != all[0]) all.push_back(int(i));
+    }
+    return all;
+}
+
+// Satu jalur suara klip asli. Waktu nol = frame gambar pertama. Paketnya disalin apa adanya, atau diubah menjadi AAC.
 class Audio {
 public:
-    static std::unique_ptr<Audio> open(const fs::path& source, double origin, double until) {
-        Format in = openFile(source);
-        const int s = av_find_best_stream(in.get(), AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-        if (s < 0) return nullptr;
-        return std::unique_ptr<Audio>(new Audio(std::move(in), s, origin, until));
-    }
+    Audio(const fs::path& source, int stream, double origin, double until) : Audio(openFile(source), stream, origin, until) {}
 
     bool copied() const { return !encoder_; }
     std::string name() const { return avcodec_get_name(in_->streams[stream_]->codecpar->codec_id); }
@@ -81,6 +89,12 @@ public:
             out.time_base = s.codecpar->sample_rate > 0 ? AVRational{1, s.codecpar->sample_rate} : s.time_base;
         }
         base_ = out.time_base;
+        // Nama jalur, misalnya "Mikrofon". MP4 menyimpannya sebagai handler_name.
+        const AVDictionary* notes = in_->streams[stream_]->metadata;
+        const auto* title = av_dict_get(notes, "title", nullptr, 0);
+        if (!title) title = av_dict_get(notes, "handler_name", nullptr, 0);
+        if (title) av_dict_set(&out.metadata, "handler_name", title->value, 0);
+        if (const auto* l = av_dict_get(notes, "language", nullptr, 0)) av_dict_set(&out.metadata, "language", l->value, 0);
     }
     AVRational base() const { return base_; }  // satuan waktu paket yang dihasilkan next()
 
@@ -251,11 +265,12 @@ struct VideoOut::Impl {
     std::vector<std::string> notes;
     Ref device, pool;
     CodecCtx encoder;
-    std::unique_ptr<Audio> audio;
+    struct Sound { int source; std::unique_ptr<Audio> audio; AVStream* stream = nullptr; Packet packet{made(av_packet_alloc())}; bool ready = false, done = false; };
+    std::vector<Sound> sounds;
     AVFormatContext* file = nullptr;
-    AVStream *picture = nullptr, *sound = nullptr;
-    Packet packet{made(av_packet_alloc())}, soundPacket{made(av_packet_alloc())};
-    bool owned = false, complete = false, soundReady = false, soundDone = false;
+    AVStream* picture = nullptr;
+    Packet packet{made(av_packet_alloc())};
+    bool owned = false, complete = false;
 
     int64_t sent = 0, received = 0, expected = 0;
     int64_t budget = 0, used = 0;   // byte untuk gambar kalau ada batas ukuran
@@ -267,17 +282,30 @@ struct VideoOut::Impl {
         fps = opt.slowmo ? AVRational{60, 1} : AVRational{int(opt.fps.num), int(opt.fps.den)};
         expected = std::max<int64_t>(1, std::llround(v.duration * double(opt.fps.num) / double(opt.fps.den)));
         const double until = start > 0 || seconds > 0 ? v.duration : kForever;
-        if (!opt.slowmo && opt.audio) audio = Audio::open(source, v.origin, until);
-        if (audio && !audio->copied()) notes.push_back(std::format("Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.", audio->name()));
+        if (!opt.slowmo && opt.audio) openSounds(source, until);
         if (opt.maxBytes) plan(source, until);
         openEncoder();
         openFile();
     }
 
+    void openSounds(const fs::path& source, double until) {
+        std::string changed;
+        for (const int s : soundsIn(source)) try {
+            sounds.push_back({s, std::make_unique<Audio>(source, s, info.origin, until)});
+            const Audio& a = *sounds.back().audio;
+            if (!a.copied() && changed.find(a.name()) == changed.npos) changed += (changed.empty() ? "" : ", ") + a.name();
+        } catch (const std::runtime_error& e) {
+            if (sounds.empty()) throw;
+            notes.push_back(std::format("Satu jalur suara tambahan dilewati: {}", e.what()));
+        }
+        if (sounds.size() > 1) notes.push_back(std::format("Klip ini punya {} jalur suara. Semuanya ikut disimpan; pemutar biasa hanya membunyikan yang pertama.", sounds.size()));
+        if (!changed.empty()) notes.push_back(std::format("Suara {} diubah menjadi AAC 320 kbps supaya bisa dibuka program edit.", changed));
+    }
+
     ~Impl() {
         close();
         std::error_code e;
-        if (owned && !complete) fs::remove(part, e);
+        if (owned && !complete) fs::remove(longPath(part), e);
     }
 
     void close() {
@@ -291,11 +319,11 @@ struct VideoOut::Impl {
 
     void plan(const fs::path& source, double until) {
         int64_t voice = 0;
-        if (audio && !audio->copied()) voice = int64_t((kAudioRate / 8. + 50 * kPacketCost) * (seconds() + .1));
-        else if (audio) {
-            const auto count = Audio::open(source, info.origin, until);
+        for (const Sound& s : sounds) {
+            if (!s.audio->copied()) { voice += int64_t((kAudioRate / 8. + 50 * kPacketCost) * (seconds() + .1)); continue; }
+            Audio count(source, s.source, info.origin, until);
             const Packet p(made(av_packet_alloc()));
-            while (count->next(p.get())) { voice += p->size + kPacketCost; av_packet_unref(p.get()); }
+            while (count.next(p.get())) { voice += p->size + kPacketCost; av_packet_unref(p.get()); }
         }
         budget = int64_t(double(options.maxBytes) * .97) - voice - 4096;
         const std::string size = std::format("{:.3g} MB", double(options.maxBytes) / 1e6);
@@ -345,27 +373,31 @@ struct VideoOut::Impl {
         e.framerate = fps;
         e.gop_size = kGop;
         e.max_b_frames = 0;
-        e.colorspace = info.color.bt601 ? AVCOL_SPC_SMPTE170M : AVCOL_SPC_BT709;
-        e.color_primaries = info.color.bt601 ? AVCOL_PRI_SMPTE170M : AVCOL_PRI_BT709;
-        e.color_trc = info.color.bt601 ? AVCOL_TRC_SMPTE170M : AVCOL_TRC_BT709;
+        e.sample_aspect_ratio = {int(info.pixel.num), int(info.pixel.den)};
+        const ColorInfo& k = info.color;
+        e.colorspace = k.bt2020 ? AVCOL_SPC_BT2020_NCL : k.bt601 ? AVCOL_SPC_SMPTE170M : AVCOL_SPC_BT709;
+        e.color_primaries = k.primaries ? AVColorPrimaries(k.primaries) : k.bt2020 ? AVCOL_PRI_BT2020 : k.bt601 ? AVCOL_PRI_SMPTE170M : AVCOL_PRI_BT709;
+        e.color_trc = k.transfer ? AVColorTransferCharacteristic(k.transfer) : k.bt601 ? AVCOL_TRC_SMPTE170M : AVCOL_TRC_BT709;
         e.color_range = info.color.fullRange ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG;
         e.flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
         e.bit_rate = 0;
         if (budget) setRate();
-        for (const auto& [k, v] : {std::pair{"preset", "p4"}, {"tune", "hq"}, {"rc", "vbr"}, {"cq", coding.cq}}) ok(av_opt_set(e.priv_data, k, v, 0), "mengatur encoder");
+        for (const auto& [name, v] : {std::pair{"preset", "p4"}, {"tune", "hq"}, {"rc", "vbr"}, {"cq", coding.cq}}) ok(av_opt_set(e.priv_data, name, v, 0), "mengatur encoder");
         if (avcodec_open2(&e, c, nullptr) < 0) fail(std::format("GPU menolak menyimpan {}. Turunkan fps, pakai codec lain, atau simpan sebagai slow-mo.", what));
     }
 
     void openFile() {
         std::error_code e;
-        fs::create_directories(out.parent_path(), e);
-        if (!fs::is_directory(out.parent_path())) fail("Folder hasil tidak bisa dibuat.");
+        const fs::path folder = longPath(out.parent_path());
+        if (part.filename().native().size() > 255) fail("Nama berkas hasil terlalu panjang untuk Windows. Pendekkan nama klipnya, atau pilih nama hasil lain.");
+        fs::create_directories(folder, e);
+        if (!fs::is_directory(folder, e)) fail("Folder hasil tidak bisa dibuat. Periksa apakah disknya ada dan boleh ditulis, atau pilih folder lain.");
         // Klip AMV memakai sekitar 0,11 bit per piksel. Ditolak hanya kalau separuhnya pun tidak muat.
         double need = .055 / 8 * info.width * info.height * double(expected);
         if (options.maxBytes) need = std::min(need, double(options.maxBytes));
-        if (const auto room = fs::space(out.parent_path(), e); !e && double(room.available) < need)
+        if (const auto room = fs::space(folder, e); !e && double(room.available) < need)
             fail(std::format("Ruang disk kurang: perlu sekitar {:.1f} GB, tersisa {:.1f} GB.", need / 1e9, double(room.available) / 1e9));
-        if (fs::exists(part) && !fs::remove(part, e)) fail("Berkas hasil ini sedang ditulis oleh proses lain.");
+        if (fs::exists(longPath(part)) && !fs::remove(longPath(part), e)) fail("Berkas hasil ini sedang ditulis oleh proses lain.");
         ok(avformat_alloc_output_context2(&file, nullptr, "mp4", nullptr), "menyiapkan MP4");
         if (const int r = avio_open(&file->pb, urlOf(part).c_str(), AVIO_FLAG_WRITE); r < 0) {
             if (r == AVERROR(ENOSPC)) ok(r, "");
@@ -377,14 +409,16 @@ struct VideoOut::Impl {
         ok(avcodec_parameters_from_context(picture->codecpar, encoder.get()), "menyiapkan MP4");
         if (options.codec == Codec::Hevc) picture->codecpar->codec_tag = MKTAG('h', 'v', 'c', '1');  // dikenali lebih banyak program
         picture->time_base = encoder->time_base;
+        picture->sample_aspect_ratio = encoder->sample_aspect_ratio;
         picture->avg_frame_rate = picture->r_frame_rate = fps;
         if (info.rotation) {
             auto* sd = made(av_packet_side_data_new(&picture->codecpar->coded_side_data, &picture->codecpar->nb_coded_side_data, AV_PKT_DATA_DISPLAYMATRIX, 9 * sizeof(int32_t), 0));
             av_display_rotation_set(reinterpret_cast<int32_t*>(sd->data), info.rotation);
         }
-        if (audio) {
-            sound = made(avformat_new_stream(file, nullptr));
-            audio->describe(*sound);
+        for (Sound& s : sounds) {
+            s.stream = made(avformat_new_stream(file, nullptr));
+            s.audio->describe(*s.stream);
+            s.stream->disposition = &s == &sounds[0] ? AV_DISPOSITION_DEFAULT : 0;
         }
         ok(avformat_write_header(file, nullptr), "menulis kepala MP4");
     }
@@ -396,13 +430,13 @@ struct VideoOut::Impl {
     }
 
     void pumpSound(double until) {
-        while (audio && !soundDone) {
-            auto* p = soundPacket.get();
-            if (!soundReady && !(soundReady = audio->next(p))) { soundDone = true; return; }
-            if (double(p->pts) * av_q2d(audio->base()) > until) return;
-            av_packet_rescale_ts(p, audio->base(), sound->time_base);
-            p->stream_index = sound->index;
-            soundReady = false;
+        for (Sound& s : sounds) while (!s.done) {
+            auto* p = s.packet.get();
+            if (!s.ready && !(s.ready = s.audio->next(p))) { s.done = true; break; }
+            if (double(p->pts) * av_q2d(s.audio->base()) > until) break;
+            av_packet_rescale_ts(p, s.audio->base(), s.stream->time_base);
+            p->stream_index = s.stream->index;
+            s.ready = false;
             put(p);
         }
     }
@@ -452,7 +486,7 @@ struct VideoOut::Impl {
         close();
         complete = true;  // mulai dari sini isinya utuh, jadi .part tidak lagi dibuang
         const std::wstring stem = out.stem().wstring();
-        for (int attempt = 0; !MoveFileExW(part.c_str(), out.c_str(), 0); ++attempt) {
+        for (int attempt = 0; !MoveFileExW(longPath(part).c_str(), longPath(out).c_str(), 0); ++attempt) {
             const DWORD e = GetLastError();
             if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS) { out = numbered(out.parent_path(), stem); continue; }
             if (attempt == 20) {
@@ -461,8 +495,8 @@ struct VideoOut::Impl {
             }
             Sleep(100);  // biasanya pemindai virus sedang membukanya
         }
-        if (options.maxBytes && int64_t(fs::file_size(out)) > options.maxBytes)
-            notes.push_back(std::format("Hasilnya {:.1f} MB, melewati batas {:.1f} MB.", double(fs::file_size(out)) / 1e6, double(options.maxBytes) / 1e6));
+        if (options.maxBytes && int64_t(fs::file_size(longPath(out))) > options.maxBytes)
+            notes.push_back(std::format("Hasilnya {:.1f} MB, melewati batas {:.1f} MB.", double(fs::file_size(longPath(out))) / 1e6, double(options.maxBytes) / 1e6));
         return out;
     }
 };

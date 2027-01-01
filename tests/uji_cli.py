@@ -1,6 +1,6 @@
 """Uji yunploprem-cli.exe dari luar, seperti dipakai pengguna. Acuannya ffprobe dan ffmpeg.
 
-Jalankan dari mana saja: python tests/uji_cli.py [buatan|isi|salah|berkas|suara|batal|aplikasi|intip|fps|ukuran|besar|vram] [--exe build/yunploprem-cli.exe]
+Jalankan dari mana saja: python tests/uji_cli.py [buatan|isi|salah|berkas|suara|batal|aplikasi|intip|fps|khusus|ukuran|besar|vram] [--exe build/yunploprem-cli.exe]
 Bagian-bagiannya boleh berjalan bersamaan. Hasil ditulis ke out/uji-cli dan dihapus kalau semua lolos.
 """
 import argparse
@@ -391,10 +391,10 @@ def sizes(all_sizes=((1280, 720), (1080, 1920), (1000, 562))):
 
 def large():
     sizes(((2560, 1440), (3840, 2160)))
-    src = resized(2160, 3840)
-    one_size(2160, 3840, "medium")
-    r = run(src, "--out", DIR / "tegak.mp4", "--mesin", "rife")
-    check(r.returncode == 1 and "1080x1920" in r.stderr and not (DIR / "tegak.mp4").exists(), f"2160x3840 dengan RIFE: kode {r.returncode}, {last(r)}")
+    for w, h in ((1440, 2560), (2160, 3840)):
+        resized(w, h)
+        one_size(w, h, "medium")
+        one_size(w, h, "rife")
 
 
 def vram():
@@ -421,7 +421,80 @@ def vram():
             check(r.returncode == 0 and ("yang bebas hanya" in r.stdout) == (free < need), f"VRAM bebas {free} MB, perlu {need} MB: {'ada' if free < need else 'tidak ada'} peringatan")
 
 
-PARTS = {"ukuran": sizes, "besar": large, "vram": vram, "buatan": made, "isi": content, "salah": wrong, "berkas": names, "suara": sound_end, "batal": cancel, "aplikasi": app_mode, "intip": peeks, "fps": rates}
+def special():
+    """Klip yang jarang: rasio piksel, warna BT.2020, beberapa jalur suara, dan jalur folder yang panjang."""
+    d = DIR / "khusus"
+    d.mkdir(parents=True)
+    ff = lambda *a: subprocess.run([BIN / "ffmpeg.exe", "-v", "error", "-y", *map(str, a)], check=True)
+    pic = lambda size, t=1: ("-f", "lavfi", "-i", f"testsrc2=s={size}:r=30:d={t}")
+    nv = ("-c:v", "h264_nvenc", "-pix_fmt", "yuv420p")
+    go = lambda f, *a: run(f, "--target", 120, "--mesin", "medium", *a)
+
+    for sar, want in (("4:3", "16:9"), ("32:27", "128:81")):
+        f, out = d / f"sar{sar[0]}.mp4", d / f"sar{sar[0]}_hasil.mp4"
+        ff(*pic("1440x1080"), "-vf", "setsar=" + sar.replace(":", "/"), *nv, f)
+        for codec in ("h264", "hevc", "av1"):
+            r = go(f, "--codec", codec, "--out", out)
+            v = probe(out)["video"] if r.returncode == 0 else {}
+            check(v.get("sample_aspect_ratio") == sar and v.get("display_aspect_ratio") == want, f"rasio piksel {sar} tetap di {codec}: {v.get('sample_aspect_ratio')}, tampil {v.get('display_aspect_ratio')}")
+            out.unlink(missing_ok=True)
+        run("--intip", f, d / "intip.bmp")
+        h, w = cv2.imread(str(d / "intip.bmp")).shape[:2]
+        x, y = map(int, want.split(":"))
+        check(abs(w / h - x / y) < .01, f"gambar kecil tampil {want}: {w}x{h}")
+
+    for color in ("0xC02020", "0x20A040"):
+        f, out = d / f"{color}.mp4", d / f"{color}_hasil.mp4"
+        ff("-f", "lavfi", "-i", f"color={color}:s=1280x720:r=30:d=1", "-vf", "scale=out_color_matrix=bt2020:out_range=tv,format=yuv420p", "-c:v", "hevc_nvenc",
+           "-colorspace", "bt2020nc", "-color_primaries", "bt2020", "-color_trc", "bt709", f)
+        r = go(f, "--out", out)
+        v = probe(out)["video"] if r.returncode == 0 else {}
+        check(v.get("color_space") == "bt2020nc" and v.get("color_primaries") == "bt2020", f"tanda warna BT.2020 tetap: {v.get('color_space')}, {v.get('color_primaries')}")
+        rgb = lambda g, m: np.frombuffer(subprocess.run([BIN / "ffmpeg.exe", "-v", "error", "-i", g, "-frames:v", "1", "-vf", f"select=eq(n\\,1),scale=in_color_matrix={m}:in_range=tv,format=rgb24", "-f", "rawvideo", "-"],
+                                         capture_output=True, check=True).stdout, np.uint8).reshape(720, 1280, 3)[360, 640].astype(int)
+        a, b = rgb(f, "bt2020"), rgb(out, "bt2020" if v.get("color_space") == "bt2020nc" else "bt709")
+        check(abs(a - b).max() <= 2, f"warna BT.2020 sama: {a} dan {b}")
+        run("--intip", f, d / "intip.bmp")
+        c = cv2.imread(str(d / "intip.bmp"))[100, 100, ::-1].astype(int)
+        check(abs(a - c).max() <= 2, f"gambar kecil BT.2020 sama: {c}")
+
+    f, out = d / "suara.mkv", d / "suara_hasil.mp4"
+    ff(*pic("1280x720", 2), *(x for hz in (440, 880, 1320) for x in ("-f", "lavfi", "-i", f"sine={hz}:d=2")), *(x for i in range(4) for x in ("-map", i)),
+       *nv, "-c:a:0", "aac", "-c:a:1", "libopus", "-c:a:2", "pcm_s16le", "-metadata:s:a:1", "title=Mikrofon", "-disposition:a:1", "default", "-disposition:a:0", "0", f)
+    r = go(f, "--out", out)
+    s = json.loads(subprocess.run([BIN / "ffprobe.exe", "-v", "error", "-show_streams", "-of", "json", out], capture_output=True).stdout).get("streams", [])
+    a = [x for x in s if x["codec_type"] == "audio"]
+    check(len(a) == 3 and all(x["codec_name"] == "aac" and abs(float(x["duration"]) - 2) < .03 for x in a), f"tiga jalur suara ikut, masing-masing 2 detik: {[(x['codec_name'], x['duration']) for x in a]}")
+    tones = []
+    for i in range(len(a)):
+        raw = np.frombuffer(subprocess.run([BIN / "ffmpeg.exe", "-v", "error", "-i", out, "-map", f"0:a:{i}", "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], capture_output=True).stdout, np.float32)[24000:72000]
+        tones.append(int(round(np.abs(np.fft.rfft(raw)).argmax() * 48000 / len(raw), -1)))
+    check(sorted(tones) == [440, 880, 1320] and tones[:1] == [880], f"isi tiap jalur benar, jalur utama di depan: {tones}")
+    check([x["disposition"]["default"] for x in a] == [1, 0, 0], "hanya jalur utama yang diputar sendiri")
+    check("3 jalur suara" in r.stdout, "pengguna diberi tahu soal jalur suaranya")
+    r = go(f, "--out", d / "batas.mp4", "--batas-mb", 1)
+    check(r.returncode == 0 and (d / "batas.mp4").stat().st_size <= 1e6, "batas ukuran menghitung semua jalur suara")
+    r = go(f, "--start", .5, "--seconds", 1, "--out", d / "potong.mp4")
+    s = json.loads(subprocess.run([BIN / "ffprobe.exe", "-v", "error", "-show_streams", "-of", "json", d / "potong.mp4"], capture_output=True).stdout).get("streams", [])
+    check(len(s) == 4 and all(abs(float(x["duration"]) - 1) < .03 for x in s), f"potongan: semua jalur 1 detik: {[x['duration'] for x in s]}")
+
+    deep = d
+    while len(str(deep)) < 280:
+        deep /= "folder-panjang-" * 3
+    long = lambda p: "\\\\?\\" + str(p)
+    Path(long(deep)).mkdir(parents=True)
+    shutil.copy(MADE / "h264_60.mkv", long(deep / "klip.mkv"))
+    for what, r in (("jalur lebih dari 260 huruf", run(deep / "klip.mkv", "--target", 120, "--mesin", "medium", "--seconds", .5)),
+                    ("lagi, diberi nomor", run(deep / "klip.mkv", "--target", 120, "--mesin", "medium", "--seconds", .5))):
+        check(r.returncode == 0 and "\\\\?\\" not in r.stdout, f"{what}: {last(r)}")
+    got = sorted(x.name for x in Path(long(deep / "120fps")).glob("*")) if r.returncode == 0 else []
+    check(got == ["klip_120fps.mp4", "klip_120fps_2.mp4"], f"hasil di folder panjang: {got}")
+    r = run(MADE / "h264_60.mkv", "--target", 120, "--mesin", "medium", "--seconds", .2, "--out", d / ("x" * 252 + ".mp4"))
+    check(r.returncode == 1 and "terlalu panjang" in last(r), f"nama terlalu panjang dijelaskan: {last(r)}")
+    shutil.rmtree(long(d), ignore_errors=True)
+
+
+PARTS = {"ukuran": sizes, "besar": large, "vram": vram, "buatan": made, "isi": content, "salah": wrong, "berkas": names, "suara": sound_end, "batal": cancel, "aplikasi": app_mode, "intip": peeks, "fps": rates, "khusus": special}
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf8")

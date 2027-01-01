@@ -14,6 +14,11 @@ struct SmallLuma {  // kecerahan 0-255; sisi panjang 480
     std::vector<uint8_t> px;
 };
 
+struct TextMask {  // area huruf, seukuran gambar kecil; on kosong = tidak ada huruf
+    int w = 0, h = 0;
+    std::vector<uint8_t> on;
+};
+
 struct EngineOptions {
     int width, height;
     int bits = 8;

@@ -37,6 +37,8 @@ if ($Target -in 'test', 'all') {
     # Uji yang sama dengan pengoptimalan: kesalahan bisa muncul hanya di salah satunya.
     $jobs += "cl $flags /Fobuild\waktu2\ /Febuild\test_timeline_cepat.exe tests\test_timeline.cpp src\timeline.cpp $libs"
     $jobs += "cl $flags /Fobuild\cut\ /Febuild\test_cut.exe tests\test_cut.cpp src\timeline.cpp src\video_in.cpp $engine $libs $ffLibs"
+    $jobs += "cl $flags /Fobuild\teks\ /Febuild\test_text.exe tests\test_text.cpp src\text_guard.cpp src\timeline.cpp src\video_in.cpp $engine $libs $ffLibs"
+    $jobs += "cl $debug /Fdbuild\teks-periksa\ /Fobuild\teks-periksa\ /Febuild\test_text_periksa.exe tests\test_text.cpp src\text_guard.cpp src\timeline.cpp src\video_in.cpp $engine $libs $ffLibs"
     $jobs += "cl $flags /Fobuild\video\ /Febuild\test_video.exe tests\test_video.cpp src\video_in.cpp $libs $ffLibs"
     $jobs += "cl $flags /Fobuild\palsu\ /Febuild\pekerja_palsu.exe tests\pekerja_palsu.cpp"
     $jobs += "cl $debug /Fdbuild\antrean\ /Fobuild\antrean\ /Febuild\test_queue.exe tests\test_queue.cpp src\queue.cpp src\worker.cpp $libs shell32.lib shlwapi.lib"
@@ -44,7 +46,7 @@ if ($Target -in 'test', 'all') {
     $jobs += "cl $flags /Fobuild\pratinjau\ /Febuild\test_player.exe tests\test_player.cpp src\player.cpp src\worker.cpp src\picture.cpp src\video_in.cpp $libs $ffLibs d3d11.lib d3dcompiler.lib"
     $jobs += "cl $flags /Fobuild\simpan\ /Febuild\test_simpan.exe tests\test_simpan.cpp src\video_out.cpp src\video_in.cpp $libs $ffLibs"
 }
-New-Item -ItemType Directory -Force build\test, build\warna, build\video, build\waktu, build\waktu2, build\cut, build\vfg-uji, build\simpan, build\vfg, build\app, build\app-periksa, build\video-periksa, build\palsu, build\antrean, build\antrean2, build\pratinjau, build\jendela, build\jendela-periksa | Out-Null
+New-Item -ItemType Directory -Force build\test, build\warna, build\video, build\waktu, build\waktu2, build\cut, build\teks, build\teks-periksa, build\vfg-uji, build\simpan, build\vfg, build\app, build\app-periksa, build\video-periksa, build\palsu, build\antrean, build\antrean2, build\pratinjau, build\jendela, build\jendela-periksa | Out-Null
 if ($Only) { $jobs = @($jobs | Where-Object { $_ -match "/Febuild\\($Only)\.exe" }) }  # misalnya -Only 'YunPloPrem|test_player'
 # Semua program dikompilasi bersamaan; foldernya masing-masing, jadi tidak saling mengganggu.
 cmd /c "`"$vc`" >nul 2>nul && set" | ForEach-Object { if ($_ -match '^([^=]+)=(.*)$') { Set-Item -LiteralPath "env:$($Matches[1])" $Matches[2] } }

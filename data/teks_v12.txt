@@ -1,0 +1,9 @@
+# Huruf yang muncul mendadak di video_v12.mp4, diperiksa dengan mata. Angka = frame terakhir sebelum huruf muncul.
+# Huruf yang memudar belum ditandai.
+290 muncul
+299 muncul
+308 muncul
+412 muncul
+421 muncul
+958 muncul
+967 muncul

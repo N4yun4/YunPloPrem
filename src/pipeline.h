@@ -12,6 +12,7 @@ struct RenderOptions {
     int target = 480;
     OutOptions save;                     // fps diisi render
     TimelineOptions time;                // target diisi render
+    bool soften = true;                  // redam bentuk yang meloncat di celah lebar; hanya bersama time.even
     EngineKind engine = EngineKind::VfgHigh;
     EnginePaths paths;
     double start = 0, seconds = 0;       // seconds 0 = sampai habis

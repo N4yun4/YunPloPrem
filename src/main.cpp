@@ -35,6 +35,7 @@ constexpr char kHelp[] = R"(Pakai: yunploprem-cli klip.mp4 [pilihan]
   --mesin high|medium|rife    high = mutu terbaik (bawaan), medium = jauh lebih cepat
   --duplikat ya|tidak         bersihkan frame kembar (bawaan: ya)
   --irama ya|tidak            ratakan gerakan yang tersendat, tanpa frame diam di jeda dan cut (bawaan: ya)
+  --redam ya|tidak            haluskan tangan dan bentuk lain yang meloncat (bawaan: ya; mati kalau --irama tidak)
   --diam 4                    1-5, hanya untuk --irama tidak; diam yang lebih lama dari ini dibiarkan diam
   --cut mati|rendah|sedang|tinggi
   --suara ya|tidak            ikutkan suara klip (bawaan: ya; slow-mo selalu tanpa suara)
@@ -93,6 +94,7 @@ RenderOptions parse(int argc, wchar_t** argv) {
         else if (name == "--suara") o.save.audio = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
         else if (name == "--duplikat") o.time.dedupe = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
         else if (name == "--irama") o.time.even = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
+        else if (name == "--redam") o.soften = choice<bool>(name, value, {{"ya", true}, {"tidak", false}});
         else if (name == "--diam") o.time.maxGap = int(number(name, value, 1, 5, true));
         else if (name == "--cut") o.time.cut = choice<CutLevel>(name, value, {{"mati", CutLevel::Off}, {"rendah", CutLevel::Low}, {"sedang", CutLevel::Medium}, {"tinggi", CutLevel::High}});
         else if (name == "--batas-mb") { o.save.maxBytes = std::llround(number(name, value, 0, 1'000'000, false) * 1e6); limited = true; }

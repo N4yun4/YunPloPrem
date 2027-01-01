@@ -1,5 +1,6 @@
 #include "pipeline.h"
 #include "nvml.h"
+#include "soften.h"
 
 #include <algorithm>
 #include <chrono>
@@ -10,6 +11,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <thread>
 
 namespace {
@@ -94,6 +96,19 @@ public:
         engine_.interpolate(*a, *b, s.t, *out);
         ++made;
         return out;
+    }
+    // Celah dari gambar asli a (kalau ikut) sampai sebelum b. Frame-nya menunggu di RAM sampai celahnya lengkap. give: lihat Softener.
+    void makeSoft(Softener& soft, std::span<const Step> gap, const std::function<bool()>& stopped, const std::function<bool(Picture)>& give) {
+        for (const Step& s : gap) {
+            if (stopped()) return;  // satu celah 4K bisa makan belasan detik
+            const Picture p = make(s);
+            cuda(cudaMemcpy(soft.add(), p->p, soft.frameBytes(), cudaMemcpyDeviceToHost), "menyalin frame");
+        }
+        soft.finish([&](const uint8_t* nv12) {
+            auto out = pool_->take();
+            cuda(cudaMemcpy(out->p, nv12, soft.frameBytes(), cudaMemcpyHostToDevice), "menyalin frame");
+            return give(std::move(out));
+        });
     }
     void keep(const std::vector<int64_t>& needed) {  // berurutan
         std::erase_if(frames_, [&](const auto& f) { return !std::binary_search(needed.begin(), needed.end(), f.first); });
@@ -196,6 +211,16 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
     const int64_t total = std::llround(v.duration * double(time.target.num) / double(time.target.den));
     Maker maker(*choice.engine, v.bits != 8);
     std::vector<double> times;
+    Softener soft(v.width, v.height, v.color.fullRange);
+    // Banyaknya langkah mulai dari k yang diredam bersama; 0: langkah ini dibuat sendiri. Garis waktu selalu mengeluarkan satu celah sekaligus.
+    auto softGap = [&](const std::vector<Step>& all, size_t k) -> size_t {
+        if (!o.soften || !time.even) return 0;
+        size_t to = k + (all[k].a == all[k].b);
+        if (to == all.size() || all[to].a != all[k].a || all[to].a == all[to].b) return 0;
+        for (const int64_t a = all[to].a, b = all[to].b; to < all.size() && all[to].a == a && all[to].b == b; ++to) {}
+        const double seconds = double(to - k) * double(time.target.den) / double(time.target.num);
+        return seconds > .03 && soft.fits(to - k) ? to - k : 0;  // jarak 60 fps sudah rapat
+    };
     {
         const std::jthread reader([&] { guarded([&] {
             while (auto f = in->next()) if (!sources.push(std::move(f))) return;
@@ -211,7 +236,10 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
         guarded([&] {
             Step shown{-1, -1, 0};
             auto emit = [&] {
-                for (const Step& s : line.drain()) {
+                const auto all = line.drain();
+                size_t ready = 0;  // akhir celah yang sudah dibuat
+                for (size_t k = 0; k < all.size(); ++k) {
+                    const Step& s = all[k];
                     if (tail && r.frames == total) return;
                     r.repeated += r.frames && s.a == s.b && shown.a == s.a && shown.b == s.a;
                     shown = s;
@@ -219,7 +247,15 @@ Report attempt(const RenderOptions& o, EngineKind kind, bool half, bool first, s
                     watch.step(s);
                     if (o.vramMiB && need > o.vramMiB && r.frames == 40) GpuBuf(size_t(1) << 45);  // khusus uji: memori habis di tengah jalan
                     if (o.planOnly) r.made += s.a != s.b;
-                    else if (!pictures.push(maker.make(s))) return;
+                    else if (k < ready) {}
+                    else if (const size_t n = softGap(all, k)) {
+                        // Celah yang melewati akhir potongan tetap dibuat utuh, supaya isinya sama dengan render penuh.
+                        size_t room = tail ? size_t(total - r.frames + 1) : n;
+                        bool open = true;
+                        maker.makeSoft(soft, {all.data() + k, n}, [&] { return pictures.stopped(); }, [&](Picture p) { return room && (--room, open = pictures.push(std::move(p))); });
+                        if (!open || pictures.stopped()) return;
+                        ready = k + n;
+                    } else if (!pictures.push(maker.make(s))) return;
                 }
                 maker.keep(line.needed());
             };

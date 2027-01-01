@@ -123,6 +123,19 @@ def content():
         mixed = {k: round(v, 3) for k, v in leak.items() if abs(v) > .05}
         check(all(not np.array_equal(b[k], b[k + 1]) for k in range(88, 95)), "tidak ada frame mati sebelum cut")
         check(not mixed and psnr(b[96], src[1]) > 40 and psnr(b[95], src[0]) > 40, f"cut bersih: frame campuran {mixed}")
+    # Peredam: potongan dengan ekor sama dengan render yang lebih panjang, walau celah terakhirnya terpotong; mati bersama irama.
+    got = {}
+    for name, extra in {"penuh": ("--seconds", 0.8), "potongan": ("--seconds", 0.51, "--ekor", 1), "mati": ("--seconds", 0.51, "--ekor", 1, "--redam", "tidak"),
+                        "tanpa_irama": ("--seconds", 0.51, "--irama", "tidak"), "tanpa_keduanya": ("--seconds", 0.51, "--irama", "tidak", "--redam", "tidak")}.items():
+        out = DIR / f"redam_{name}.mp4"
+        r = run(CLIPS / "tarung_hiyuki.mp4", "--out", out, "--start", 2, "--mesin", "medium", "--suara", "tidak", *extra)
+        if not check(r.returncode == 0, f"redam {name}: berhasil" + ("" if r.returncode == 0 else f": {last(r)}")):
+            return
+        got[name] = luma(out)
+    n = len(got["potongan"])
+    near, far = (min(psnr(a, b) for a, b in zip(got["potongan"], got[k])) for k in ("penuh", "mati"))
+    check(n == len(got["mati"]) and near > 40 and far < near - 5, f"redam: {n} frame, terendah {near:.1f} dB terhadap render panjang dan {far:.1f} dB terhadap tanpa redam")
+    check(np.array_equal(got["tanpa_irama"], got["tanpa_keduanya"]), "redam mati kalau irama dimatikan")
     # --rencana tidak menulis apa pun.
     r = run(CLIPS / "h4_131_D_24m50_8s.mp4", "--seconds", 4, "--rencana", "--mesin", "medium")
     check(r.returncode == 0 and "kembar" in r.stdout and "cut" in r.stdout.lower() and not (CLIPS / "480fps").exists(), "--rencana: " + " | ".join(r.stdout.split("\n")[1:]).strip())
@@ -132,7 +145,7 @@ def wrong():
     """Perintah salah = kode 2, klip atau tempat yang tidak bisa dipakai = kode 1; keduanya dengan pesan dan tanpa berkas."""
     ok = MADE / "h264_60.mkv"
     for args, word in (((), "klip"), ((ok, "--target", 1000), "24"), ((ok, "--target", 10), "24"), ((ok, "--target", "empat"), "--target"), ((ok, "--target", 30), "60"),
-                       ((ok, "--mesin", "gmfss"), "--mesin"), ((ok, "--codec", "vp9"), "--codec"), ((ok, "--diam", 9), "--diam"), ((ok, "--irama", "mungkin"), "--irama"), ((ok, "--batas-mb", -1), "--batas-mb"),
+                       ((ok, "--mesin", "gmfss"), "--mesin"), ((ok, "--codec", "vp9"), "--codec"), ((ok, "--diam", 9), "--diam"), ((ok, "--irama", "mungkin"), "--irama"), ((ok, "--redam", "kuat"), "--redam"), ((ok, "--batas-mb", -1), "--batas-mb"),
                        ((ok, "--tidak-ada"), "--tidak-ada"), ((ok, "--out"), "--out"), ((ok, ok), "satu"), ((ok, "--start", "nan"), "--start"),
                        ((ok, "--out", DIR / "a.mkv"), ".mp4")):
         r = run(*args) if "--out" in map(str, args) or not args else run(*args, "--out", DIR / "salah.mp4")
@@ -200,9 +213,9 @@ def sound_end():
 
 def cancel():
     """Ctrl+Break memakai penangan yang sama dengan Ctrl+C; Ctrl+C tidak bisa dikirim ke satu proses saja."""
-    for wait in (0.3, 4):
-        out = DIR / f"batal_{wait}.mp4"
-        p = subprocess.Popen([EXE, CLIPS / "video_v12.mp4", "--out", out], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf8",
+    for clip, wait in (("video_v12.mp4", 0.3), ("video_v12.mp4", 4), ("coco_pv.mp4", 4)):  # coco: celahnya lebar, dibuat sekaligus
+        out = DIR / f"batal_{clip[:4]}_{wait}.mp4"
+        p = subprocess.Popen([EXE, CLIPS / clip, "--out", out], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf8",
                              creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
         time.sleep(wait)
         begun = files(DIR)

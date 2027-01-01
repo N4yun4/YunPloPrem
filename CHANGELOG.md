@@ -2,6 +2,9 @@
 
 ## Belum dirilis
 
+- Gerakan diratakan: jeda sampai 0,17 detik di anime dan rekaman game yang tersendat diisi gerakan, tanpa frame diam sebelum cut. Pilihan "Frame kembar" menjadi Ratakan, Haluskan (cara v0.3.0), dan Biarkan; di perintah `--irama`.
+- Tangan dan bentuk lain yang meloncat di celah lebar diredam (`--redam`).
+- Satu folder video bisa dimasukkan sekaligus.
 - File setup `YunPloPrem-0.3.0-setup.exe` (`.\build.ps1 setup`): pemasangan tanpa hak admin, pintasan, pencopot, perjanjian pengguna, dan peringatan kalau kartu grafisnya tidak cocok. Isi aplikasinya tidak berubah.
 
 ## v0.3.0 (1 Januari 2027)

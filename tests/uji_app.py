@@ -78,6 +78,7 @@ def flow():
     (src / "catatan.txt").write_text("bukan video")
     play(d, f"""seret {src}
 tunggu gambar
+klik klip1
 klik mode.cepat
 klik fps.240
 klik semua

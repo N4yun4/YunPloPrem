@@ -133,7 +133,8 @@ struct Softener::Impl {
         const Frame& f = *frames[i];
         if (f.gpu) return f.gpu->p;
         auto& [held, buffer] = window[i % window.size()];
-        if (!buffer) buffer = std::make_unique<GpuBuf>(bytes);
+        // Kalau memori kartu grafis habis, GPU membaca RAM yang dikunci langsung: hasilnya sama, hanya lebih lambat.
+        if (!buffer) try { buffer = std::make_unique<GpuBuf>(bytes); } catch (const OutOfVram&) { return f.ram->p; }
         if (held != i) { copy(buffer->p, f.ram->p, bytes); held = i; }
         return buffer->p;
     }

@@ -14,6 +14,8 @@ New-Item -ItemType Directory -Force build | Out-Null
 $flags = "/nologo /MP /FS /std:c++20 /O2 /EHsc /W4 /utf-8 /MD /DUNICODE /D_UNICODE /DNOMINMAX /external:W0 /external:I $trt\include /external:I $cudart\include /external:I $crt\include /external:I $ff\include /external:I third_party\vfx-sdk\include"
 $libs = "/link /LIBPATH:$trt\lib /LIBPATH:$cudart\lib\x64 tensorrt_rtx_1_7.lib tensorrt_onnxparser_rtx_1_7.lib cudart.lib"
 $ffLibs = "/LIBPATH:$ff\lib avformat.lib avcodec.lib avutil.lib swresample.lib"
+$made = (Get-FileHash -Algorithm SHA256 -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText("$PSScriptRoot\src\soften.cu").Replace("`r`n", "`n"))))).Hash
+if ((Get-Content src\soften_ptx.h -Raw) -notmatch $made) { Write-Host 'src\soften.cu berubah. Jalankan dulu: python tools\buat_kernel.py'; exit 1 }
 $jobs = @()
 $engine = 'src\rife_engine.cpp src\color_nets.cpp src\trt_net.cpp'
 # Jendela tidak memuat pustaka NVIDIA maupun FFmpeg; semua itu ada di yunploprem-cli.exe.
@@ -95,7 +97,8 @@ if ($Target -in 'rilis', 'setup') {
     Copy-Item models\onnx-campur-garis\4.22.lite_*.onnx "$to\models\onnx-campur-garis" -Force
     $nv = 'third_party\nvidia-vfx\nvidia_vfx-0.2.1.0.dist-info\licenses\packaging'
     $licenses = @{ 'FFmpeg.txt' = "$ff\LICENSE.txt"; 'FFmpeg, kode sumber.txt' = 'setup\SUMBER-FFMPEG.txt'; 'GPL-3.txt' = 'setup\GPL-3.txt'; 'Perjanjian pengguna.txt' = 'setup\PERJANJIAN.txt'; 'CUDA runtime.txt' = "$cudart\LICENSE"; 'Dear ImGui.txt' = 'third_party\imgui\LICENSE.txt'; 'RIFE (vs-rife).txt' = 'third_party\vsrife\LICENSE'
-        'TensorRT for RTX.txt' = "$trt\doc\Acknowledgements.txt"; 'NVIDIA VFX SDK.pdf' = "$nv\NVIDIA-Software-License-Agreement-2025.05.05.pdf"; 'NVIDIA VFX SDK, model.pdf' = "$nv\NVIDIA-Open-Model-License-Agreements-24-10-2025.pdf"; 'NVIDIA VFX SDK, pihak ketiga.txt' = "$nv\ThirdPartyLicenses_VFX_SDK.txt" }
+        'TensorRT for RTX, pihak ketiga.txt' = "$trt\doc\Acknowledgements.txt"; 'NVIDIA VFX SDK.pdf' = "$nv\NVIDIA-Software-License-Agreement-2025.05.05.pdf"; 'NVIDIA VFX SDK, model.pdf' = "$nv\NVIDIA-Open-Model-License-Agreements-24-10-2025.pdf"; 'NVIDIA VFX SDK, ketentuan produk AI.pdf' = "$nv\product-specific-terms-for-nvidia-ai-products-2025.05.05.pdf"; 'Notice.txt' = 'setup\Notice.txt'; 'TensorRT for RTX, perjanjian.txt' = 'setup\TENSORRT-RTX.txt'; 'NVIDIA VFX SDK, pihak ketiga.txt' = "$nv\ThirdPartyLicenses_VFX_SDK.txt" }
+    Remove-Item "$to\lisensi\TensorRT for RTX.txt" -ErrorAction SilentlyContinue  # nama lama di v0.4.0
     foreach ($name in $licenses.Keys) { Copy-Item $licenses[$name] "$to\lisensi\$name" -Force }
     Write-Host ("FOLDER SIAP PAKAI: {0} ({1:N0} MB)" -f $to, ((Get-ChildItem $to -Recurse -File | Where-Object FullName -notmatch '\\(pengaturan|models\\cache)\\' | Measure-Object Length -Sum).Sum / 1e6))
 }

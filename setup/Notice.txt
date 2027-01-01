@@ -1,0 +1,4 @@
+Licensed by NVIDIA Corporation under the NVIDIA Open Model License
+
+Kalimat di atas berlaku untuk model NVIDIA Video Effects SDK yang ada di folder "vfg".
+Teks lengkap lisensinya: "NVIDIA VFX SDK, model.pdf" di folder ini.

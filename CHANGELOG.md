@@ -1,5 +1,19 @@
 # Riwayat versi
 
+## v0.4.1 (1 Januari 2027)
+
+Perbaikan semua temuan audit v0.4.0.
+
+- Peredam tangan berjalan di GPU, bersamaan dengan pembuatan frame berikutnya. Render lebih cepat, terutama 4K, dan gambarnya sama persis.
+- Klip dengan piksel tidak persegi, misalnya 1440x1080 yang tampil 16:9, tidak lagi gepeng di hasil dan pratinjau.
+- Warna klip BT.2020 SDR tidak lagi bergeser.
+- Semua jalur suara ikut disimpan, lengkap dengan nama dan bahasanya. Sebelumnya hanya satu.
+- RIFE menerima video tegak sampai 2160x3840.
+- Jalur folder lebih dari 260 huruf bisa dipakai, dan pesan kesalahannya menyebut sebabnya.
+- Klip yang diberikan ke jendela lewat baris perintah boleh memakai jalur relatif.
+- Berkas lisensi NVIDIA di folder `lisensi` dilengkapi.
+- Angka kecepatan NVIDIA dihapus dari repo.
+
 ## v0.4.0 (1 Januari 2027)
 
 Gerakan lebih halus untuk anime dan Wuthering Waves.

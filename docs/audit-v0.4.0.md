@@ -2,6 +2,12 @@
 
 1 Januari 2027. Kode inti, antrean, jendela, setup, lisensi, dan repo dibaca; kecurigaan lalu dicoba di RTX 4050 Laptop. Kode program tidak diubah. Rangkaian uji v0.4.0 tidak diulang: semuanya lulus sebelum rilis dan kodenya sama.
 
+## Keadaan sekarang
+
+Temuan 2 sampai 10 diperbaiki di v0.4.1, masing-masing dengan uji. Untuk temuan 1, pembuatnya memilih repo tetap terbuka. Angka ukur dihapus dari semua berkas, dan dokumen yang memuatnya dipindah ke luar repo.
+
+Bagian di bawah ini adalah keadaan v0.4.0 saat diaudit.
+
 ## Penilaian
 
 Angka ini penilaianku, bukan hasil ukur.
@@ -10,7 +16,7 @@ Angka ini penilaianku, bukan hasil ukur.
 |---|---|---|
 | Keandalan | 9/10 | 96 berkas yang sengaja dirusak: tidak ada yang membuatnya mati mendadak atau macet |
 | Keamanan program | 9/10 | tidak ada kode jaringan; berkas daftar putar yang menyamar jadi video ditolak tanpa menghubungi server |
-| Kecepatan dan memori | 8/10 | klip 10 menit: RAM rata di sekitar 530 MB. Peredam masih berat di 4K |
+| Kecepatan dan memori | 8/10 | klip 10 menit: RAM rata sampai akhir. Peredam masih berat di 4K |
 | Mutu gambar | 7/10 | bagus di klip biasa; tangan cepat masih sedikit meleleh; rasio piksel dan BT.2020 salah |
 | Kemudahan dipakai | 8/10 | 1.000 klip sekaligus tetap ringan; beberapa pesan kesalahan kurang tepat |
 | Kode dan uji | 8/10 | rapi, banyak uji otomatis; kompilasi hanya bisa di PC ini |

@@ -48,4 +48,4 @@ Menyamakan durasi adalah pilihan yang harus dinyalakan. Di YunPloPrem durasi sel
 
 ## Dampak ke PRD
 - F2 ditegaskan: celah duplikat diisi gerakan baru, bukan pengulangan.
-- Pembanding kecepatan tetap prototipe kita dan log Flowframes 1.36. Versi Flowframes terbaru belum diukur di PC-mu.
+- Versi Flowframes terbaru belum diukur di PC-mu.

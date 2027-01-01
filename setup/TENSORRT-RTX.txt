@@ -1,0 +1,7 @@
+TensorRT for RTX, milik NVIDIA Corporation
+
+tensorrt_rtx_1_7.dll dan tensorrt_onnxparser_rtx_1_7.dll memakai perjanjian lisensi perangkat lunak TensorRT for RTX dari NVIDIA. Teks resminya:
+https://docs.nvidia.com/deeplearning/tensorrt-rtx/latest/reference/sla.html
+
+YunPloPrem membagikan kedua berkas itu hanya sebagai bagian aplikasi. Ketentuan untuk pemakai ada di "Perjanjian pengguna.txt" bagian 2.
+Daftar pustaka pihak ketiga di dalamnya: "TensorRT for RTX, pihak ketiga.txt".

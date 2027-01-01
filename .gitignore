@@ -10,3 +10,5 @@
 !/third_party/imgui/
 __pycache__/
 *.part
+/catatan/
+/PRD-YunPloPrem.md

@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: v0.4.0.** Gerakan anime dan Wuthering Waves diratakan: jeda pendek diisi gerakan, dan tangan yang meloncat diredam. Satu folder video bisa dimasukkan sekaligus. Hasil ujinya: [docs/hasil-waktu-gerak.md](docs/hasil-waktu-gerak.md). Penjaga teks ditunda.
+**Status: v0.4.1.** Perbaikan dari [audit v0.4.0](docs/audit-v0.4.0.md): bentuk gambar, warna BT.2020, semua jalur suara, video tegak besar, dan peredam yang kini berjalan di GPU. Penjaga teks ditunda.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
@@ -19,9 +19,12 @@ Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terut
 | Jendela dan Pengaturan | `src/app.cpp`, `src/ui*.cpp`, `src/prefs.*` | selesai |
 
 - Riset fitur jendela dan Pengaturan: [docs/riset-fitur-aplikasi.md](docs/riset-fitur-aplikasi.md)
+- Audit: [docs/audit-v0.4.0.md](docs/audit-v0.4.0.md)
 - Riwayat versi: [CHANGELOG.md](CHANGELOG.md)
 
 ## Pakai
+
+Jalur suara lain di klip, misalnya mikrofon OBS, ikut disimpan semuanya; program edit membacanya sebagai trek terpisah.
 
 Buka `rilis\YunPloPrem\YunPloPrem.exe` (buat foldernya dulu dengan `.\build.ps1 rilis`), seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Untuk melihat hasilnya dulu, tekan "Uji 1 detik": satu detik dari posisi putar dirender lalu langsung diputar, dan pita frame di bawahnya menunjukkan frame mana yang asli (putih), buatan AI (biru), atau ditahan (abu-abu). Setelah selesai, geser garis di gambar untuk membandingkan asli dan hasil; Spasi memutar, panah memindah satu frame. Semua pintasan ada di Pengaturan (roda gigi di kanan atas).
 
@@ -45,11 +48,11 @@ Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli
 
 Klip di bawah 60 fps juga bisa (diuji dari 15 fps). Kalau ada cut yang terlewat, tambahkan `--cut tinggi`.
 
-Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K; RIFE tidak menerima video tegak di atas 1080x1920.
+Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K, mendatar maupun tegak.
 
 ## Pasang di PC lain
 
-Bagikan `rilis\YunPloPrem-0.4.0-setup.exe` (363 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
+Bagikan `rilis\YunPloPrem-0.4.1-setup.exe` (396 MB, buat dengan `.\build.ps1 setup`). Penerima cukup membukanya; tidak perlu hak admin atau unduhan tambahan.
 
 - Perlu Windows 64-bit, kartu NVIDIA RTX, dan driver terbaru. Mode Kualitas dan Cepat perlu RTX 40 atau 50; RTX lain memakai RIFE. Baru diuji di satu PC: RTX 4050 Laptop, Windows 11.
 - File setup tidak punya tanda tangan digital, jadi Windows menampilkan peringatan "penerbit tidak dikenal".
@@ -63,8 +66,12 @@ Bagikan `rilis\YunPloPrem-0.4.0-setup.exe` (363 MB, buat dengan `.\build.ps1 set
 .\build.ps1 setup
 ```
 
-Perintah kedua membuat folder siap pakai `rilis\YunPloPrem` (671 MB). Folder itu boleh dipindah ke mana saja. Membuatnya lagi tidak menyentuh pengaturan dan antrean di dalamnya. Perintah ketiga juga membuat file setup, dengan Inno Setup 7.1.1 di `third_party\innosetup`.
+Perintah kedua membuat folder siap pakai `rilis\YunPloPrem` (711 MB). Folder itu boleh dipindah ke mana saja. Membuatnya lagi tidak menyentuh pengaturan dan antrean di dalamnya. Perintah ketiga juga membuat file setup, dengan Inno Setup 7.1.1 di `third_party\innosetup`.
 
 Uji: `build\test_*.exe`, `tests\uji_cli.py`, `tests\uji_app.py`, `tests\uji_rilis.py`, `tests\uji_setup.py`, dan `tests\uji_akhir.py`.
 
 Repo ini tidak cukup untuk kompilasi di PC lain. Pustaka (TensorRT, CUDA runtime, FFmpeg, NVIDIA VFX SDK), model AI, dan klip uji tidak disertakan karena besar atau lisensinya belum pasti boleh dibagikan. Asal dan SHA-256 sebagian unduhan ada di `docs/unduhan.sha256`. Letak Visual Studio ditulis di `build.ps1`.
+
+## Hasil ukur
+
+Repo ini tidak memuat angka kecepatan pustaka NVIDIA, karena lisensinya melarang menerbitkannya tanpa izin. Jangan menambahkannya ke kode, dokumen, atau pesan commit. Catatan kerja yang memuat angka disimpan di folder `catatan`, yang tidak ikut ke repo.

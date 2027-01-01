@@ -5,7 +5,7 @@ python tools/compare_lain.py waktu <model>              milidetik GPU per frame 
 python tools/compare_lain.py potong <klip> [model ...]  slow-mo 4x per model, tanpa rugi -> out/lain/potong_<klip>_<model>.mkv
 python tools/compare_lain.py gabung <klip>              video 2x2 berlabel A-D dari potongan itu -> out/lain/banding_<klip>.mp4
 python tools/compare_lain.py lihat <klip> [model ...]   frame tersulit berdampingan -> out/lain/lihat_<klip>.png
-Kunci huruf ada di out/lain/kunci.json. Hasil pilihan ada di docs/riset-selain-rife.md.
+Kunci huruf ada di out/lain/kunci.json.
 Hasil ukur NVIDIA VFG tidak boleh diterbitkan tanpa izin NVIDIA (lisensinya).
 """
 import json

@@ -79,7 +79,11 @@ def isi():
     have = inside(REL)
     plain = {n for n in have if not n.startswith((*OWN, "lisensi/"))}
     check(plain == FILES, f"{len(plain)} berkas; kurang {sorted(FILES - plain)}, lebih {sorted(plain - FILES)}")
-    check(sum(n.startswith("lisensi/") for n in have) >= 5, "lisensi pustaka ikut")
+    need = {"Perjanjian pengguna.txt", "FFmpeg.txt", "FFmpeg, kode sumber.txt", "GPL-3.txt", "CUDA runtime.txt", "Dear ImGui.txt", "RIFE (vs-rife).txt", "Notice.txt",
+            "TensorRT for RTX, perjanjian.txt", "TensorRT for RTX, pihak ketiga.txt", "NVIDIA VFX SDK.pdf", "NVIDIA VFX SDK, model.pdf", "NVIDIA VFX SDK, ketentuan produk AI.pdf", "NVIDIA VFX SDK, pihak ketiga.txt"}
+    found = {n.removeprefix("lisensi/") for n in have if n.startswith("lisensi/")}
+    check(found == need, f"{len(need)} berkas lisensi; kurang {sorted(need - found)}, lebih {sorted(found - need)}")
+    check("Licensed by NVIDIA Corporation under the NVIDIA Open Model License" in (REL / "lisensi/Notice.txt").read_text(encoding="utf-8"), "kalimat Notice yang diminta lisensi model ada")
     bare = sum(s for n, s in have.items() if n in plain and not n.startswith("models/")) / 1e6
     check(bare < 600, f"tanpa model {bare:.0f} MB (batas 600), model {sum(s for n, s in have.items() if n.startswith('models/onnx')) / 1e6:.0f} MB")
 

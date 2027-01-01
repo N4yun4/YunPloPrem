@@ -1,5 +1,7 @@
 #include "queue.h"
 
+#include "paths.h"
+
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -50,7 +52,7 @@ std::string clean(std::string s) {
 void dropPart(fs::path& part) {
     if (part.extension() == L".part") {
         std::error_code e;
-        for (int i = 0; i < 20 && !fs::remove(part, e) && e; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        for (int i = 0; i < 20 && !fs::remove(longPath(part), e) && e; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     part.clear();
 }
@@ -328,7 +330,7 @@ struct JobQueue::Impl {
         if (!keep || roomAsked || paused || j.part.empty() || Clock::now() - roomChecked < std::chrono::seconds(1)) return false;
         roomChecked = Clock::now();
         std::error_code e;
-        const auto room = fs::space(j.part.parent_path(), e);
+        const auto room = fs::space(longPath(j.part.parent_path()), e);
         if (e || int64_t(room.available) >= keep) return false;
         roomAsked = true;
         hold();

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-using Event = std::vector<std::string>;  // jenis, lalu isinya; lihat docs/rencana-tahap-2.md, Tugas 1
+using Event = std::vector<std::string>;  // jenis, lalu isinya; ditulis main.cpp
 
 // Menggabungkan argumen menjadi satu baris perintah menurut aturan kutip Windows.
 std::wstring commandLine(const std::vector<std::wstring>&);

@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: v0.3.0.** Jendela lengkap: antrean, render, perbandingan asli dan hasil, "Uji 1 detik", dan Pengaturan. Berikutnya: mutu untuk anime dan Wuthering Waves. Penjaga teks ditunda.
+**Status: v0.3.0.** Jendela lengkap: antrean, render, perbandingan asli dan hasil, "Uji 1 detik", dan Pengaturan. Berikutnya: [waktu gerak untuk anime dan Wuthering Waves](docs/rencana-waktu-gerak.md). Penjaga teks ditunda.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 

@@ -2,17 +2,22 @@
 
 Tepi yang ditambal berisi salinan piksel paling pinggir. Jalankan: python tests/buat_acuan_ukuran.py
 """
+import sys
+
 import numpy as np
 
 from buat_acuan_nv12 import F, R, nv12_to_rgb, rgb_to_nv12, torch
 
-VIDEOS = {(1280, 720): (1280, 768), (1000, 562): (1280, 768), (1920, 1080): (1920, 1088), (1080, 1920): (1088, 1920), (2560, 1440): (2560, 1472), (3840, 2160): (3840, 2176)}
+VIDEOS = {(1280, 720): (1280, 768), (1000, 562): (1280, 768), (1920, 1080): (1920, 1088), (1080, 1920): (1088, 1920), (2560, 1440): (2560, 1472), (3840, 2160): (3840, 2176),
+          (1440, 2560): (1472, 2560), (2160, 3840): (2176, 3840)}
 
 if __name__ == "__main__":
     ref = R.ROOT / "data/ref"
     pair = torch.from_numpy(np.load(R.ROOT / "data/uji/pasangan_hsin.npy")).cuda().permute(0, 3, 1, 2).float() / 255
     with torch.inference_mode():
         for (w, h), size in VIDEOS.items():
+            if sys.argv[1:] and f"{w}x{h}" not in sys.argv[1:]:
+                continue
             # Potongan tengah dengan bentuk yang sama, lalu diubah ukurannya.
             k = min(1920 / w, 1080 / h)
             cw, ch = round(w * k), round(h * k)

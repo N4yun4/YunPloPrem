@@ -14,11 +14,11 @@ namespace {
 
 // Model berukuran tetap, dari yang terkecil. Dibuat tools/export_rife.py; ukuran lain ditambal ke yang terdekat.
 struct Size { int w, h; };
-constexpr Size kModels[] = {{1280, 768}, {1920, 1088}, {1088, 1920}, {2560, 1472}, {3840, 2176}};
+constexpr Size kModels[] = {{1280, 768}, {1920, 1088}, {1088, 1920}, {2560, 1472}, {1472, 2560}, {3840, 2176}, {2176, 3840}};
 
 Size modelFor(const EngineOptions& o) {
     for (const Size s : kModels) if (o.width <= s.w && o.height <= s.h) return s;
-    throw std::runtime_error(std::format("RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 1080x1920 untuk video tegak.", o.width, o.height));
+    throw std::runtime_error(std::format("RIFE belum mendukung ukuran {}x{}. Batasnya 3840x2160, atau 2160x3840 untuk video tegak.", o.width, o.height));
 }
 
 ColorSpec specOf(const EngineOptions& o) {

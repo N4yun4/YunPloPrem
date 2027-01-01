@@ -13,7 +13,7 @@ import torch.nn.functional as F
 
 MODELS = {"4.22.lite": "v4_22_lite", "4.25": "v4_25", "4.26": "v4_26"}
 W, H, PW, PH = 1920, 1080, 1920, 1088          # RIFE 4.25/4.26 butuh kelipatan 64
-SIZES = ((1280, 768), (1920, 1088), (1088, 1920), (2560, 1472), (3840, 2176))  # sama dengan src/rife_engine.cpp
+SIZES = ((1280, 768), (1920, 1088), (1088, 1920), (2560, 1472), (1472, 2560), (3840, 2176), (2176, 3840))  # sama dengan src/rife_engine.cpp
 TIMESTEPS = (0.125, 0.5, 0.875)
 
 

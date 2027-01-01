@@ -3,7 +3,7 @@
 encode: img[1,3,1088,1920] -> feat[1,4,1088,1920]          (sekali per frame sumber)
 flow  : img0, img1, f0, f1, t[1,1,1,1] -> out[1,3,1088,1920] (sekali per frame buatan)
 Jalankan: python tools/export_rife.py [varian]   (varian disimpan di models/onnx-<varian>)
-          python tools/export_rife.py campur-garis ukuran   (RIFE 4.22 lite untuk semua ukuran di R.SIZES, utuh dan setengah)
+          python tools/export_rife.py campur-garis ukuran   (RIFE 4.22 lite untuk semua ukuran di R.SIZES, utuh dan setengah; tambahkan misalnya 1472x2560 untuk satu ukuran saja)
 """
 import sys
 import warnings
@@ -28,10 +28,12 @@ def export(module, args, path, inputs, output):
 variant = sys.argv[1] if len(sys.argv) > 1 else None
 out = R.ROOT / "models" / (f"onnx-{variant}" if variant else "onnx")
 out.mkdir(parents=True, exist_ok=True)
-if sys.argv[2:] == ["ukuran"]:
+if sys.argv[2:3] == ["ukuran"]:
     name = "4.22.lite"
     with torch.inference_mode():
         for w, h in R.SIZES:
+            if sys.argv[3:] and f"{w}x{h}" not in sys.argv[3:]:
+                continue
             img, feat = (torch.rand(1, c, h, w, device="cuda").half() for c in (3, 4))
             t = torch.full((1, 1, 1, 1), 0.5, device="cuda").half()
             tail = "" if (w, h) == (R.PW, R.PH) else f"_{w}x{h}"  # ukuran bawaan memakai nama lama

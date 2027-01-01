@@ -152,7 +152,7 @@ static void edges(Open open) {
 
 template <class Open>
 static void sizes(Open open) {
-    for (const auto& [w, h] : {std::pair{1280, 720}, {1000, 562}, {1920, 1080}, {1080, 1920}, {2560, 1440}, {3840, 2160}}) {
+    for (const auto& [w, h] : {std::pair{1280, 720}, {1000, 562}, {1920, 1080}, {1080, 1920}, {2560, 1440}, {3840, 2160}, {1440, 2560}, {2160, 3840}}) {
         const std::string name = std::format("{}x{}", w, h);
         const Bytes raw = readFile("data/ref/ukuran_" + name + "_in.nv12");
         const size_t n = raw.size() / 2;
@@ -169,7 +169,7 @@ static void sizes(Open open) {
             check(dark == 0, std::format("{}{}: {} piksel gelap di tepi", name, half ? " setengah" : "", dark));
         }
     }
-    for (const auto& [w, h] : {std::pair{2160, 3840}, {4096, 2160}})
+    for (const auto& [w, h] : {std::pair{2160, 4096}, {4096, 2160}})
         check(throws<std::runtime_error>([&] { open({.width = w, .height = h}); }), std::format("{}x{} ditolak", w, h));
 }
 

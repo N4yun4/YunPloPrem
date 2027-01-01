@@ -18,13 +18,16 @@ constexpr double kTimes = 3, kPlus = 2;     // harus sekian kali lebih besar dar
 constexpr size_t kBefore = 8, kAfter = 4;   // tetangga yang dilihat
 constexpr double kPause = .17;          // detik; jeda sependek ini di antara dua gambar adalah gerakan (4 frame film)
 constexpr double kAlone = 45;           // gambar yang diapit dua cut disambung ke tetangga yang bedanya di bawah ini; lebih dari itu kilatan
+constexpr double kHeld = .3;             // tokoh ditahan, hanya kamera yang bergeser: bedanya paling banyak sekian kali beda gambar di kedua sisinya
+constexpr double kNoise = 4;            // gambar ditahan yang berubah karena kompresi: beda blok terbesar
+constexpr size_t kLook = 4;             // paling banyak sekian gambar tertahan berturut-turut
 constexpr double kCreep = .5;            // beda blok di bawah ini benar-benar diam; di atasnya gerakan atau pudar yang sangat pelan
 constexpr size_t kSide = 4;             // celah di tiap sisi yang dipakai untuk meratakan waktu
 constexpr double kEdge = 1e-4;          // detik; lebih dekat dari ini = waktu yang sama
 
 [[noreturn]] void bad(const std::string& why) { throw std::invalid_argument(why); }
 
-struct Change { double diff = 0, light = 0; };  // terhadap frame unik sebelumnya
+struct Change { double diff = 0, light = 0, calm = 0; };  // terhadap frame unik sebelumnya
 
 struct Frame {
     int64_t index;
@@ -67,25 +70,30 @@ void add(Sums& s, const uint8_t* p, const uint8_t* q, int n) {
     step(_mm_load_si128(reinterpret_cast<const __m128i*>(x)), _mm_load_si128(reinterpret_cast<const __m128i*>(y)));
 }
 
-struct Compared { double worst, mean, light; };
+struct Compared { double worst, mean, light, calm; };  // calm: seperempat blok paling tenang bedanya di bawah ini
 
 Compared compare(const SmallLuma& a, const SmallLuma& b) {
     // Blok sekitar 30x30. Sisa di tepi dibagi rata supaya tidak ada blok setipis satu piksel.
     const int cols = std::max(1, (a.w + 15) / 30), rows = std::max(1, (a.h + 15) / 30);
     Compared c{};
     int64_t total = 0, light = 0;
+    std::vector<double> blocks;
     for (int r = 0; r < rows; ++r)
         for (int k = 0; k < cols; ++k) {
             const int x0 = a.w * k / cols, x1 = a.w * (k + 1) / cols, y0 = a.h * r / rows, y1 = a.h * (r + 1) / rows;
             Sums sum;
             for (int y = y0; y < y1; ++y) add(sum, a.px.data() + size_t(y) * a.w + x0, b.px.data() + size_t(y) * a.w + x0, x1 - x0);
-            c.worst = std::max(c.worst, double(sum.diff) / (int64_t(x1 - x0) * (y1 - y0)));
+            blocks.push_back(double(sum.diff) / (int64_t(x1 - x0) * (y1 - y0)));
+            c.worst = std::max(c.worst, blocks.back());
             total += sum.diff;
             light += sum.b - sum.a;
         }
     const double n = double(a.w) * a.h;
     c.mean = double(total) / n;
     c.light = std::abs(double(light)) / n;
+    const auto quarter = blocks.begin() + ptrdiff_t(blocks.size() / 4);
+    std::nth_element(blocks.begin(), quarter, blocks.end());
+    c.calm = *quarter;
     return c;
 }
 
@@ -110,9 +118,9 @@ struct Timeline::Impl {
     std::vector<int64_t> cuts;
     double lastTime = 0, end = 0;
     int64_t next = 0, count = 0, same = 0;  // frame hasil berikutnya, frame sumber yang masuk, dan yang kembar
-    // Mode rata: line berisi gambar unik; yang sebelum `judged` sudah diketahui cut atau bukan, yang sebelum `sent` sudah dijadwalkan.
+    // Mode rata: line berisi gambar unik; yang sebelum `judged` sudah diketahui cut atau bukan, yang sebelum `sifted` bukan gambar tertahan, yang sebelum `sent` sudah dijadwalkan.
     std::deque<Node> line;
-    size_t judged = 0, sent = 0;
+    size_t judged = 0, sifted = 0, sent = 0;
     double shortest = 1e9, longest = 0; // selang antar frame sumber sejak gambar unik terakhir
     int64_t lastIndex = 0;
     bool even = false;
@@ -158,6 +166,11 @@ struct Timeline::Impl {
 
     bool isCut(const Change& now, const std::vector<Change>& near) const {
         if (now.diff > kAlways * scale) return true;
+        // Tokoh yang digambar tiap beberapa frame melompat berulang kali sementara latarnya tenang; cut mengubah hampir semuanya.
+        if (even && now.calm <= kHeld * now.diff) {
+            const auto alike = std::count_if(near.begin(), near.end(), [&](const Change& c) { return c.diff >= .5 * now.diff; });
+            if (alike >= (near.size() < kBefore ? 1 : 2)) return false;
+        }
         auto jump = [&](double limit, auto get) {
             const double x = get(now);
             return x > limit * scale && x > (kTimes * median(near, get) + kPlus) * scale;
@@ -197,6 +210,35 @@ struct Timeline::Impl {
             }
             history.push_back(f.change);
             if (history.size() > kBefore) history.pop_front();
+        }
+    }
+
+    // Anime menggambar tokohnya tiap 2 sampai 4 frame sementara kameranya bergeser tiap frame. Gambar di antaranya dilewati
+    // supaya tokohnya bergerak terus; geseran kameranya ikut terisi.
+    void sift() {
+        const bool closed = done || resting();
+        while (sifted < judged) {
+            const Node& f = line[sifted];
+            if (!sifted || f.first || f.slow) { ++sifted; continue; }
+            const Node& before = line[sifted - 1];
+            auto small = [&](const Node& big) { return f.change.diff <= kHeld * big.change.diff; };
+            bool held = before.first || small(before);
+            for (size_t i = sifted + 1; held; ++i) {
+                if (i >= judged && !(closed && judged == line.size())) return;  // belum tahu gambar berikutnya
+                if (i >= judged) { held = done && !before.first && end - before.time <= kPause + kEdge; break; }            // tertahan sampai klipnya habis
+                if (i > sifted + kLook || line[i].time - before.time > kPause + kEdge) { held = false; break; }
+                if (line[i].first) { held = !before.first; break; }             // tertahan sampai cut
+                if (small(line[i])) break;
+            }
+            if (!held) { ++sifted; continue; }
+            if (sifted + 1 < line.size()) {
+                Node& after = line[sifted + 1];
+                after.gap += f.gap;
+                after.shortest = std::min(after.shortest, f.shortest);
+                after.longest = std::max(after.longest, f.longest);
+            }
+            line.erase(line.begin() + ptrdiff_t(sifted));
+            --judged;
         }
     }
 
@@ -256,8 +298,9 @@ struct Timeline::Impl {
 
     void advanceEven() {
         judge();
+        sift();
         const bool closed = done || resting();
-        while (sent < judged && (sent + kSide + 1 < judged || (closed && judged == line.size()))) {
+        while (sent < sifted && (sent + kSide + 1 < sifted || (closed && sifted == line.size()))) {
             schedule(sent);
             const Node& f = line[sent];
             if (sent) {
@@ -269,7 +312,7 @@ struct Timeline::Impl {
             q.push_back({f.index, f.shown, true, true, {}});
             ++sent;
         }
-        for (; sent > kSide + 2; --sent, --judged) line.pop_front();
+        for (; sent > kSide + 2; --sent, --sifted, --judged) line.pop_front();
         if (!closed || sent < line.size() || q.empty()) return;
         if (!done) return show(lastTime);
         for (const int64_t total = std::llround(end / at(1)); next < total; ++next) out.push_back({q[0].index, q[0].index, 0});
@@ -341,13 +384,15 @@ void Timeline::push(int64_t index, double time, double duration, const SmallLuma
         const auto c = compare(m.last, img);
         f.changed = c.worst > kSame;
         if (m.even) {
+            const Node& l = m.line.back();
+            if (f.changed && c.worst <= kNoise && c.mean <= (l.first ? .5 : .07 * l.change.diff) && time - l.time <= kPause) f.changed = false;
             // Setelah diam lama, gerakan dimulai dari frame tepat sebelumnya, bukan dari awal diamnya.
             if (f.changed && m.resting() && m.line.back().index != m.lastIndex) m.add(m.lastIndex, m.lastTime, {}, false);
             slow = !f.changed && c.worst > kCreep && !m.moving(index - m.line.back().index + 1, 2 * time - m.lastTime - m.line.back().time);
         }
         m.same += !f.changed;
         f.fresh = f.changed || !m.opt.dedupe;
-        f.change = {c.mean, c.light};
+        f.change = {c.mean, c.light, c.calm};
     }
     if (f.changed || slow) m.last = img;
     if (m.count) {

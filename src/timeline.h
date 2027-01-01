@@ -18,10 +18,10 @@ struct TimelineOptions {
 
 struct Step { int64_t a, b; float t; }; // a == b: pakai frame a apa adanya
 
-// Menahan paling banyak 6 frame ke depan; dengan even, paling banyak 11 frame unik. Pilihan atau urutan frame yang salah: std::invalid_argument.
+// Menahan paling banyak 6 frame ke depan; dengan even, paling banyak 16 frame unik. Pilihan atau urutan frame yang salah: std::invalid_argument.
 class Timeline {
 public:
-    static constexpr int kAhead = 6, kKept = 11;
+    static constexpr int kAhead = 6, kKept = 16;
 
     explicit Timeline(const TimelineOptions&);
     ~Timeline();

@@ -1,6 +1,6 @@
 """Mengukur jendela YunPloPrem.exe yang sungguhan: waktu buka, RAM dan CPU saat diam, klip lewat buka kedua, dan menutup.
 
-Jendelanya muncul di layar sekitar 15 detik. python tests/ukur_app.py [gambar.png]
+Jendelanya muncul di layar sekitar 15 detik. python tests/ukur_app.py [gambar.png [YunPloPrem.exe]]
 """
 import ctypes as c
 import shutil
@@ -14,7 +14,7 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-EXE = ROOT / "build/YunPloPrem.exe"
+EXE = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT / "build/YunPloPrem.exe"
 D = ROOT / "out/ukur-app"
 u, g, k, ps = c.windll.user32, c.windll.gdi32, c.windll.kernel32, c.windll.psapi
 sys.stdout.reconfigure(encoding="utf-8")

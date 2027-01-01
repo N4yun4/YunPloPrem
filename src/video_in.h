@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -46,6 +47,9 @@ public:
     std::vector<double> times() const;
     int64_t keyBefore(int64_t index) const;  // frame terdekat sebelum atau pada `index` yang bisa dibaca tanpa frame lain
     void seek(int64_t index);                // next() berikutnya memberi frame ini
+    // Kalau diisi dan menjawab false, frame itu tetap diberikan tetapi tanpa gambar (nv12.p kosong); jauh lebih cepat.
+    // from sampai to: frame itu, beserta frame hilang tepat sebelumnya. Ditanya satu frame lebih awal daripada next().
+    std::function<bool(int64_t from, int64_t to)> wanted;
 
 private:
     struct Impl;

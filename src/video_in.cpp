@@ -217,6 +217,7 @@ struct VideoIn::Impl {
     std::optional<Ready> ahead;     // satu frame di depan, supaya lama tampil frame diketahui
     double base = 0;
     size_t first = 0;               // nomor frame berkas untuk index 0
+    const std::function<bool(int64_t, int64_t)>* wanted = nullptr;
     int64_t delivered = 0;
 
     void start(const AVCodec* codec, bool seek) {
@@ -290,7 +291,7 @@ struct VideoIn::Impl {
         return at;
     }
 
-    std::shared_ptr<GpuFrame> copy() {
+    std::shared_ptr<GpuFrame> copy(bool picture) {
         if (frame->format != AV_PIX_FMT_CUDA || !frame->hw_frames_ctx) unreadable();
         const auto sw = reinterpret_cast<AVHWFramesContext*>(frame->hw_frames_ctx->data)->sw_format;
         if (sw != AV_PIX_FMT_NV12 && sw != AV_PIX_FMT_P010LE) fail(std::format("Format piksel {} belum didukung.", av_get_pix_fmt_name(sw)));
@@ -303,7 +304,8 @@ struct VideoIn::Impl {
         if (w != info.width || h != info.height || bits != info.bits) fail("Ukuran atau format gambar berubah di tengah klip.");
 
         const size_t unit = bits == 8 ? 1 : 2, row = size_t(w) * unit, left = frame->crop_left * unit;
-        std::shared_ptr<GpuFrame> out(new GpuFrame{GpuBuf(row * h * 3 / 2), 0, 0, 0});
+        std::shared_ptr<GpuFrame> out(new GpuFrame{GpuBuf(picture ? row * h * 3 / 2 : 0), 0, 0, 0});
+        if (!picture) return out;
         auto* dst = static_cast<uint8_t*>(out->nv12.p);
         const size_t stride = size_t(frame->linesize[0]), strideC = size_t(frame->linesize[1]);
         cuda(cudaMemcpy2DAsync(dst, row, frame->data[0] + frame->crop_top * stride + left, stride, row, size_t(h),
@@ -317,10 +319,11 @@ struct VideoIn::Impl {
     void advance() {
         ahead.reset();
         while (decode()) {
+            const size_t after = last ? *last + 1 : 0;
             const auto at = locate();
             if (!at || *at < from) continue;
             if (*at >= to) return;
-            ahead = Ready{copy(), *at};
+            ahead = Ready{copy(!wanted || !*wanted || (*wanted)(int64_t(std::max(after, from) - first), int64_t(*at - first))), *at};
             return;
         }
     }
@@ -384,6 +387,7 @@ const VideoInfo& VideoIn::info() const { return impl_->info; }
 
 std::shared_ptr<GpuFrame> VideoIn::next() {
     auto& m = *impl_;
+    m.wanted = &wanted;
     if (!m.ahead) return nullptr;
     cuda(cudaSetDevice(m.gpu), "memilih GPU");
     auto [frame, at] = std::move(*m.ahead);
@@ -413,6 +417,7 @@ int64_t VideoIn::keyBefore(int64_t index) const {
 
 void VideoIn::seek(int64_t index) {
     auto& m = *impl_;
+    m.wanted = &wanted;
     cuda(cudaSetDevice(m.gpu), "memilih GPU");
     m.from = std::min(m.first + size_t(std::max<int64_t>(0, index)), m.to - 1);
     const AVCodec* codec = m.decoder->codec;

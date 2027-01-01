@@ -8,7 +8,8 @@
 #include <d3d11.h>
 #include <dwmapi.h>
 #include <powrprof.h>
-#include <dxgi1_3.h>
+#include <dxgi1_4.h>
+#include <psapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
@@ -209,7 +210,7 @@ public:
             else if (!worker_) {
                 try {
                     if (!i.asked) { worker_ = std::make_unique<Worker>(cli_, std::vector<std::wstring>{L"--intip", pick->source.wstring(), file(pick->id).wstring()}); reading_ = pick->id; i.asked = true; }
-                    else { i.tried = true; if (i.picture.problem.empty()) i.picture.problem = "Klip tidak bisa dibaca."; changed = true; }
+                    else { i.tried = true; if (i.picture.problem.empty() && !pick->width) i.picture.problem = "Klip tidak bisa dibaca."; changed = true; }
                 } catch (const std::exception& e) { i.picture.problem = e.what(); i.tried = true; changed = true; }
             }
         }
@@ -735,6 +736,7 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
         const ImVec2 p = centre(n);
         steps = {[&io, p] { io.AddMousePosEvent(p.x, p.y); }, [] {}, [&io, button] { io.AddMouseButtonEvent(button, true); }, [&io, button] { io.AddMouseButtonEvent(button, false); }, [] {}, [] {}};
     };
+    auto settled = [&] { return std::count_if(a.queue->jobs().begin(), a.queue->jobs().end(), [](const Job& j) { return j.state == JobState::Done || j.state == JobState::Failed; }); };
     while (!a.quit) {
         a.update();
         io.DisplaySize = {float(a.gpu.w), float(a.gpu.h)};
@@ -817,6 +819,25 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
                 if (const auto p = a.ui->places().find(std::format("pita.{}", i)); p != a.ui->places().end()) boxes += std::format("{},{},{} ", i, (p->second.x + p->second.z) / 2, (p->second.y + p->second.w) / 2);
             std::cout << std::format("pita\t{:.6f}\t{}\t{}\t{}\n", a.viewer->start(), s.made, holds, boxes);
         }
+        else if (verb == "cetak-beban") {  // detik sekarang, RAM sendiri, memori GPU jendela ini, pegangan Windows, klip yang sudah beres
+            PROCESS_MEMORY_COUNTERS_EX m{.cb = sizeof m};
+            K32GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&m), sizeof m);
+            ComPtr<IDXGIDevice> dxgi;
+            ComPtr<IDXGIAdapter> adapter;
+            ComPtr<IDXGIAdapter3> card;
+            need(a.gpu.device.As(&dxgi), "Membuka DXGI");
+            need(dxgi->GetAdapter(&adapter), "Membuka DXGI");
+            need(adapter.As(&card), "Membuka DXGI");
+            uint64_t used = 0;
+            for (const auto group : {DXGI_MEMORY_SEGMENT_GROUP_LOCAL, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL}) {
+                DXGI_QUERY_VIDEO_MEMORY_INFO v{};
+                need(card->QueryVideoMemoryInfo(0, group, &v), "Membaca memori GPU");
+                used += v.CurrentUsage;
+            }
+            DWORD handles = 0;
+            GetProcessHandleCount(GetCurrentProcess(), &handles);
+            std::cout << std::format("beban\t{:.3f}\t{}\t{}\t{}\t{}\n", std::chrono::duration<double>(Clock::now().time_since_epoch()).count(), m.PrivateUsage, used, handles, settled());
+        }
         else if (verb == "cetak-kira") std::cout << std::format("kira\t{:.2f}\t{:.2f}\n", a.queue->secondsToTry(*a.queue->find(a.ui->selected())), std::chrono::duration<double>(Clock::now().time_since_epoch()).count());
         else if (verb == "salin-uji") fs::copy_file(a.queue->trial(a.ui->selected())->out, pathOf(rest));
         else if (verb == "isi") {  // seperti ketik, tetapi tanpa Enter
@@ -839,6 +860,7 @@ int test(const fs::path& script, const fs::path& data, const fs::path& cli) {
             else if (rest == "maju") until = [&, any] { return any(JobState::Running) && a.queue->framesPerSecond() > 0; };
             else if (rest == "maju-uji") until = [&] { const Trial* t = a.queue->trial(a.queue->testing()); return t && t->done > 0; };
             else if (rest == "berhenti") until = [&] { return !a.queue->running(); };
+            else if (rest.starts_with("beres:")) until = [&, n = std::stoi(rest.substr(6))] { return settled() >= n; };
             else if (rest == "selesai") until = [&, any] { return any(JobState::Done); };
             else if (rest.starts_with("ada:")) until = [&, n = rest.substr(4)] { return a.ui->places().contains(n); };
             else if (rest.starts_with("tanpa:")) until = [&, n = rest.substr(6)] { return !a.ui->places().contains(n); };
@@ -869,7 +891,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     wchar_t** v = CommandLineToArgvW(GetCommandLineW(), &n);
     for (int i = 1; i < n; ++i) {
         if (!wcscmp(v[i], L"--uji") && i + 1 < n) script = v[++i];
-        else if (!wcscmp(v[i], L"--data") && i + 1 < n) data = v[++i];
+        else if (!wcscmp(v[i], L"--data") && i + 1 < n) data = fs::absolute(v[++i]);
         else files.emplace_back(v[i]);
     }
     LocalFree(v);

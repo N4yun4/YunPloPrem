@@ -3,6 +3,7 @@
 /data/
 /models/
 /out/
+/rilis/
 /unduhan/
 /third_party/*
 !/third_party/vfx-sdk/

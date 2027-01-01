@@ -174,7 +174,7 @@ struct Listener {
 };
 
 // Satu frame klip sebagai BMP 32 bit, sisi panjang paling besar 960, sudah diputar seperti saat ditampilkan.
-void savePicture(const GpuFrame& f, const VideoInfo& v, const fs::path& to) {
+bool savePicture(const GpuFrame& f, const VideoInfo& v, const fs::path& to) {
     const int bytes = v.bits == 8 ? 1 : 2, pitch = v.width * bytes;
     std::vector<uint8_t> nv12(size_t(pitch) * size_t(v.height) * 3 / 2);
     cuda(cudaMemcpy(nv12.data(), f.nv12.p, nv12.size(), cudaMemcpyDeviceToHost), "menyalin gambar");
@@ -207,7 +207,7 @@ void savePicture(const GpuFrame& f, const VideoInfo& v, const fs::path& to) {
     BITMAPINFOHEADER info{sizeof info, outW, -outH, 1, 32, BI_RGB, DWORD(out.size()), 0, 0, 0, 0};
     std::ofstream s(to, std::ios::binary);
     s.write(reinterpret_cast<const char*>(&file), sizeof file).write(reinterpret_cast<const char*>(&info), sizeof info).write(reinterpret_cast<const char*>(out.data()), std::streamsize(out.size()));
-    if (!s.flush()) throw std::runtime_error("Gambar kecil tidak bisa disimpan.");
+    return bool(s.flush());
 }
 
 // yunploprem-cli.exe --intip klip.mp4 gambar.bmp: data klip dan satu gambarnya, tanpa merender.
@@ -216,8 +216,9 @@ int peek(const fs::path& clip, const fs::path& picture) try {
     std::shared_ptr<GpuFrame> frame;
     for (const double at : {v.duration / 3, 0.}) if (!frame) frame = VideoIn::open(clip, at, 1)->next();
     if (!frame) throw std::runtime_error("Klip tidak berisi gambar.");
-    savePicture(*frame, v, picture);
+    const bool saved = savePicture(*frame, v, picture);
     line("klip", v.width, v.height, double(v.fps.num) / double(v.fps.den), v.duration, "", 0);
+    if (!saved) line("catatan", "Gambar kecil tidak bisa disimpan.");  // klipnya sendiri tetap bisa dipakai
     for (const auto& n : v.notices) line("catatan", n);
     return 0;
 } catch (const std::exception& e) {

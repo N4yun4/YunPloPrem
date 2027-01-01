@@ -2,7 +2,7 @@
 
 Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terutama untuk AMV. C++20, berjalan di GPU NVIDIA RTX.
 
-**Status: menuju v0.3.0.** Mengantre, merender, membandingkan asli dan hasil, "Uji 1 detik", dan halaman Pengaturan sudah bisa dipakai. Folder siap pakai belum ada.
+**Status: v0.3.0.** Jendela lengkap: antrean, render, perbandingan asli dan hasil, "Uji 1 detik", dan Pengaturan. Berikutnya Tahap 3: penjaga teks.
 
 ![Jendela YunPloPrem](docs/gambar/tahap-2-jendela.jpg)
 
@@ -22,12 +22,12 @@ Aplikasi Windows untuk membuat video 60 fps menjadi 120-960 fps dengan AI, terut
 
 ## Pakai
 
-Buka `build\YunPloPrem.exe`, seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Untuk melihat hasilnya dulu, tekan "Uji 1 detik": satu detik dari posisi putar dirender lalu langsung diputar, dan pita frame di bawahnya menunjukkan frame mana yang asli (putih), buatan AI (biru), atau ditahan (abu-abu). Setelah selesai, geser garis di gambar untuk membandingkan asli dan hasil; Spasi memutar, panah memindah satu frame. Semua pintasan ada di Pengaturan (roda gigi di kanan atas).
+Buka `rilis\YunPloPrem\YunPloPrem.exe` (buat foldernya dulu dengan `.\build.ps1 rilis`), seret klip atau folder ke jendelanya, lalu tekan "Mulai render". Untuk melihat hasilnya dulu, tekan "Uji 1 detik": satu detik dari posisi putar dirender lalu langsung diputar, dan pita frame di bawahnya menunjukkan frame mana yang asli (putih), buatan AI (biru), atau ditahan (abu-abu). Setelah selesai, geser garis di gambar untuk membandingkan asli dan hasil; Spasi memutar, panah memindah satu frame. Semua pintasan ada di Pengaturan (roda gigi di kanan atas).
 
 Tanpa jendela:
 
 ```powershell
-.\build\yunploprem-cli.exe "klip.mp4"
+.\rilis\YunPloPrem\yunploprem-cli.exe "klip.mp4"
 ```
 
 Hasilnya 480 fps dengan mode High, di folder `480fps` di samping klip. Klip asli tidak diubah. Pilihan yang sering dipakai:
@@ -49,8 +49,11 @@ Semua pilihan: `yunploprem-cli.exe --help`. Ukuran video sampai 4K; RIFE tidak m
 
 ```powershell
 .\build.ps1 all
+.\build.ps1 rilis
 ```
 
-Uji: `build\test_*.exe`, `tests\uji_cli.py`, dan `tests\uji_app.py`.
+Perintah kedua membuat folder siap pakai `rilis\YunPloPrem` (671 MB). Folder itu boleh dipindah ke mana saja. Membuatnya lagi tidak menyentuh pengaturan dan antrean di dalamnya.
+
+Uji: `build\test_*.exe`, `tests\uji_cli.py`, `tests\uji_app.py`, `tests\uji_rilis.py`, dan `tests\uji_akhir.py`.
 
 Repo ini tidak cukup untuk kompilasi di PC lain. Pustaka (TensorRT, CUDA runtime, FFmpeg, NVIDIA VFX SDK), model AI, dan klip uji tidak disertakan karena besar atau lisensinya belum pasti boleh dibagikan. Asal dan SHA-256 sebagian unduhan ada di `docs/unduhan.sha256`. Letak Visual Studio ditulis di `build.ps1`.

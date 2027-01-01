@@ -92,7 +92,8 @@ void Net::run(cudaStream_t s, const char* what) {
 
 Loader::Loader(Log& log, fs::path cacheDir) : log_(log), dir_(std::move(cacheDir)), runtime_(trt::createInferRuntime(log)) {
     if (!runtime_) fail("memulai TensorRT");
-    fs::create_directories(dir_);
+    std::error_code ec;  // simpanan hanya mempercepat; folder yang tidak bisa ditulisi bukan alasan untuk gagal
+    fs::create_directories(dir_, ec);
 }
 
 Net Loader::load(const std::string& name, uint64_t id, const Define& define) {
@@ -148,7 +149,7 @@ void Loader::fail(const std::string& what) { trtError(what, log_); }
 
 Net Loader::loadOnnx(const fs::path& onnx) {
     const auto bytes = readFile(onnx);
-    if (bytes.empty()) throw std::runtime_error("Model tidak bisa dibaca: " + onnx.string());
+    if (bytes.empty()) throw std::runtime_error("Model tidak bisa dibaca: " + std::string(reinterpret_cast<const char*>(onnx.u8string().c_str())));
     std::unique_ptr<nvonnxparser::IParser> parser;  // memegang bobot model, jadi harus hidup sampai mesin selesai dibangun
     return load(onnx.stem().string(), digest(bytes.data(), bytes.size()), [&](trt::INetworkDefinition& n) {
         parser.reset(nvonnxparser::createParser(n, log_));

@@ -195,6 +195,7 @@ void Ui::draw(float scale) {
     std::erase_if(chosen_, [&](int id) { return !queue_.find(id); });
     if (!queue_.find(selected_)) select(!chosen_.empty() ? *chosen_.begin() : queue_.jobs().empty() ? 0 : queue_.jobs().front().id);
     picture_ = selected_ ? host_.picture(selected_) : Picture{};
+    fontsFor(utf8(host_.data));  // muncul di peringatan kalau tidak bisa disimpan
     for (const Job& j : queue_.jobs()) fontsFor(utf8(j.source.filename()));
 
     const ImVec2 screen = ImGui::GetIO().DisplaySize;

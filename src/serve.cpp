@@ -109,7 +109,12 @@ int serve(const std::filesystem::path& clip) try {
         if (to) share.store(to, f, from.nv12);
     };
 
-    Wish done;
+    Wish done, now;
+    // Di laju 1x layar hanya memakai sebagian frame; yang lain dibaca tanpa disalin.
+    in->wanted = [&](int64_t from, int64_t to) {
+        for (int64_t i = from; i <= to; ++i) if ((i - now.frame) % now.stride == 0) return true;
+        return false;
+    };
     for (int64_t next = 0;;) {  // next: frame yang akan diberikan in->next()
         Wish w, asked;
         {
@@ -120,6 +125,7 @@ int serve(const std::filesystem::path& clip) try {
             done = {};  // mulai sekarang simpanan lama bisa tergusur
         }
         w.frame = std::clamp<int64_t>(w.frame, 0, frames - 1);
+        now = w;
         int64_t need = -1;  // yang diminta dulu, lalu ke depan, lalu ke belakang
         for (int i = 0; i <= ahead && need < 0; ++i) if (const int64_t f = w.frame + i * w.stride; f < frames && !held(f)) need = f;
         for (int i = back; i > 0 && need < 0; --i) if (const int64_t f = w.frame - i * w.stride; f >= 0 && !held(f)) need = f;
@@ -137,7 +143,7 @@ int serve(const std::filesystem::path& clip) try {
             continue;
         }
         const int64_t at = std::lower_bound(times.begin(), times.end() - 1, f->time - 1e-9) - times.begin();
-        for (int64_t i = std::min(next, at); i <= at; ++i) if (wanted(w, i) && !held(i)) store(w, i, *f);  // frame yang hilang diisi yang sesudahnya
+        for (int64_t i = std::min(next, at); i <= at; ++i) if (f->nv12.p && wanted(w, i) && !held(i)) store(w, i, *f);  // frame yang hilang diisi yang sesudahnya
         next = at + 1;
     }
 } catch (const std::exception& e) {

@@ -117,7 +117,11 @@ def content():
     r = run(amv, "--out", out, "--start", f"{t:.4f}", "--seconds", 0.4, "--mesin", "medium")
     if check(r.returncode == 0, "potongan di sekitar cut berhasil"):
         b, src = luma(out), luma(amv, frames=(n - 1, n))
-        mixed = [k for k in range(88, 97) if max(psnr(b[k], src[0]), psnr(b[k], src[1])) < 38]
+        # Adegan lama terus bergerak sampai tepat sebelum cut; yang dicari adalah bocoran dari adegan baru.
+        old, gap = src[0].astype(float), src[1].astype(float) - src[0]
+        leak = {k: float(((b[k] - old) * gap).sum() / (gap * gap).sum()) for k in range(88, 96)}
+        mixed = {k: round(v, 3) for k, v in leak.items() if abs(v) > .05}
+        check(all(not np.array_equal(b[k], b[k + 1]) for k in range(88, 95)), "tidak ada frame mati sebelum cut")
         check(not mixed and psnr(b[96], src[1]) > 40 and psnr(b[95], src[0]) > 40, f"cut bersih: frame campuran {mixed}")
     # --rencana tidak menulis apa pun.
     r = run(CLIPS / "h4_131_D_24m50_8s.mp4", "--seconds", 4, "--rencana", "--mesin", "medium")
